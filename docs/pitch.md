@@ -37,7 +37,7 @@ Show the 8 zones: grey history, Timestral median, q10–q90 band, capacity line.
 
 ### 3. Multi-agent orchestration — 30 seconds
 
-Click "Run the agents".
+Click "Run the agents" **at the start of step 1**, not here: at 14:15 a run took 47 seconds (drafter about 40), longer than this step. Talk through steps 1 and 2 while it runs, and keep one finished run of the same day ready in case it is slower.
 
 > Six roles. The orchestrator plans. The data agent queries ClickHouse. The forecast agent reads Timestral. The critic checks the band against recent days and can reject the forecast. The drafter, Mistral Large, writes the plan in plain words. Then it stops and waits for a human.
 
@@ -45,7 +45,7 @@ Click "Run the agents".
 
 Switch to the Langfuse tab, open the trace of the run just launched.
 
-> Every step is traced: prompt, answer, tokens, cost, duration, and the critic's score. This run cost about one cent.
+> Every step is traced: prompt, answer, tokens, cost, duration, and the critic's score. This run cost a few cents.
 
 ### 5. Decision and impact — 20 seconds
 
