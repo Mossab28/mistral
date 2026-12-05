@@ -1,21 +1,21 @@
 [
   {
-    "id": "nvda-2026-12-04-10q",
-    "title": "Report: Nvidia likely to miss its 10-Q deadline",
+    "id": "nvda-2026-11-20-sec-probe",
+    "title": "Reuters: SEC accounting focus on Nvidia",
     "symbol": "NVDA",
     "tz": "America/New_York",
-    "as_of": "2026-12-04T14:30:00Z",
-    "announcement_id": "seed-20261204-semafor",
-    "note": "News sortie avant l'ouverture : on fige à 09:30 ET et on prévoit les 30 premières minutes. Heure exacte de la news à confirmer (data/news.csv)."
+    "as_of": "2026-11-20T19:16:00Z",
+    "announcement_id": "nvda-sec-probe-20261120",
+    "note": "Dépêche Reuters à 14:16 ET (vérifiée), en pleine séance ; 131,60 → 128,66 $ en 30 min. Scénario principal de la démo."
   },
   {
-    "id": "nvda-2026-11-23-huang-returns",
-    "title": "Nvidia reinstates Jensen Huang as CEO",
+    "id": "nvda-2026-12-04-10q",
+    "title": "Report: Nvidia expected to delay its 10-Q",
     "symbol": "NVDA",
     "tz": "America/New_York",
-    "as_of": "2026-11-23T14:30:00Z",
-    "announcement_id": "seed-20261123-return",
-    "note": "Annonce pré-ouverture, +31 % sur la séance."
+    "as_of": "2026-12-04T14:34:30Z",
+    "announcement_id": "nvda-semafor-20261204",
+    "note": "Reprise Yahoo à 09:34:30 ET, 4 min après l'ouverture. L'article Semafor d'origine est plus tôt (gap 150 → 140) : heure à confirmer."
   },
   {
     "id": "nvda-2026-11-12-huang-resigns",
@@ -23,16 +23,34 @@
     "symbol": "NVDA",
     "tz": "America/New_York",
     "as_of": "2026-11-12T14:30:00Z",
-    "announcement_id": "seed-20261112-resign",
-    "note": "Annonce pré-ouverture ; bougie de 208 bps à 09:35 ET."
+    "announcement_id": "nvda-leadership-20261112",
+    "note": "8-K accepté par EDGAR à 08:52:41 ET ; on fige à l'ouverture et on prévoit les 30 premières minutes."
   },
   {
-    "id": "nvda-2026-11-20-afternoon",
-    "title": "Afternoon sell-off (cause to confirm)",
+    "id": "nvda-2026-11-23-huang-returns",
+    "title": "Nvidia reinstates Jensen Huang as CEO",
     "symbol": "NVDA",
     "tz": "America/New_York",
-    "as_of": "2026-11-20T19:30:00Z",
-    "announcement_id": null,
-    "note": "Fenêtre sans annonce identifiée pour l'instant : bougie de 127 bps à 14:30 ET. Remplacer par la news trouvée."
+    "as_of": "2026-11-23T14:30:00Z",
+    "announcement_id": "nvda-return-20261123",
+    "note": "8-K accepté à 08:57:54 ET ; +31 % sur la séance."
+  },
+  {
+    "id": "nvda-2026-11-05-ai-selloff",
+    "title": "AI selloff deepens across chip stocks",
+    "symbol": "NVDA",
+    "tz": "America/New_York",
+    "as_of": "2026-11-05T16:39:27Z",
+    "announcement_id": "nvda-sector-20261105-1639",
+    "note": "News sectorielle pendant la séance (11:39 ET)."
+  },
+  {
+    "id": "nvda-2026-12-03-senate",
+    "title": "Jensen Huang testifies before the Senate Banking Committee",
+    "symbol": "NVDA",
+    "tz": "America/New_York",
+    "as_of": "2026-12-03T15:00:00Z",
+    "announcement_id": "nvda-senate-20261203",
+    "note": "Début de l'audition à 10:00 ET."
   }
 ]

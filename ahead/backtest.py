@@ -25,7 +25,7 @@ from .agent import recommend, rule_decision
 from .config import settings
 from .contracts import ForecastOut, Mode
 from .data import all_candles, all_news, load_future, load_history, to_utc
-from .features import news_signal, score, vol_bps
+from .features import news_signal, score, usable_news, vol_bps
 from .forecast import _baseline, horizon_starts, spike_threshold, timestral_batch
 from .tracing import Tracer
 
@@ -34,7 +34,7 @@ NY = "America/New_York"
 
 def build_windows(symbol: str, start: pd.Timestamp, end: pd.Timestamp) -> pd.DataFrame:
     c = all_candles(symbol)
-    news = all_news(symbol)
+    news = usable_news(all_news(symbol))
     days = sorted({d for d in c.start.dt.tz_convert(NY).dt.normalize() if start <= d.tz_convert("UTC") <= end})
     rows = []
     for _, n in news.iterrows():

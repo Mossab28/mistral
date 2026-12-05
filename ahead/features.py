@@ -38,6 +38,22 @@ def future_bar_starts(last_start: pd.Timestamp, as_of: pd.Timestamp, n: int) -> 
     return [t0 + i * step for i in range(n)]
 
 
+def usable_news(news: pd.DataFrame, min_importance: int = 1) -> pd.DataFrame:
+    """Annonces exploitables : importance >= seuil, heure connue (pas une date seule à 00:00:00Z),
+    une seule par bougie (8-K + communiqué au même instant -> importance max)."""
+    if news is None or news.empty:
+        return news
+    n = news.copy()
+    n["available_at"] = pd.to_datetime(n["available_at"], utc=True)
+    n = n[pd.to_numeric(n["importance"], errors="coerce").fillna(0) >= min_importance]
+    n = n[~((n.available_at.dt.hour == 0) & (n.available_at.dt.minute == 0) & (n.available_at.dt.second == 0))]
+    if n.empty:
+        return n
+    n["_bar"] = n.available_at.dt.floor(f"{settings.bar_minutes}min")
+    n = n.sort_values("importance", ascending=False).drop_duplicates("_bar").drop(columns="_bar")
+    return n.sort_values("available_at").reset_index(drop=True)
+
+
 def news_signal(bar_starts: pd.Series | list, news: pd.DataFrame, as_of, tau_bars: float = 3.0) -> np.ndarray:
     """Covariable d'actualité datée : somme décroissante des annonces connues à as_of.
 
@@ -48,6 +64,7 @@ def news_signal(bar_starts: pd.Series | list, news: pd.DataFrame, as_of, tau_bar
     """
     s = pd.to_datetime(pd.Series(bar_starts), utc=True).dt.tz_convert(None).to_numpy(dtype="datetime64[ns]")
     out = np.zeros(len(s))
+    news = usable_news(news)
     if news is None or news.empty:
         return out
     as_of = pd.Timestamp(as_of)
@@ -63,7 +80,7 @@ def news_signal(bar_starts: pd.Series | list, news: pd.DataFrame, as_of, tau_bar
         p = int(np.searchsorted(s, a0, side="left"))
         if p >= len(s):
             continue
-        w = max(float(row.get("importance", 1)), 0.5)
+        w = float(row.get("importance", 1))
         lag = idx[p:] - p
         out[p:] += w * np.exp(-lag / tau_bars)
     return out
