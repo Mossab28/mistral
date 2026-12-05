@@ -23,7 +23,8 @@ def _warmup() -> None:
 
     def go():
         try:
-            if settings.forecast_engine != "baseline":
+            import os
+            if settings.forecast_engine != "baseline" and os.environ.get("WARMUP", "1") != "0":
                 from ahead.data import load_history
                 from ahead.forecast import forecast, spike_threshold
                 s = scenarios()[0]
