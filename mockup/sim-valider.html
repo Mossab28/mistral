@@ -122,7 +122,7 @@ h3{margin:16px 0 8px;font-size:17px;color:var(--mut);text-transform:uppercase;le
     <div class="card">
       <div id="note"></div>
       <h2>📍 Ce que proposent les agents</h2>
-      <div class="big" id="headline">—</div>
+      <div class="big" id="headline">En attente des agents…</div>
       <div id="board"></div>
       <div class="legend">
         <span>⚡ = 1 centrale d'appoint de 500 MW</span><span>🔋 = batteries posées par la salle</span>
@@ -244,8 +244,9 @@ function show(r, sample) {
 }
 
 let anim = null;
+const LOADING = '<div class="big">🤖 Les agents réfléchissent…</div><div class="small">Timestral prévoit, le rédacteur propose, la critique conteste. Environ 12 secondes.</div>';
 async function launch() {
-  days(); $("main").style.display = "none"; $("load").style.display = "block";
+  days(); $("main").style.display = "none"; $("load").innerHTML = LOADING; $("load").style.display = "block";
   document.querySelectorAll(".chip").forEach(b => b.disabled = true);
   let i = 0; pipe(null, 0); anim = setInterval(() => pipe(null, Math.min(5, ++i)), 1800);
   let r = null, sample = false;
@@ -261,8 +262,11 @@ async function launch() {
   show(r, sample);
 }
 
+let noVotes = false;  // /api/votes n'existe que sur le serveur du jeu : sur un autre serveur, on arrête de demander
 async function votes() {
-  try { const j = await (await fetch("/api/votes")).json(); crowd = j.count || {}; } catch (e) { crowd = {}; }
+  if (noVotes) return;
+  try { const res = await fetch("/api/votes"); if (!res.ok) { noVotes = true; crowd = {}; return; } crowd = (await res.json()).count || {}; }
+  catch (e) { noVotes = true; crowd = {}; }
 }
 
 function stamp(txt, bg, sub) {
@@ -289,8 +293,11 @@ async function decide(ok) {
 $("yes").onclick = () => decide(true);
 $("no").onclick = () => decide(false);
 document.addEventListener("keydown", e => { if (e.key === "a") decide(true); if (e.key === "r") decide(false); });
-setInterval(async () => { if (run) { await votes(); board(run.proposal); versus(run.proposal); } }, 3000);
-launch();
+setInterval(async () => { if (run && !noVotes) { await votes(); board(run.proposal); versus(run.proposal); } }, 3000);
+// chaque passage coûte (Mistral) et reste « en attente » s'il n'est pas tranché : on ne lance qu'au clic
+days(); pipe(null); $("main").style.display = "none";
+$("load").innerHTML = '<div class="big">🤖 Prêts à réfléchir</div><div class="small" style="margin-bottom:14px">Timestral prévoit, le rédacteur propose, la critique conteste. Environ 12 secondes.</div><button class="btn yes" style="max-width:340px;width:100%" id="go">▶ Lancer les agents</button>';
+$("load").style.display = "block"; $("go").onclick = launch;
 </script>
 </body>
 </html>
