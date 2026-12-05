@@ -197,6 +197,9 @@ secteur dans le test, montrée quel que soit le résultat. Le scénario Reuters/
 
 ## 8. Calendrier et points d'arrêt
 
+> Remplacé par le calendrier du §0 (arrêt net à 16 h). Le tableau ci-dessous garde le découpage en lots,
+> mais ses heures ne sont plus valables.
+
 | Heure | Lot | Livrable | Critère de sortie |
 |---|---|---|---|
 | 11:00–11:30 | 0. Accès GPU + univers | `data/universe.csv` commité, device branché | parité CPU/GPU OK, débit mesuré |
