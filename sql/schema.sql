@@ -79,3 +79,74 @@ SELECT
                        lagInFrame(close) OVER w, open))) * 10000 AS vol_bps
 FROM ahead.candles
 WINDOW w AS (PARTITION BY symbol ORDER BY start ROWS BETWEEN 1 PRECEDING AND CURRENT ROW);
+
+-- ---------------------------------------------------------------------------------------------------
+-- Track 3 (réseau du Texas) : tables génériques, clé (dataset, series_id) au lieu d'un ticker.
+-- dataset = ercot | wind_farms_hourly | solar_1h ... , series_id = zone ERCOT, ferme ou centrale.
+CREATE TABLE IF NOT EXISTS ahead.series
+(
+    dataset    LowCardinality(String),
+    series_id  LowCardinality(String),
+    ts         DateTime('UTC'),
+    value      Float64
+)
+ENGINE = ReplacingMergeTree
+ORDER BY (dataset, series_id, ts);
+
+CREATE TABLE IF NOT EXISTS ahead.series_meta
+(
+    dataset      LowCardinality(String),
+    series_id    String,
+    unit         LowCardinality(String),
+    latitude     Nullable(Float64),
+    longitude    Nullable(Float64),
+    capacity_mw  Nullable(Float64),
+    subset       LowCardinality(String),
+    first_ts     DateTime('UTC'),
+    last_ts      DateTime('UTC'),
+    n_points     UInt32
+)
+ENGINE = ReplacingMergeTree
+ORDER BY (dataset, series_id);
+
+-- Une ligne par pas de prévision et par série, avec date de création et taille du modèle (règlement).
+CREATE TABLE IF NOT EXISTS ahead.series_forecasts
+(
+    run_id      String,
+    dataset     LowCardinality(String),
+    series_id   LowCardinality(String),
+    as_of       DateTime64(3, 'UTC'),   -- rien de postérieur n'a été lu
+    step        UInt16,                 -- 1..horizon
+    target_ts   DateTime64(3, 'UTC'),
+    median      Float64,
+    q10         Nullable(Float64),
+    q90         Nullable(Float64),
+    unit        LowCardinality(String),
+    engine      LowCardinality(String), -- timestral | seasonal_naive | ...
+    model_id    LowCardinality(String),
+    model_size  LowCardinality(String),
+    covariates  LowCardinality(String), -- ex. temperature, vide si aucune
+    created_at  DateTime64(3, 'UTC') DEFAULT now64(3)
+)
+ENGINE = MergeTree
+ORDER BY (dataset, series_id, as_of, run_id, step);
+
+-- Une ligne par sortie d'agent (orchestrateur, données, prévision, critique, rédacteur, approbation).
+CREATE TABLE IF NOT EXISTS ahead.agent_runs
+(
+    run_id       String,
+    seq          UInt16,                 -- ordre dans le run
+    agent        LowCardinality(String),
+    status       LowCardinality(String), -- ok | error | waiting_human | approved | rejected
+    model        LowCardinality(String),
+    input        String,                 -- JSON
+    output       String,                 -- JSON
+    tokens_in    UInt32,
+    tokens_out   UInt32,
+    cost_usd     Float64,
+    duration_ms  UInt32,
+    trace_url    String,
+    created_at   DateTime64(3, 'UTC') DEFAULT now64(3)
+)
+ENGINE = MergeTree
+ORDER BY (run_id, seq);

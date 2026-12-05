@@ -1,0 +1,19 @@
+from datetime import timezone
+
+import pandas as pd
+
+from ahead import store
+
+
+def test_forecast_rows_generic():
+    times = pd.date_range("2020-07-14 13:00", periods=3, freq="h")
+    rows = store.forecast_rows("r1", "ercot", "COAST", "2020-07-14T12:00Z", times, [1, 2, 3], [0, 1, 2], None,
+                               model_id="mistralai/Timestral-28M")
+    assert len(rows) == 3 and len(rows[0]) == len(store.FORECAST_COLS)
+    assert rows[2][4] == 3 and rows[0][3].tzinfo == timezone.utc and rows[0][5].tzinfo is not None
+    assert rows[0][7] == 0.0 and rows[0][8] is None and rows[0][12] == "28M"
+
+
+def test_agent_row_json():
+    r = store.agent_row("r1", 2, "critic", output={"ok": True}, cost_usd=0.01)
+    assert len(r) == len(store.AGENT_COLS) and r[6] == '{"ok": true}' and r[11] == ""
