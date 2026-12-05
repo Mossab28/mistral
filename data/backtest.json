@@ -1,0 +1,930 @@
+{
+  "generated_at": "2026-12-05T00:44:23.299775+00:00",
+  "period": {
+    "start": "2026-11-01T00:00:00+00:00",
+    "end": "2026-12-04T20:55:00+00:00",
+    "dev_end": "2026-10-31T23:59:59Z",
+    "note": "Timestral publi\u00e9 le 2026-10-15 : test enti\u00e8rement post\u00e9rieur"
+  },
+  "symbol": "NVDA",
+  "horizon_bars": 6,
+  "bar_minutes": 5,
+  "context_bars": 1024,
+  "threshold_bps": 13.306,
+  "spike_quantile_dev": 0.8,
+  "timestral_model": "mistralai/Timestral-28M",
+  "data_backend": "csv",
+  "n_windows": 100,
+  "n_news_windows": 6,
+  "n_actual_spikes": 76,
+  "conditions": [
+    {
+      "mode": "baseline",
+      "n": 100,
+      "mae": 12.516,
+      "hits": 69,
+      "misses": 7,
+      "false_alarms": 16,
+      "true_calm": 8,
+      "coverage_q10_q90": 0.78
+    },
+    {
+      "mode": "market",
+      "n": 100,
+      "mae": 12.439,
+      "hits": 62,
+      "misses": 14,
+      "false_alarms": 11,
+      "true_calm": 13,
+      "coverage_q10_q90": 0.77
+    },
+    {
+      "mode": "market_news",
+      "n": 100,
+      "mae": 11.933,
+      "hits": 63,
+      "misses": 13,
+      "false_alarms": 10,
+      "true_calm": 14,
+      "coverage_q10_q90": 0.778
+    }
+  ],
+  "by_kind": {
+    "news": [
+      {
+        "mode": "baseline",
+        "n": 6,
+        "mae": 60.147,
+        "hits": 6,
+        "misses": 0,
+        "false_alarms": 0,
+        "true_calm": 0,
+        "coverage_q10_q90": 0.444
+      },
+      {
+        "mode": "market",
+        "n": 6,
+        "mae": 62.438,
+        "hits": 6,
+        "misses": 0,
+        "false_alarms": 0,
+        "true_calm": 0,
+        "coverage_q10_q90": 0.5
+      },
+      {
+        "mode": "market_news",
+        "n": 6,
+        "mae": 48.404,
+        "hits": 6,
+        "misses": 0,
+        "false_alarms": 0,
+        "true_calm": 0,
+        "coverage_q10_q90": 0.778
+      }
+    ],
+    "no_news": [
+      {
+        "mode": "baseline",
+        "n": 94,
+        "mae": 9.476,
+        "hits": 63,
+        "misses": 7,
+        "false_alarms": 16,
+        "true_calm": 8,
+        "coverage_q10_q90": 0.801
+      },
+      {
+        "mode": "market",
+        "n": 94,
+        "mae": 9.248,
+        "hits": 56,
+        "misses": 14,
+        "false_alarms": 11,
+        "true_calm": 13,
+        "coverage_q10_q90": 0.787
+      },
+      {
+        "mode": "market_news",
+        "n": 94,
+        "mae": 9.605,
+        "hits": 57,
+        "misses": 13,
+        "false_alarms": 10,
+        "true_calm": 14,
+        "coverage_q10_q90": 0.778
+      }
+    ]
+  },
+  "decision": {
+    "policy": "rule",
+    "on": "market_news",
+    "pauses": 73,
+    "spikes": 76,
+    "spikes_covered": 63,
+    "share_spikes_covered": 0.829,
+    "pause_precision": 0.863
+  },
+  "windows": [
+    {
+      "as_of": "2026-11-02T15:30:00+00:00",
+      "kind": "no_news",
+      "action": "monitor",
+      "pred_score": 11.49,
+      "actual_score": 24.4,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-02T17:00:00+00:00",
+      "kind": "no_news",
+      "action": "monitor",
+      "pred_score": 9.19,
+      "actual_score": 8.06,
+      "actual_spike": false
+    },
+    {
+      "as_of": "2026-11-02T18:30:00+00:00",
+      "kind": "no_news",
+      "action": "keep_config",
+      "pred_score": 7.89,
+      "actual_score": 10.79,
+      "actual_spike": false
+    },
+    {
+      "as_of": "2026-11-02T20:00:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 15.7,
+      "actual_score": 9.72,
+      "actual_spike": false
+    },
+    {
+      "as_of": "2026-11-03T15:30:00+00:00",
+      "kind": "no_news",
+      "action": "monitor",
+      "pred_score": 11.74,
+      "actual_score": 17.14,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-03T17:00:00+00:00",
+      "kind": "no_news",
+      "action": "monitor",
+      "pred_score": 9.3,
+      "actual_score": 12.95,
+      "actual_spike": false
+    },
+    {
+      "as_of": "2026-11-03T18:30:00+00:00",
+      "kind": "no_news",
+      "action": "monitor",
+      "pred_score": 8.07,
+      "actual_score": 10.42,
+      "actual_spike": false
+    },
+    {
+      "as_of": "2026-11-03T20:00:00+00:00",
+      "kind": "no_news",
+      "action": "monitor",
+      "pred_score": 12.52,
+      "actual_score": 7.66,
+      "actual_spike": false
+    },
+    {
+      "as_of": "2026-11-04T15:30:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 15.23,
+      "actual_score": 28.18,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-04T17:00:00+00:00",
+      "kind": "no_news",
+      "action": "monitor",
+      "pred_score": 12.55,
+      "actual_score": 19.82,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-04T18:30:00+00:00",
+      "kind": "no_news",
+      "action": "keep_config",
+      "pred_score": 6.67,
+      "actual_score": 9.38,
+      "actual_spike": false
+    },
+    {
+      "as_of": "2026-11-04T20:00:00+00:00",
+      "kind": "no_news",
+      "action": "monitor",
+      "pred_score": 10.76,
+      "actual_score": 7.78,
+      "actual_spike": false
+    },
+    {
+      "as_of": "2026-11-05T14:30:00+00:00",
+      "kind": "news",
+      "action": "pause_new_orders",
+      "pred_score": 19.35,
+      "actual_score": 43.25,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-05T17:00:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 14.48,
+      "actual_score": 46.11,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-05T18:30:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 13.84,
+      "actual_score": 45.28,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-05T20:00:00+00:00",
+      "kind": "no_news",
+      "action": "monitor",
+      "pred_score": 11.14,
+      "actual_score": 19.94,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-06T15:30:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 32.5,
+      "actual_score": 33.69,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-06T17:00:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 23.79,
+      "actual_score": 13.72,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-06T18:30:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 14.78,
+      "actual_score": 16.22,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-06T20:00:00+00:00",
+      "kind": "no_news",
+      "action": "monitor",
+      "pred_score": 13.09,
+      "actual_score": 18.51,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-09T15:30:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 29.14,
+      "actual_score": 33.16,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-09T17:00:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 21.09,
+      "actual_score": 13.26,
+      "actual_spike": false
+    },
+    {
+      "as_of": "2026-11-09T18:30:00+00:00",
+      "kind": "no_news",
+      "action": "monitor",
+      "pred_score": 10.21,
+      "actual_score": 17.54,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-09T20:00:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 13.81,
+      "actual_score": 14.04,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-10T15:30:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 28.55,
+      "actual_score": 45.38,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-10T17:00:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 15.07,
+      "actual_score": 11.11,
+      "actual_spike": false
+    },
+    {
+      "as_of": "2026-11-10T18:30:00+00:00",
+      "kind": "no_news",
+      "action": "monitor",
+      "pred_score": 10.51,
+      "actual_score": 16.61,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-10T20:00:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 15.29,
+      "actual_score": 34.4,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-11T15:30:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 25.2,
+      "actual_score": 32.51,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-11T17:00:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 14.85,
+      "actual_score": 14.34,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-11T18:30:00+00:00",
+      "kind": "no_news",
+      "action": "monitor",
+      "pred_score": 11.31,
+      "actual_score": 7.0,
+      "actual_spike": false
+    },
+    {
+      "as_of": "2026-11-11T20:00:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 18.4,
+      "actual_score": 11.5,
+      "actual_spike": false
+    },
+    {
+      "as_of": "2026-11-12T12:00:00+00:00",
+      "kind": "news",
+      "action": "pause_new_orders",
+      "pred_score": 24.63,
+      "actual_score": 131.83,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-12T15:30:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 39.41,
+      "actual_score": 62.32,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-12T17:00:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 19.02,
+      "actual_score": 27.36,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-12T18:30:00+00:00",
+      "kind": "no_news",
+      "action": "monitor",
+      "pred_score": 11.41,
+      "actual_score": 23.04,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-12T20:00:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 19.66,
+      "actual_score": 22.76,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-13T15:30:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 25.04,
+      "actual_score": 32.19,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-13T17:00:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 13.39,
+      "actual_score": 15.76,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-13T18:30:00+00:00",
+      "kind": "no_news",
+      "action": "monitor",
+      "pred_score": 12.57,
+      "actual_score": 13.27,
+      "actual_spike": false
+    },
+    {
+      "as_of": "2026-11-13T20:00:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 22.84,
+      "actual_score": 15.93,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-16T15:30:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 26.21,
+      "actual_score": 19.9,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-16T17:00:00+00:00",
+      "kind": "no_news",
+      "action": "monitor",
+      "pred_score": 11.47,
+      "actual_score": 22.78,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-16T18:30:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 13.71,
+      "actual_score": 15.28,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-16T20:00:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 19.77,
+      "actual_score": 13.59,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-17T15:30:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 18.51,
+      "actual_score": 67.76,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-17T17:00:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 16.5,
+      "actual_score": 30.79,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-17T18:30:00+00:00",
+      "kind": "no_news",
+      "action": "monitor",
+      "pred_score": 11.2,
+      "actual_score": 18.08,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-17T21:20:00+00:00",
+      "kind": "news",
+      "action": "pause_new_orders",
+      "pred_score": 73.62,
+      "actual_score": 58.16,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-18T15:30:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 35.93,
+      "actual_score": 27.42,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-18T17:00:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 18.57,
+      "actual_score": 31.58,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-18T18:30:00+00:00",
+      "kind": "no_news",
+      "action": "monitor",
+      "pred_score": 12.35,
+      "actual_score": 4.79,
+      "actual_spike": false
+    },
+    {
+      "as_of": "2026-11-18T20:00:00+00:00",
+      "kind": "no_news",
+      "action": "monitor",
+      "pred_score": 13.08,
+      "actual_score": 11.64,
+      "actual_spike": false
+    },
+    {
+      "as_of": "2026-11-19T15:30:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 30.41,
+      "actual_score": 49.89,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-19T17:00:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 20.13,
+      "actual_score": 52.43,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-19T18:30:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 16.42,
+      "actual_score": 11.02,
+      "actual_spike": false
+    },
+    {
+      "as_of": "2026-11-19T20:00:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 16.34,
+      "actual_score": 22.24,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-20T15:30:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 35.17,
+      "actual_score": 36.07,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-20T17:00:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 18.31,
+      "actual_score": 40.86,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-20T18:30:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 16.3,
+      "actual_score": 19.67,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-20T20:00:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 32.16,
+      "actual_score": 54.15,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-23T12:00:00+00:00",
+      "kind": "news",
+      "action": "pause_new_orders",
+      "pred_score": 56.6,
+      "actual_score": 199.45,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-23T15:30:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 63.87,
+      "actual_score": 22.86,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-23T17:00:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 32.06,
+      "actual_score": 22.29,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-23T18:30:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 26.6,
+      "actual_score": 22.77,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-23T20:00:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 27.13,
+      "actual_score": 40.21,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-24T15:30:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 33.22,
+      "actual_score": 35.87,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-24T17:00:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 23.18,
+      "actual_score": 41.0,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-24T18:30:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 16.82,
+      "actual_score": 13.61,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-24T20:00:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 18.37,
+      "actual_score": 20.64,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-25T15:30:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 37.47,
+      "actual_score": 31.75,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-25T17:00:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 17.08,
+      "actual_score": 52.91,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-25T18:30:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 16.79,
+      "actual_score": 21.83,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-25T20:00:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 23.11,
+      "actual_score": 6.53,
+      "actual_spike": false
+    },
+    {
+      "as_of": "2026-11-27T15:30:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 30.49,
+      "actual_score": 26.47,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-27T17:00:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 21.28,
+      "actual_score": 18.46,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-27T18:30:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 17.03,
+      "actual_score": 48.35,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-27T20:00:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 17.03,
+      "actual_score": 48.35,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-30T15:30:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 13.68,
+      "actual_score": 20.04,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-30T17:00:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 21.08,
+      "actual_score": 22.67,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-30T18:30:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 22.19,
+      "actual_score": 11.6,
+      "actual_spike": false
+    },
+    {
+      "as_of": "2026-11-30T20:00:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 16.34,
+      "actual_score": 12.84,
+      "actual_spike": false
+    },
+    {
+      "as_of": "2026-12-01T15:30:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 21.98,
+      "actual_score": 33.81,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-12-01T17:00:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 16.63,
+      "actual_score": 8.05,
+      "actual_spike": false
+    },
+    {
+      "as_of": "2026-12-01T18:30:00+00:00",
+      "kind": "no_news",
+      "action": "monitor",
+      "pred_score": 11.42,
+      "actual_score": 20.84,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-12-01T20:00:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 17.05,
+      "actual_score": 9.54,
+      "actual_spike": false
+    },
+    {
+      "as_of": "2026-12-02T15:30:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 22.68,
+      "actual_score": 27.89,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-12-02T17:00:00+00:00",
+      "kind": "no_news",
+      "action": "monitor",
+      "pred_score": 11.68,
+      "actual_score": 12.35,
+      "actual_spike": false
+    },
+    {
+      "as_of": "2026-12-02T18:30:00+00:00",
+      "kind": "no_news",
+      "action": "monitor",
+      "pred_score": 10.9,
+      "actual_score": 15.4,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-12-02T20:00:00+00:00",
+      "kind": "no_news",
+      "action": "monitor",
+      "pred_score": 12.43,
+      "actual_score": 6.61,
+      "actual_spike": false
+    },
+    {
+      "as_of": "2026-12-03T15:30:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 28.59,
+      "actual_score": 40.7,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-12-03T17:00:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 13.96,
+      "actual_score": 29.36,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-12-03T18:30:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 14.09,
+      "actual_score": 13.54,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-12-03T20:00:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 14.32,
+      "actual_score": 15.32,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-12-04T12:00:00+00:00",
+      "kind": "news",
+      "action": "pause_new_orders",
+      "pred_score": 58.02,
+      "actual_score": 57.88,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-12-04T13:00:00+00:00",
+      "kind": "news",
+      "action": "pause_new_orders",
+      "pred_score": 58.74,
+      "actual_score": 57.88,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-12-04T15:30:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 32.57,
+      "actual_score": 21.43,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-12-04T17:00:00+00:00",
+      "kind": "no_news",
+      "action": "pause_new_orders",
+      "pred_score": 14.4,
+      "actual_score": 23.91,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-12-04T18:30:00+00:00",
+      "kind": "no_news",
+      "action": "monitor",
+      "pred_score": 11.96,
+      "actual_score": 11.87,
+      "actual_spike": false
+    },
+    {
+      "as_of": "2026-12-04T20:00:00+00:00",
+      "kind": "no_news",
+      "action": "monitor",
+      "pred_score": 12.58,
+      "actual_score": 22.96,
+      "actual_spike": true
+    }
+  ],
+  "runtime_s": 159.4
+}

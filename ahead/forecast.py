@@ -85,6 +85,22 @@ def _timestral_fc(v: np.ndarray, h: int, known: np.ndarray | None) -> tuple[np.n
     return q[:, i50], q[:, i10], q[:, i90]
 
 
+def timestral_batch(contexts: np.ndarray, h: int, knowns: np.ndarray | None = None, chunk: int = 32):
+    """Backtest : contexts (B, L), knowns (B, L+h) ou None -> (median, q10, q90) chacun (B, h)."""
+    model = _timestral(settings.timestral_model)
+    meds, los, his = [], [], []
+    for i in range(0, len(contexts), chunk):
+        ctx = contexts[i:i + chunk][:, None, :].astype("float32")
+        kw = {}
+        if knowns is not None:
+            kw["known_covariates"] = knowns[i:i + chunk][:, None, :].astype("float32")
+        fc = model.forecast(ctx, prediction_length=h, **kw)
+        q = _np(fc.quantiles)[:, 0]           # (b, h, 21)
+        lv = list(fc.quantile_levels)
+        meds.append(q[..., lv.index(0.5)]); los.append(q[..., lv.index(0.1)]); his.append(q[..., lv.index(0.9)])
+    return np.concatenate(meds), np.concatenate(los), np.concatenate(his)
+
+
 def forecast(candles: pd.DataFrame, news: pd.DataFrame, as_of, mode: Mode | str = Mode.market,
              horizon: int | None = None, symbol: str | None = None) -> ForecastOut:
     """Prévoit les `horizon` prochaines valeurs de vol_bps à partir de l'historique filtré à as_of."""
