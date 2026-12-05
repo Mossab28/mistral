@@ -91,7 +91,8 @@ def save_agent_run(*args, **kw) -> None:
 def grid_day(date: str, dataset: str = "ercot", history_days: int = 2) -> dict:
     """Une journée (UTC) pour le jeu : par zone, historique, charge réelle heure par heure et prévision.
 
-    Prévision = dernière prévision stockée dans series_forecasts dont as_of précède la journée ; à défaut,
+    Prévision = dernière prévision stockée dont as_of précède la journée (un modèle passe devant une
+    référence naïve stockée, même plus récente) ; à défaut,
     le naïf saisonnier (même heure 7 jours plus tôt), signalé par forecast_source.
     """
     d0 = pd.Timestamp(date, tz="UTC").normalize()
@@ -99,9 +100,9 @@ def grid_day(date: str, dataset: str = "ercot", history_days: int = 2) -> dict:
     obs = _ch_df("SELECT series_id, ts, value FROM series FINAL WHERE dataset = {d:String} "
                  "AND ts >= {a:DateTime} AND ts < {b:DateTime} ORDER BY series_id, ts",
                  {"d": dataset, "a": _aware(d0 - pd.Timedelta(days=max(history_days, 7))), "b": _aware(d1)})
-    fc = _ch_df("SELECT series_id, target_ts, argMax(median, created_at) AS median, argMax(q10, created_at) AS q10, "
-                "argMax(q90, created_at) AS q90, argMax(model_id, created_at) AS model_id, "
-                "argMax(run_id, created_at) AS run_id FROM series_forecasts WHERE dataset = {d:String} "
+    fc = _ch_df("SELECT series_id, target_ts, argMax(median, k) AS median, argMax(q10, k) AS q10, "
+                "argMax(q90, k) AS q90, argMax(model_id, k) AS model_id, "
+                "argMax(run_id, k) AS run_id FROM (SELECT *, (engine NOT IN ('naive', 'seasonal_naive', 'persistence'), created_at) AS k FROM series_forecasts) WHERE dataset = {d:String} "
                 "AND as_of <= {a:DateTime} AND target_ts >= {a:DateTime} AND target_ts < {b:DateTime} "
                 "GROUP BY series_id, target_ts ORDER BY series_id, target_ts",
                 {"d": dataset, "a": _aware(d0), "b": _aware(d1)})
