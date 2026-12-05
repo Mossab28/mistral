@@ -1,71 +1,99 @@
-# Ahead of Time — 2–3 minute pitch
+# Ahead of Time — Hold the Texas grid (track 3, 3-minute pitch)
 
-## Opening
+Every number below comes from ClickHouse or from the pre-registered test (`docs/prereg-texas.md`, note `decisions/prevision-texas`). Do not round them in our favour on stage.
 
-Markets do not wait for a risk meeting. When an NVIDIA announcement becomes public, the next few candles can change the risk regime before a team has finished reading the headline.
+## Before going on stage — check, do not assume
 
-**Ahead of Time** lets us rehearse that moment without cheating. We freeze the clock at the exact second the news became publicly available. ClickHouse is the point-in-time data backend, with an explicit CSV fallback. Mistral's Timestral forecasts NVDA volatility for the next 30 minutes, and a risk agent proposes a simulated action—Mistral Large 4 when configured, otherwise a declared rule fallback. A human remains the decision-maker.
+- [ ] The demo screen really calls `/api/grid/day` (at 13:20 no game page did: they used synthetic data).
+- [ ] `/api/health` shows `mistral: true` and `langfuse: true` on the demo server.
+- [ ] One orchestrator run on a November 2026 day ends with a proposal, and its Langfuse trace opens.
+- [ ] The Langfuse tab and the ClickHouse SQL console are already open, logged in.
+- [ ] `data/grid/2021-02-15.json` is there (backup if ClickHouse is unreachable).
 
-We are not predicting whether NVDA goes up or down. We are forecasting the intensity of movement: absolute log returns in basis points, over six five-minute candles.
+## Opening — 20 seconds
 
-## Live demo
+> Tomorrow at 6 pm, Texas will need a certain amount of electricity. Nobody knows exactly how much. If the operator guesses too low, zones go dark, as in February 2021. If it guesses too high, it pays for plants that run for nothing.
+>
+> Ahead of Time is a control room for that decision. Timestral forecasts tomorrow's load in the 8 ERCOT zones, a team of Mistral agents turns the forecast into a plan, and a human signs it. You are the human.
 
-### 1. Freeze the moment — 20 seconds
+## Demo — 2 minutes
 
-We choose the verified Reuters announcement about the SEC's accounting focus on NVIDIA. You can see its source and publication time in both New York and Paris. The status strip shows exactly what is connected; in this run, Timestral is live and the CSV, rule-agent and JSONL fallbacks are labeled as such.
+Each step names the criterion it earns. Say the name out loud, it is on screen too.
 
-The clock is now frozen at `as_of`. Both charts stop at that boundary. There are no future candles hidden elsewhere on the page: the client has not received them.
+### 1. ClickHouse usage — 20 seconds
 
-### 2. Forecast and govern — 45 seconds
+Open the day picker, choose a November 2026 day.
 
-We select **Timestral · market + news** and click **Forecast next 30 min**.
+> Everything you see is read live from ClickHouse: 49.5 million hourly points — 17 years of ERCOT load, the 2025–2026 EIA feed, wind, solar and weather. Forecasts, agent steps and scores are stored in the same database, and the scores are computed by a SQL view, not by our Python.
 
-The blue line is the median forecast for each of the six candles; the band is the q10–q90 interval. The large score is the mean of the six medians. The dashed red threshold is the 80th percentile of realized scores on development data, so **SPIKE** and **CALM** have an explicit, reproducible meaning.
+Show `/api/grid/stats` or the SQL view `forecast_scores_eia` for two seconds.
 
-The agent now proposes one of three simulated actions: monitor, pause new orders, or keep the configuration. It explains why and for how long. Nothing is executed automatically: we approve or reject the proposal. The run ID, compute duration, engine, decision source, and Langfuse link—or declared JSONL fallback—make the decision auditable.
+### 2. Forecast + prescription — 35 seconds
 
-### 3. Reveal reality — 25 seconds
+Show the 8 zones: grey history, Timestral median, q10–q90 band, capacity line.
 
-Now we click **Reveal actual**. Only now does the application request the six realized values and future candles.
+> Timestral-123M, zero training, sees the load up to midnight and the temperature forecast issued the day before. It gives a median and an 80 % band for each of the next 24 hours. Where the band crosses the capacity line, we have a risk, and a risk needs a decision: which zones get the reserve units.
 
-The gold series is reality. We can compare it with the median and interval, and the verdict immediately says whether the spike or calm call was confirmed, missed, or a false alarm.
+### 3. Multi-agent orchestration — 30 seconds
 
-### 4. Move beyond one anecdote — 30 seconds
+Click "Run the agents".
 
-One dramatic forecast proves nothing. The backtest compares three conditions on the same held-out windows: persistence, Timestral with market data only, and Timestral with market data plus point-in-time news.
+> Six roles. The orchestrator plans. The data agent queries ClickHouse. The forecast agent reads Timestral. The critic checks the band against recent days and can reject the forecast. The drafter, Mistral Large, writes the plan in plain words. Then it stops and waits for a human.
 
-On 94 held-out windows, market+news reaches **11.94 bps MAE versus 12.68** for market-only, but the paired difference, −0.74 bps with a 95% CI of [−1.79, +0.22], is **not significant**. On 13 news windows, MAE falls from **41.85 to 34.25**: −7.60 bps, CI [−13.23, −2.04], a significant improvement. Its advantage over persistence is not significant. On 81 no-news windows, news slightly hurts. The threshold is 13.31 bps, fixed on September–October; it labels 70 of 94 November windows as spikes, so we show that regime mismatch rather than hiding it.
+### 4. Observability — 15 seconds
 
-## Close
+Switch to the Langfuse tab, open the trace of the run just launched.
 
-Ahead of Time turns a public announcement into a reproducible risk rehearsal: **point-in-time history, probabilistic forecasting from Timestral, a governed risk proposal, and evidence from a held-out backtest—with every live service and fallback made visible.**
+> Every step is traced: prompt, answer, tokens, cost, duration, and the critic's score. This run cost about one cent.
 
-We cannot rewrite the past. But we can use it to make the next 30 minutes less surprising.
+### 5. Decision and impact — 20 seconds
+
+Back to the game. Approve the plan (or let the room choose a zone), then reveal the real load.
+
+> Here is what actually happened that day. The plan held, or it did not, and the score says by how much. The decision is recorded next to the forecast it was based on.
+
+## The honest numbers — 20 seconds
+
+> We tested on 32 days after Timestral's release, so it cannot have seen them. Per zone, its error is 4.2 %, against 8.9 % for the same-hour-last-week baseline and 6.4 % for yesterday's curve. Its band contains the truth 79.5 % of the time for a target of 80. ERCOT's own forecaster is still better on the state total: 1.1 % against our 2.1 %. We beat it 7 days out of 32.
+
+## Close — 15 seconds
+
+> And February 15th, 2021, the day of the blackout? Our critic rejects the forecast: the band is wrong, and the system says so instead of acting on it. A forecast you can trust is one that tells you when not to trust it. Ahead of Time: forecast, plan, trace, decide.
 
 ---
 
 # Likely jury questions
 
-## 1. How do you prevent data leakage?
+## Could Timestral have seen these days during pretraining?
 
-Every input has a point-in-time boundary. Market rows and news must be available at or before `as_of`; for news we track `available_at`, the first time the information was publicly accessible, rather than the timestamp of a later summary article. The history endpoint returns nothing after that boundary, and the frontend refuses to render a history response containing post-cutoff candles.
+Not the test days: 1 November to 2 December 2026, after its release on 15 October 2026. The champion configuration was chosen on July–October 2026 and written down before the test (`docs/prereg-texas.md`). The 2019–2021 days in the game are for the story, not for the score.
 
-The threshold is fitted only on development data through **31 October 2026**. The held-out test runs from **1 November to 4 December 2026**. Actuals are exposed by a separate endpoint, only after a forecast run exists. The demo client requests them only after **Reveal actual**; the mock follows the same rule with scenario-specific, uncached files. Each run is traceable in Langfuse when configured, otherwise in local JSONL; the health badges show which is active.
+## Is the weather leaking the future?
 
-## 2. Could Timestral already have seen these markets during pretraining?
+No. The covariate is the temperature forecast issued the day before (Open-Meteo previous runs), not the observed temperature. With the observed temperature the error would be 4.10 % instead of 4.15 %.
 
-Our scored test window starts on **1 November 2026**, after Timestral's **15 October 2026** release. Those exact realized market paths did not exist at release time. This is much stronger than a random split over old observations.
+## Why are you worse than ERCOT?
 
-We do not claim that a date alone is a theoretical proof about every pretraining source. Our claim is empirical and narrower: development and test are chronologically separated, the test paths are post-release, and we compare all conditions on the same unseen windows without tuning on their outcomes.
+ERCOT's forecaster is trained on this grid with its own weather models and is only published for the total. Ours is a general model with no training, and it gives all 8 zones plus a calibrated band. The gap on the total is 0.98 point, confidence interval 0.57 to 1.42.
 
-## 3. How do you prove that the news itself adds value?
+## Is Timestral called from SQL?
 
-We run an ablation, not a single showcase. Persistence is the simple baseline. **Timestral · market** and **Timestral · market + news** see the same market history, cutoff, horizon, and threshold; the second condition adds only news that was public at that moment.
+No. The forecasts are produced in Python and written to ClickHouse; reading, joining and scoring happen in SQL. Say it as it is.
 
-Therefore, the difference between those two conditions isolates the contribution of the news input as implemented in our system. We judge it across the held-out set using MAE, hits, misses, false alarms, and interval coverage—not just a successful announcement. The news/no-news segments prevent an average from hiding where the gain occurs. Paired intervals are essential: the news-window gain over market-only is significant, but neither the overall gain nor the news-window gain over persistence is significant. Thirteen news events remain a small sample. The agent's pauses and spikes covered provide an operational view, not a claim of trading profit.
+## Where does the capacity line come from?
+
+It is a game assumption: 95 % of the zone's peak over the previous 7 days. It is not ERCOT's real installed capacity, and the API labels it as such.
+
+## What happened on 15 February 2021?
+
+The measured load collapsed because of rolling blackouts, so any load forecast looks wrong that day. The critic measured a 10 % band coverage and rejected the forecast. We did not widen the bands to hide it.
+
+## What is not done?
+
+Wind forecasting is optional and was not part of the tested result. The agents propose; nothing is executed on a real grid.
 
 ---
 
 ## Demo fallback
 
-If the live backend fails, open `/?mock=1` and explicitly tell the jury that the demo is using local mock data. The interaction and API response shapes are unchanged, and future observations still load only on **Reveal actual**. Never present mock metrics as live results.
+If ClickHouse is unreachable, `/api/grid/day` serves `data/grid/<date>.json` for 2019-08-12, 2020-05-12 and 2021-02-15, and the answer carries `"source": "fichier de secours"`. Say out loud that the demo is on the backup file. The November 2026 days have no backup.
