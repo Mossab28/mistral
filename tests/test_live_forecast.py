@@ -19,3 +19,10 @@ def test_live_indisponible(monkeypatch):
     r = c.post("/api/grid/forecast-live", json={"date": "2026-11-20"})
     assert r.status_code == 503 and "TIMESTRAL_SVC" in r.json()["detail"]
     assert c.post("/api/grid/forecast-live", json={"date": "pas-une-date"}).status_code in (400, 503)
+
+
+def test_sql_journees_historiques():
+    send, write = lf.build_sql("2019-08-12", "https://svc", "job2", "live-y")
+    assert "toDateTime('2019-08-12 00:00:00', 'UTC')" in send            # historique ERCOT : heure du Texas telle quelle
+    assert "dataset = 'ercot'" in send and "dataset=ercot&" in write
+    assert lf.dataset_for("2021-02-15") == "ercot" and lf.dataset_for("2026-11-20") == "ercot_eia"

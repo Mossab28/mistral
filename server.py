@@ -343,7 +343,7 @@ class ApproveIn(BaseModel):
     approved: bool
 
 
-# jour -> (dataset, run de prévision déjà stocké). Hors 2021, les agents lisent la prévision Timestral en direct
+# jour -> (dataset, run de prévision déjà stocké, repli). Les agents lisent la prévision Timestral en direct
 # (décision de Moss'Ab, 5 déc. ~16 h) : run live-<date> de moins de 10 min, sinon calcul à l'instant ; repli sur le champion.
 _STORED_2021 = {"2021-02-15": "texas-2021-02-15-c4d61f"}
 
@@ -356,9 +356,9 @@ def _live_run_for(date: str) -> dict:
 
     try:
         df = store._ch_df("SELECT run_id, count() AS n, any(model_id) AS m, max(created_at) AS at FROM series_forecasts "
-                          "WHERE dataset = 'ercot_eia' AND startsWith(run_id, {p:String}) "
+                          "WHERE dataset = {d:String} AND startsWith(run_id, {p:String}) "
                           "AND created_at > now() - INTERVAL 10 MINUTE GROUP BY run_id HAVING n >= 192 "
-                          "ORDER BY at DESC LIMIT 1", {"p": f"live-{date}-"})
+                          "ORDER BY at DESC LIMIT 1", {"p": f"live-{date}-", "d": lf.dataset_for(date)})
         if len(df):
             return {"run_id": df["run_id"].iloc[0], "model_id": df["m"].iloc[0], "reused": True}
         r = lf.run(date)
@@ -381,7 +381,7 @@ def grid_orchestrate(body: OrchestrateIn):
     else:
         dataset, stored, as_of, exact = "ercot_eia", "texas-test-champion", f"{d} 05:00:00", True
     fc_run, fc_exact, live = stored, exact, None
-    if body.live and d not in _STORED_2021:
+    if body.live:
         live = _live_run_for(d)
         if live.get("run_id"):
             fc_run, fc_exact = live["run_id"], False
