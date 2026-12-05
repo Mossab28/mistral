@@ -1,77 +1,290 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fff6e4">
 <title>Tenir le réseau · téléphone</title>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#fff6e4;--card:#fffdf7;--ink:#5b4330;--mut:#9a8670;--or:#fa500f;--gr:#3fae5a;--red:#e2402b;--blue:#5aa0e8}
-*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Fredoka",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
-.wrap{max-width:480px;margin:0 auto;padding:14px 14px 40px}
-.bar{height:7px;background:linear-gradient(90deg,#ffe295,#ffaf01,#ff8204,#fa500f,#e61300);margin:-14px -14px 14px}
+:root{--bg:#fff6e4;--card:#fffdf7;--ink:#5b4330;--mut:#9a8670;--or:#fa500f;--y:#ffaf01;--gr:#3fae5a;--grL:#effbef;--red:#e2402b;--blue:#5aa0e8;
+  --spring:cubic-bezier(.34,1.56,.64,1);--out:cubic-bezier(.16,1,.3,1)}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Fredoka",system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+body{min-height:100dvh}
+.wrap{max-width:480px;margin:0 auto;padding:0 14px calc(28px + env(safe-area-inset-bottom))}
+/* ---------- en-tête collant : dégradé Mistral = minuteur ---------- */
+.top{position:sticky;top:0;z-index:5;background:var(--bg);margin:0 -14px;padding:0 14px 8px}
+.timer{height:8px;margin:0 -14px 12px;background:#f1e3c6;position:relative;overflow:hidden}
+.timer i{position:absolute;inset:0;transform-origin:left;background:linear-gradient(90deg,#ffe295,#ffaf01,#ff8204,#fa500f,#e61300);transition:transform .25s linear}
+.timer.hurry i{animation:blink .5s steps(2) infinite}
+.row1{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .tag{display:inline-block;font:700 11px ui-monospace,monospace;letter-spacing:.04em;text-transform:uppercase;background:var(--or);color:#fff;padding:4px 8px;border-radius:8px}
-h1{font-size:28px;line-height:1.05;margin:10px 0 4px}
-.sub{color:var(--mut);font-weight:500}
-.res{position:sticky;top:0;z-index:2;background:var(--bg);padding:10px 0;display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:18px}
-.res .b{font-size:26px;letter-spacing:2px}
-.z{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:3px solid transparent;border-radius:20px;margin:8px 0;padding:12px 14px;box-shadow:0 4px 0 rgba(91,67,48,.15);font:inherit;color:inherit}
+.sec{font-weight:700;font-size:15px;color:var(--mut);font-variant-numeric:tabular-nums;min-width:44px;text-align:right}
+.sec.hurry{color:var(--red);animation:pulse .5s ease-in-out infinite alternate}
+h1{font-size:27px;line-height:1.05;margin:10px 0 2px}
+.sub{color:var(--mut);font-weight:500;font-size:14px}
+/* piles restantes */
+.res{display:flex;align-items:center;justify-content:space-between;margin-top:10px;background:var(--card);border-radius:16px;padding:8px 12px;box-shadow:0 3px 0 rgba(91,67,48,.12)}
+.res span{font-weight:600}
+.slots{display:flex;gap:6px}
+.slot{width:28px;height:40px;border-radius:8px;display:grid;place-items:center;font-size:24px;background:#f1e8d6;transition:transform .35s var(--spring),opacity .25s}
+.slot.full{background:transparent}
+.slot.used{opacity:.35;transform:scale(.8)}
+.slot.pop{animation:popIn .45s var(--spring)}
+.res.nudge{animation:shake .45s}
+.hint{font-size:13px;color:var(--red);font-weight:600;height:0;overflow:hidden;transition:height .25s var(--out)}
+.hint.on{height:24px;line-height:24px;margin-top:4px}
+/* ---------- cartes des villes : 2 colonnes, tout tient sur un écran ---------- */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.z{position:relative;display:flex;flex-direction:column;gap:6px;text-align:left;background:var(--card);border:3px solid transparent;border-radius:20px;padding:10px 10px 10px 12px;
+  box-shadow:0 4px 0 rgba(91,67,48,.15);font:inherit;color:inherit;cursor:pointer;overflow:hidden;
+  opacity:0;transform:translateY(14px) scale(.97);animation:enter .5s var(--out) forwards;animation-delay:calc(var(--i)*55ms);transition:border-color .2s,background .2s,box-shadow .2s}
+.z:active{transform:scale(.96)!important;box-shadow:0 1px 0 rgba(91,67,48,.15)}
 .z.risk{border-color:#ffd0b8}
-.z.on{border-color:var(--gr);background:#effbef}
-.z .n{flex:1}.z .n b{display:block;font-size:18px}.z .n small{color:var(--mut);font-weight:500}
-.g{position:relative;width:16px;height:52px;border-radius:8px;background:#f1e8d6;overflow:hidden;flex:none}
-.g i{position:absolute;left:0;right:0;bottom:0}.g u{position:absolute;left:0;right:0;background:rgba(90,160,232,.3)}.g s{position:absolute;left:-2px;right:-2px;height:3px;background:var(--red)}
-.pick{font-size:30px;width:40px;text-align:center;opacity:.25}.z.on .pick{opacity:1}
-.badge{display:inline-block;font-size:12px;font-weight:700;color:#fff;background:var(--or);border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:2px}
-.state{padding:36px 0;text-align:center;color:var(--mut);font-size:18px}
-.big{font-size:56px;font-weight:700;color:var(--ink)}
+.z.on{border-color:var(--gr);background:var(--grL)}
+.z.in{opacity:1;transform:none}
+.z.bump{animation:bump .42s var(--spring) forwards}
+.z .hd{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.z b{font-size:16px;line-height:1.1}
+.z small{color:var(--mut);font-weight:500;font-size:12.5px;white-space:nowrap}
+.z small em{font-style:normal;font-weight:700;color:var(--ink)}
+.badge{flex:none;font-size:11px;font-weight:700;color:#fff;background:var(--or);border-radius:999px;padding:2px 7px}
+.badge.r{animation:pulse 1s ease-in-out infinite alternate}
+.badge.q{background:var(--y)}
+/* jauge horizontale : remplissage animé, fourchette q10–q90, trait rouge = capacité */
+.g{position:relative;height:10px;border-radius:6px;background:#f1e8d6;overflow:hidden}
+.g u{position:absolute;top:0;bottom:0;background:rgba(90,160,232,.28)}
+.g i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;width:0;transition:width .9s var(--out)}
+.g s{position:absolute;top:-2px;bottom:-2px;width:3px;background:var(--red)}
+.pile{position:absolute;right:8px;bottom:6px;font-size:22px;opacity:0;transform:scale(.3) rotate(-25deg);transition:opacity .2s,transform .45s var(--spring)}
+.z.on .pile{opacity:1;transform:none}
+.z.on small{visibility:hidden}
+.ripple{position:absolute;border-radius:50%;background:rgba(63,174,90,.35);transform:scale(0);animation:ripple .6s var(--out) forwards;pointer-events:none}
+.fly{position:fixed;z-index:20;font-size:24px;pointer-events:none;transition:transform .5s var(--out),opacity .5s}
+/* ---------- attente ---------- */
+.state{padding:28px 0;text-align:center;color:var(--mut);font-size:17px;animation:fade .5s var(--out)}
+.loader{display:flex;justify-content:center;gap:10px;margin:18px 0 14px}
+.loader span{width:14px;height:14px;border-radius:50%;background:var(--or);animation:hop 1s var(--out) infinite}
+.loader span:nth-child(2){background:var(--y);animation-delay:.12s}.loader span:nth-child(3){background:#ff8204;animation-delay:.24s}
+.big{font-size:44px;font-weight:700;color:var(--ink)}
+/* ---------- verdict ---------- */
+.suspense{margin:22px 0 6px;text-align:center}
+.clock{font:700 44px/1 ui-monospace,monospace;color:var(--ink);font-variant-numeric:tabular-nums}
+.track{height:12px;border-radius:8px;background:#f1e3c6;margin:12px 0 4px;overflow:hidden}
+.track i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffe295,#ffaf01,#fa500f);border-radius:8px}
+.out{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.o{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:16px;padding:10px 12px;box-shadow:0 3px 0 rgba(91,67,48,.12);
+  opacity:0;transform:translateX(-18px);animation:slide .45s var(--out) forwards;animation-delay:calc(var(--i)*160ms + .1s)}
+.o .ic{font-size:22px;width:30px;text-align:center}
+.o b{flex:1}
+.o .t{font-weight:700;font-size:13px;border-radius:999px;padding:3px 9px;color:#fff}
+.o.ok .t{background:var(--gr)}.o.ko .t{background:var(--red)}.o.mid .t{background:var(--mut)}
+.o.ko{animation:slide .45s var(--out) forwards,shake .5s .6s;animation-delay:calc(var(--i)*160ms + .1s),calc(var(--i)*160ms + .55s)}
+.score{margin-top:16px;text-align:center;background:var(--card);border-radius:20px;padding:14px;box-shadow:0 4px 0 rgba(91,67,48,.15);opacity:0;animation:popIn .6s var(--spring) forwards;animation-delay:var(--d)}
+.score .w{font-size:22px;font-weight:700;margin-top:4px}
+.conf{position:fixed;top:-12px;width:9px;height:14px;z-index:30;pointer-events:none;border-radius:2px;animation:fall linear forwards}
+/* ---------- animations ---------- */
+@keyframes enter{to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes slide{to{opacity:1;transform:none}}
+@keyframes bump{0%{opacity:1;transform:scale(1)}40%{opacity:1;transform:scale(1.06)}100%{opacity:1;transform:none}}
+@keyframes popIn{0%{opacity:0;transform:scale(.6)}100%{opacity:1;transform:none}}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.08)}}
+@keyframes blink{50%{opacity:.55}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+@keyframes ripple{to{transform:scale(1);opacity:0}}
+@keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-14px)}}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+/* ---------- accueil « comment jouer » : 3 étapes, peu de texte ---------- */
+#ob{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;padding:calc(18px + env(safe-area-inset-top)) 22px calc(22px + env(safe-area-inset-bottom));transition:opacity .35s,transform .45s var(--out)}
+#ob.bye{opacity:0;transform:translateY(-24px);pointer-events:none}
+#ob .skip{align-self:flex-end;background:none;border:0;font:600 15px inherit;font-family:inherit;color:var(--mut);padding:6px}
+#ob .slides{flex:1;position:relative;overflow:hidden}
+#ob .sl{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:18px;
+  opacity:0;transform:translateX(40px);transition:opacity .35s,transform .45s var(--out);pointer-events:none}
+#ob .sl.on{opacity:1;transform:none}#ob .sl.past{transform:translateX(-40px)}
+#ob .num{font:700 13px ui-monospace,monospace;color:#fff;background:var(--or);border-radius:999px;padding:4px 10px}
+#ob h2{font-size:30px;line-height:1.05;margin:0}
+#ob .ill{height:150px;display:flex;align-items:center;justify-content:center;gap:12px;font-size:64px}
+#ob .sl.on .a1{animation:flick 1.6s infinite}
+#ob .sl.on .a2{animation:drop .8s var(--spring) both}
+#ob .sl.on .a2:nth-child(2){animation-delay:.18s}#ob .sl.on .a2:nth-child(3){animation-delay:.36s}
+#ob .sl.on .a3{animation:popIn .6s var(--spring) both}#ob .sl.on .a3:nth-child(2){animation-delay:.3s}
+.vs{font:700 22px inherit;font-family:inherit;color:var(--mut)}
+#ob .dots{display:flex;justify-content:center;gap:8px;margin:14px 0}
+#ob .dots i{width:8px;height:8px;border-radius:99px;background:#e6d6b6;transition:width .3s var(--out),background .3s}
+#ob .dots i.on{width:26px;background:var(--or)}
+#ob .go{height:56px;border:0;border-radius:18px;background:var(--or);color:#fff;font:700 19px inherit;font-family:inherit;box-shadow:0 4px 0 #c43c08;transition:transform .1s}
+#ob .go:active{transform:translateY(3px);box-shadow:0 1px 0 #c43c08}
+.help{background:none;border:0;font:700 15px inherit;font-family:inherit;color:var(--mut);width:28px;height:28px;border-radius:50%;border:2px solid #e6d6b6;line-height:1;padding:0;margin-left:6px}
+@keyframes flick{0%,40%,100%{opacity:1}45%,55%{opacity:.15}50%{opacity:.6}}
+@keyframes drop{from{opacity:0;transform:translateY(-60px) rotate(-20deg)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:1ms!important;animation-delay:0s!important;transition-duration:1ms!important}}
 </style></head><body><div class="wrap">
-<div class="bar"></div>
-<span class="tag">Tenir le réseau du Texas</span>
-<h1 id="title">Connexion…</h1>
-<div class="sub" id="sub"></div>
+<div class="top">
+  <div class="timer" id="timer"><i id="tbar" style="transform:scaleX(0)"></i></div>
+  <div class="row1"><span class="tag">Tenir le réseau du Texas</span><span><span class="sec" id="sec"></span><button class="help" id="help" aria-label="Comment jouer">?</button></span></div>
+  <h1 id="title">Connexion…</h1>
+  <div class="sub" id="sub"></div>
+  <div id="resbox"></div>
+</div>
 <div id="game"></div>
 <div id="wait" class="state" style="display:none"></div>
 </div>
+<div id="ob" role="dialog" aria-label="Comment jouer">
+  <button class="skip" id="obSkip">Passer</button>
+  <div class="slides">
+    <div class="sl on"><span class="num">1 / 3</span><div class="ill"><span class="a1">💡</span><span class="a1" style="animation-delay:.4s">🏙️</span></div><h2>Le réseau du Texas<br>peut lâcher.</h2></div>
+    <div class="sl"><span class="num">2 / 3</span><div class="ill"><span class="a2">🔋</span><span class="a2">🔋</span><span class="a2">🔋</span></div><h2>Pose tes 3 batteries<br>sur les villes en danger.</h2></div>
+    <div class="sl"><span class="num">3 / 3</span><div class="ill"><span class="a3">🙋</span><span class="vs">vs</span><span class="a3">🤖</span></div><h2>La vraie journée tombe.<br>Bats l’IA !</h2></div>
+  </div>
+  <div class="dots"><i class="on"></i><i></i><i></i></div>
+  <button class="go" id="obGo">Suivant</button>
+</div>
 <script src="sim-days.js"></script>
 <script>
-const DAYS = SimDays.days, NRES = 3, ORDER = ['NORTH','NCENT','EAST','FWEST','WEST','SCENT','COAST','SOUTH'];
+const DAYS = SimDays.days, NRES = 3, RES = 0.08, ORDER = ['NORTH','NCENT','EAST','FWEST','WEST','SCENT','COAST','SOUTH'];
+const ROUND_S = 30, VOTE_AT = 3, REVEAL_AT = 20;     // même découpage que sim_server.py
 const NAME = { NORTH:'Wichita Falls', NCENT:'Dallas', EAST:'Tyler', FWEST:'Midland', WEST:'Abilene', SCENT:'Austin', COAST:'Houston', SOUTH:'Corpus Christi' };
 let client; try { client = localStorage.cid || (localStorage.cid = Math.random().toString(36).slice(2, 10)); } catch (e) { client = Math.random().toString(36).slice(2, 10); }
-const mine = {}; let cur = { round: 0, phase: '', scenario: '' };
+const mine = {}; let cur = { round: 0, phase: '', scenario: '' }, skew = 0, shown = '';
 const $ = id => document.getElementById(id);
 const MON = ['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
 const fmt = d => { const [y, m, dd] = d.split('-'); return `${+dd} ${MON[+m - 1]}`; };
 const pct = v => Math.max(0, Math.min(100, (v - .85) / .3 * 100));
+const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const dayOf = () => DAYS.find(d => d.date === cur.scenario);
+const zonesOf = day => ORDER.map(id => { const q = day.zones[id]; return { id, m: q.m / q.cap, lo: q.q10 / q.cap, hi: q.q90 / q.cap, a: q.a / q.cap }; });
+const holds = (z, p) => z.a <= 1 + (p.includes(z.id) ? RES : 0);   // même règle que l'écran (sim-carte.html)
+
+/* ---------- rendu par phase (re-rendu complet seulement quand la phase change) ---------- */
 function render() {
-  const day = DAYS.find(d => d.date === cur.scenario);
-  if (!day) { $('title').textContent = 'Regardez l’écran'; $('sub').textContent = 'La prochaine journée arrive…'; $('game').innerHTML = ''; $('wait').style.display = 'block'; $('wait').innerHTML = '⏳<br>Attendez la prévision.'; return; }
+  const day = dayOf(), key = cur.round + cur.phase + cur.scenario;
+  if (key === shown) return; shown = key;
+  $('game').innerHTML = ''; $('resbox').innerHTML = ''; $('wait').style.display = 'none';
+  if (!day) { $('title').textContent = 'Regarde l’écran'; $('sub').textContent = 'La prochaine journée arrive…'; waitView('Attends la prévision.'); return; }
   const sel = mine[cur.round] || (mine[cur.round] = []);
   $('sub').textContent = 'Journée du ' + fmt(day.date) + ' · prévision Timestral (Mistral)';
-  if (cur.phase !== 'vote') {
-    $('title').textContent = cur.phase === 'reveal' ? 'La vraie journée se joue !' : 'Prévision en cours…';
-    $('game').innerHTML = ''; $('wait').style.display = 'block';
-    $('wait').innerHTML = cur.phase === 'reveal' ? `<div class="big">${'🔋'.repeat(sel.length) || '—'}</div>Vos réserves : ${sel.map(z => NAME[z]).join(', ') || 'aucune'}.<br>Regardez l’écran !` : 'Regardez l’écran.';
-    return;
-  }
-  $('title').textContent = 'Posez vos 3 réserves'; $('wait').style.display = 'none';
-  const Z = ORDER.map(id => { const q = day.zones[id]; return { id, m: q.m / q.cap, lo: q.q10 / q.cap, hi: q.q90 / q.cap }; }).sort((a, b) => b.hi - a.hi);
-  $('game').innerHTML = `<div class="res"><span>Réserves</span><span class="b">${'🔋'.repeat(NRES - sel.length)}${'▫️'.repeat(sel.length)}</span></div>` +
-    Z.map(z => { const on = sel.includes(z.id), risk = z.m >= .99, maybe = !risk && z.hi > 1;
-      return `<button class="z ${risk ? 'risk' : ''} ${on ? 'on' : ''}" data-z="${z.id}">
-        <div class="g"><u style="bottom:${pct(z.lo)}%;height:${pct(z.hi) - pct(z.lo)}%"></u><i style="height:${pct(z.m)}%;background:${z.m > 1 ? 'var(--or)' : 'var(--blue)'}"></i><s style="bottom:${pct(1)}%"></s></div>
-        <div class="n"><b>${NAME[z.id]}${risk ? '<span class="badge">RISQUE</span>' : maybe ? '<span class="badge" style="background:#ffaf01">?</span>' : ''}</b><small>prévu ${Math.round(z.m * 100)} % de la capacité (jusqu’à ${Math.round(z.hi * 100)} %)</small></div>
-        <div class="pick">🔋</div></button>`; }).join('');
+  if (cur.phase === 'vote') return voteView(day, sel);
+  if (cur.phase === 'reveal') return revealView(day, sel);
+  $('title').textContent = 'Prévision en cours…'; waitView('Timestral prévoit la journée.<br>Prépare tes 3 batteries 🔋');
+}
+function waitView(msg) { const w = $('wait'); w.style.display = 'block'; w.innerHTML = `<div class="loader"><span></span><span></span><span></span></div>${msg}`; }
+
+function voteView(day, sel) {
+  $('title').textContent = 'Pose tes 3 batteries';
+  $('resbox').innerHTML = `<div class="res" id="res"><span>Tes batteries</span><div class="slots" id="slots">${'<div class="slot"></div>'.repeat(NRES)}</div></div><div class="hint" id="hint"></div>`;
+  const Z = zonesOf(day).sort((a, b) => b.hi - a.hi);
+  $('game').innerHTML = `<div class="grid">` + Z.map((z, i) => { const risk = z.m >= .99, maybe = !risk && z.hi > 1;
+    return `<button class="z ${risk ? 'risk' : ''}" data-z="${z.id}" style="--i:${i}">
+      <div class="hd"><b>${NAME[z.id]}</b>${risk ? '<span class="badge r">RISQUE</span>' : maybe ? '<span class="badge q">?</span>' : ''}</div>
+      <div class="g"><u style="left:${pct(z.lo)}%;width:${pct(z.hi) - pct(z.lo)}%"></u><i data-w="${pct(z.m)}" style="background:${z.m > 1 ? 'var(--or)' : 'var(--blue)'}"></i><s style="left:${pct(1)}%"></s></div>
+      <small><em>${Math.round(z.m * 100)} %</em> · max ${Math.round(z.hi * 100)} %</small>
+      <div class="pile">🔋</div></button>`; }).join('') + `</div>`;
+  // remplissage des jauges après l'entrée des cartes
+  requestAnimationFrame(() => setTimeout(() => document.querySelectorAll('.g i').forEach((g, k) => setTimeout(() => g.style.width = g.dataset.w + '%', k * 55)), 120));
+  paintSel(sel, false);
+}
+function paintSel(sel, anim) {
+  document.querySelectorAll('.z').forEach(b => b.classList.toggle('on', sel.includes(b.dataset.z)));
+  const s = [...document.querySelectorAll('.slot')];
+  s.forEach((el, k) => { const full = k < NRES - sel.length; const was = el.classList.contains('full');
+    el.className = 'slot ' + (full ? 'full' : 'used'); el.textContent = full ? '🔋' : '';
+    if (anim && full && !was) { el.classList.add('pop'); } });
+  const h = $('hint'); if (h && sel.length === NRES) { h.textContent = ''; h.classList.remove('on'); }
+}
+function flyBattery(fromEl, toEl) {
+  if (reduce || !fromEl || !toEl) return;
+  const a = fromEl.getBoundingClientRect(), b = toEl.getBoundingClientRect(), f = document.createElement('div');
+  f.className = 'fly'; f.textContent = '🔋'; f.style.left = a.left + a.width / 2 - 12 + 'px'; f.style.top = a.top + a.height / 2 - 14 + 'px';
+  document.body.appendChild(f);
+  requestAnimationFrame(() => { f.style.transform = `translate(${b.right - 30 - a.left - a.width / 2 + 12}px,${b.bottom - 34 - a.top - a.height / 2 + 14}px) scale(.9) rotate(-12deg)`; });
+  setTimeout(() => f.remove(), 520);
+}
+function ripple(btn, e) {
+  const r = btn.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2.2, s = document.createElement('span');
+  s.className = 'ripple'; s.style.width = s.style.height = d + 'px'; s.style.left = (e.clientX - r.left - d / 2) + 'px'; s.style.top = (e.clientY - r.top - d / 2) + 'px';
+  btn.appendChild(s); setTimeout(() => s.remove(), 620);
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('button[data-z]'); if (!b || cur.phase !== 'vote') return;
   const z = b.dataset.z, sel = mine[cur.round] || (mine[cur.round] = []), i = sel.indexOf(z); let adj;
-  if (i >= 0) { sel.splice(i, 1); adj = 0; } else { if (sel.length >= NRES) send(sel.shift(), 0); sel.push(z); adj = 1; }
-  if (navigator.vibrate) navigator.vibrate(20); render(); send(z, adj);
+  const slots = [...document.querySelectorAll('.slot.full')];
+  if (i >= 0) { sel.splice(i, 1); adj = 0; buzz(10); }
+  else { if (sel.length >= NRES) send(sel.shift(), 0); sel.push(z); adj = 1; buzz([18, 30, 18]);
+    flyBattery(slots[slots.length - 1], b); ripple(b, e); }
+  b.classList.add('in'); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump');
+  paintSel(sel, true); send(z, adj);
 });
 function send(zone, adj) { fetch('api/vote', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ client, zone, adj }) }).catch(() => {}); }
+
+/* ---------- verdict personnel : suspense 0 h → 24 h, puis vos villes une à une ---------- */
+function revealView(day, sel) {
+  $('title').textContent = 'La vraie journée se joue !';
+  const Z = zonesOf(day), ai = Z.slice().sort((a, b) => b.hi - a.hi).slice(0, NRES).map(z => z.id);
+  const mineFails = Z.filter(z => !holds(z, sel)), aiFails = Z.filter(z => !holds(z, ai));
+  // villes à montrer : vos réserves + toutes les pannes
+  const rows = [...sel.map(id => Z.find(z => z.id === id)), ...mineFails.filter(z => !sel.includes(z.id))];
+  $('game').innerHTML = `<div class="suspense"><div class="clock" id="clk">00:00</div><div class="track"><i id="trk"></i></div><div class="sub">Charge réelle ERCOT, heure par heure</div></div><div id="res2"></div>`;
+  const t0 = performance.now(), D = reduce ? 1 : 2600;
+  (function tick() { const k = Math.min(1, (performance.now() - t0) / D), h = Math.floor(k * 24);
+    if (!$('clk')) return; $('clk').textContent = (k >= 1 ? '24' : String(Math.min(h, 23)).padStart(2, '0')) + ':00'; $('trk').style.width = k * 100 + '%';
+    if (k < 1) requestAnimationFrame(tick); else showOutcome(); })();
+  function showOutcome() {
+    const out = rows.map((z, i) => { const p = sel.includes(z.id), ok = holds(z, sel);
+      const [cls, ic, t] = !ok ? ['ko', '⚡', p ? 'Panne malgré la batterie' : 'Panne'] : p && z.a > 1 ? ['ok', '🔋', 'Sauvée ✓'] : ['mid', '😌', 'Tenu (batterie inutile)'];
+      return `<div class="o ${cls}" style="--i:${i}"><span class="ic">${ic}</span><b>${NAME[z.id]}</b><span class="t">${t}</span></div>`; }).join('');
+    const n = mineFails.length, a = aiFails.length, win = sel.length && n < a, tie = sel.length && n === a;
+    const d = (rows.length * 160 + 350) + 'ms';
+    $('res2').innerHTML = (rows.length ? `<div class="out">${out}</div>` : `<div class="state">Tu n’as posé aucune batterie.</div>`) +
+      `<div class="score" style="--d:${d}"><div class="sub">Toi : <b>${n}</b> panne${n > 1 ? 's' : ''} · Timestral seule : <b>${a}</b></div>
+       <div class="w">${!sel.length ? 'Au prochain tour !' : win ? '🏆 Tu bats l’IA !' : tie ? '🤝 Égalité avec l’IA' : n === 0 ? '✨ Zéro panne !' : 'L’IA a fait mieux cette fois'}</div></div>`;
+    if (n) setTimeout(() => buzz([60, 40, 60]), rows.length * 160);
+    if (win || (sel.length && n === 0)) setTimeout(() => { confetti(); buzz([20, 40, 20, 40, 80]); }, rows.length * 160 + 350);
+  }
+}
+function confetti() {
+  if (reduce) return; const C = ['#ffaf01', '#ff8204', '#fa500f', '#3fae5a', '#5aa0e8', '#e61300'];
+  for (let i = 0; i < 60; i++) { const c = document.createElement('i'); c.className = 'conf';
+    c.style.left = Math.random() * 100 + 'vw'; c.style.background = C[i % C.length];
+    c.style.animationDuration = 1.6 + Math.random() * 1.6 + 's'; c.style.animationDelay = Math.random() * .4 + 's';
+    document.body.appendChild(c); setTimeout(() => c.remove(), 3800); }
+}
+
+/* ---------- minuteur : dégradé qui se vide + secondes restantes ---------- */
+let lastSec = -1;
+function tickTimer() {
+  if (cur.t0) {
+    const e = Date.now() / 1000 + skew - cur.t0;
+    const [a, b, lbl] = cur.phase === 'vote' ? [VOTE_AT, REVEAL_AT, ''] : cur.phase === 'reveal' ? [REVEAL_AT, ROUND_S, 'suite dans '] : [0, VOTE_AT, ''];
+    const left = Math.max(0, b - e), k = Math.max(0, Math.min(1, left / (b - a))), sec = Math.ceil(left), hurry = cur.phase === 'vote' && left <= 5;
+    $('tbar').style.transform = `scaleX(${k})`; $('timer').classList.toggle('hurry', hurry);
+    $('sec').textContent = cur.phase === 'vote' || cur.phase === 'reveal' ? lbl + sec + ' s' : '';
+    $('sec').classList.toggle('hurry', hurry);
+    if (hurry && sec !== lastSec) { const sel = mine[cur.round] || [];
+      if (sel.length < NRES && $('res')) { const r = $('res'); r.classList.remove('nudge'); void r.offsetWidth; r.classList.add('nudge');
+        const h = $('hint'); h.textContent = `Encore ${NRES - sel.length} batterie${NRES - sel.length > 1 ? 's' : ''} à poser !`; h.classList.add('on'); buzz(15); } }
+    lastSec = sec;
+  }
+  requestAnimationFrame(tickTimer);
+}
 async function poll() {
   try { const r = await (await fetch('api/round', { cache: 'no-store' })).json();
-    if (r.round !== cur.round || r.phase !== cur.phase || r.scenario !== cur.scenario) { cur = r; render(); } }
+    if (r.now) skew = r.now - Date.now() / 1000;
+    if (r.round !== cur.round || r.phase !== cur.phase || r.scenario !== cur.scenario) { const cur0 = cur.phase; cur = r; if (r.phase === 'vote') { buzz(30); if (cur0 === 'wait' && !OB.classList.contains('bye')) obClose(); } render(); } else cur = r; }
   catch (e) { $('title').textContent = 'Hors connexion'; }
 }
-poll(); setInterval(poll, 1200);
+/* ---------- accueil : montré une fois par téléphone, rouvrable avec « ? » ---------- */
+let obI = 0; const OB = $('ob'), SL = [...OB.querySelectorAll('.sl')], DOT = [...OB.querySelectorAll('.dots i')];
+function obShow(i) { obI = i; SL.forEach((s, k) => { s.classList.toggle('on', k === i); s.classList.toggle('past', k < i); }); DOT.forEach((d, k) => d.classList.toggle('on', k === i));
+  $('obGo').textContent = i === SL.length - 1 ? 'Jouer 🔋' : 'Suivant'; }
+function obClose() { OB.classList.add('bye'); try { localStorage.seenHow = 1; } catch (e) {} buzz(15); }
+function obOpen() { obShow(0); OB.classList.remove('bye'); }
+$('obGo').onclick = () => { buzz(10); obI < SL.length - 1 ? obShow(obI + 1) : obClose(); };
+$('obSkip').onclick = obClose; $('help').onclick = obOpen;
+let tx0 = null; OB.addEventListener('touchstart', e => tx0 = e.touches[0].clientX, { passive: true });
+OB.addEventListener('touchend', e => { if (tx0 === null) return; const dx = e.changedTouches[0].clientX - tx0; tx0 = null;
+  if (dx < -40 && obI < SL.length - 1) obShow(obI + 1); else if (dx > 40 && obI > 0) obShow(obI - 1); });
+try { if (localStorage.seenHow) OB.classList.add('bye'); } catch (e) {}
+poll(); setInterval(poll, 1000); requestAnimationFrame(tickTimer);
 </script></body></html>

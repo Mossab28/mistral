@@ -11,9 +11,9 @@ révèle la consommation réelle. Tout est lu et écrit dans ClickHouse, chaque 
 ClickHouse (charge, météo)                         Langfuse : une trace par passage
         │                                                     ▲
         ▼                                                     │
-orchestrateur ─► données ─► prévision ─► critique ─► rédacteur ─► humain
- Mistral Large    SQL        Timestral    accepte      Mistral       approuve
-                             (stockée)    ou rejette   Large         ou refuse
+orchestrateur ─► données ─► prévision ─► critique ─► rédacteur ⇄ critique d'allocation ─► humain
+ Mistral Large    SQL        Timestral    accepte      Mistral Medium, 2 tours au plus    approuve
+                             (stockée)    ou rejette   le code vérifie les chiffres       ou refuse
         │
         ▼
 ClickHouse (series_forecasts, agent_runs, vues de score) ─► /api/grid/* ─► jeu
@@ -100,7 +100,7 @@ Tables : `series`, `grid_load`, `weather`, `series_forecasts`, `agent_runs`. Vue
 
 | Chemin | Rôle |
 |---|---|
-| `ahead/orchestrator.py`, `ahead/tracing.py` | les 6 rôles d'agents et les traces Langfuse |
+| `ahead/orchestrator.py`, `ahead/tracing.py` | les 7 rôles d'agents et les traces Langfuse |
 | `ahead/store.py` | lecture et écriture ClickHouse des séries, prévisions et passages d'agents |
 | `server.py` | API et pages |
 | `scripts/texas_bench.py`, `scripts/forecast_day.py`, `scripts/eval_orchestrator.py` | banc d'essai, prévision d'une journée, évaluation des agents |
@@ -114,6 +114,6 @@ Tous les commits du dépôt sont datés du 5 décembre 2026 ; le premier est à 
 - De 1 h 28 à la fin de matinée : une première version sur la bourse (volatilité de NVDA autour des annonces). Elle est
   toujours dans le dépôt (`ahead/replay.py`, `ahead/forecast.py`, `web/`, adresse `/nvda/`) mais n'est pas le projet présenté.
 - Dans la journée, après le choix de la track 3 : chargement des données du Texas dans ClickHouse, banc d'essai
-  Timestral avec la météo, orchestrateur à 6 rôles, traces Langfuse, API `/api/grid/*`, jeu.
+  Timestral avec la météo, orchestrateur à 7 rôles, traces Langfuse, API `/api/grid/*`, jeu.
 
-Les modèles (Timestral, Mistral Large) et les données sources sont publics et n'ont pas été modifiés ni réentraînés.
+Les modèles (Timestral, Mistral Large, Mistral Medium) et les données sources sont publics et n'ont pas été modifiés ni réentraînés.
