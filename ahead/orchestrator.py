@@ -17,6 +17,8 @@ Les accès (données, moteur, stockage) sont injectables via `Backend` pour test
 """
 from __future__ import annotations
 
+import json
+
 import math
 import os
 import time
@@ -37,6 +39,22 @@ PRICE_OUT = float(os.getenv("MISTRAL_PRICE_OUT", "6.0"))
 
 
 # ----------------------------------------------------------------------------- accès injectables
+def _mistral_chat(messages: list[dict], temperature: float = 0.1) -> tuple[dict, dict]:
+    """Mistral Large : le contenu peut être une liste de blocs (thinking + text) ; on garde le texte JSON."""
+    import httpx
+
+    r = httpx.post(f"{settings.mistral_base_url}/chat/completions",
+                   headers={"Authorization": f"Bearer {settings.mistral_api_key}"},
+                   json={"model": settings.mistral_model, "messages": messages, "temperature": temperature,
+                         "response_format": {"type": "json_object"}}, timeout=90)
+    r.raise_for_status()
+    body = r.json()
+    content = body["choices"][0]["message"]["content"]
+    if isinstance(content, list):
+        content = "".join(b.get("text", "") for b in content if isinstance(b, dict) and b.get("type") == "text")
+    return json.loads(content), {"model": body.get("model", settings.mistral_model), "usage": body.get("usage", {})}
+
+
 @dataclass
 class Backend:
     load_series: Callable[..., pd.DataFrame]
@@ -44,6 +62,7 @@ class Backend:
     save_forecast: Callable[..., Any]
     save_agent_run: Callable[..., Any]
     chat: Callable[[list[dict]], tuple[dict, dict]] | None  # None => règles déterministes
+    load_stored: Callable[..., Any] | None = None  # (run_id, zones, h) -> (q10, q50, q90, as_of) déjà dans series_forecasts
 
     @classmethod
     def default(cls) -> "Backend":
@@ -52,8 +71,18 @@ class Backend:
 
         chat = None
         if settings.mistral_enabled:
-            from .agent import _chat as chat
-        return cls(store.load_series, get_engine, store.save_forecast, store.save_agent_run, chat)
+            chat = _mistral_chat
+        def load_stored(run_id, zones, h, as_of=None):
+            q = ("SELECT series_id, step, median, q10, q90, as_of FROM series_forecasts WHERE run_id = {r:String} "
+                 + ("AND as_of = {a:DateTime} " if as_of is not None else "") + "ORDER BY series_id, step")
+            df = store._ch_df(q, {"r": run_id, **({"a": store._aware(as_of)} if as_of is not None else {})})
+            if df.empty:
+                raise ValueError(f"aucune prévision stockée pour {run_id}")
+            g = {z: d.sort_values("step") for z, d in df.groupby("series_id")}
+            arr = lambda c: np.stack([g[z][c].to_numpy(float)[:h] for z in zones])
+            return arr("q10"), arr("median"), arr("q90"), df["as_of"].iloc[0]
+
+        return cls(store.load_series, get_engine, store.save_forecast, store.save_agent_run, chat, load_stored)
 
 
 @dataclass
@@ -119,7 +148,7 @@ def run(request: dict, approve: Callable[[dict], bool | None] | None = None, bac
         try:
             out, meta = be.chat(msgs)
             ti, to, c = _cost(meta)
-            g.end(output=out, usage={"input": ti, "output": to}, model=settings.mistral_model)
+            g.end(output=out, usage={"input": ti, "output": to}, model=settings.mistral_model, cost=c)
             return out, "mistral", ti, to, c
         except Exception as e:
             g.end(output={"error": repr(e)}, level="ERROR")
@@ -147,11 +176,17 @@ def run(request: dict, approve: Callable[[dict], bool | None] | None = None, bac
         # 2 ── agent données : SQL ClickHouse ---------------------------------------------------
         t0 = time.time()
         with tr.span("data", input={"zones": zones, "lookback": lookback}) as s:
-            hist = {z: be.load_series("ercot", z, as_of, lookback)["value"].to_numpy(float) for z in zones}
+            dataset = request.get("dataset", "ercot")
+            hist = {}
+            for z in zones:
+                with tr.span("clickhouse.load_series", input={"dataset": dataset, "series_id": z, "as_of": str(as_of),
+                                                              "lookback": lookback}, as_type="tool") as ts_:
+                    hist[z] = be.load_series(dataset, z, as_of, lookback)["value"].to_numpy(float)
+                    ts_.update(output={"rows": int(len(hist[z]))})
             n = min(len(v) for v in hist.values())
             hist = {z: v[-n:] for z, v in hist.items()}
-            # capacité installée : fournie par le scénario, sinon p95 de l'historique récent × 1.05 (hypothèse affichée)
-            cap = request.get("capacity_mw") or {z: float(np.quantile(hist[z][-24 * 365:], 0.95) * 1.05) for z in zones}
+            # capacité installée : fournie par le scénario, sinon p85 des 90 derniers jours (hypothèse affichée : les pointes au-dessus créent un déficit)
+            cap = request.get("capacity_mw") or {z: float(np.quantile(hist[z][-24 * 90:], 0.85)) for z in zones}
             s.update(output={"rows_per_zone": n, "capacity_mw": cap})
         record(url, "data", {"rows_per_zone": n, "capacity_mw": cap, "sql": "SELECT ts,value FROM series WHERE …"},
                "clickhouse", {"zones": zones}, t0=t0)
@@ -164,7 +199,14 @@ def run(request: dict, approve: Callable[[dict], bool | None] | None = None, bac
             t0 = time.time()
             with tr.span("forecast", input={"attempt": attempt, "engine": "baseline" if use_baseline else "timestral"}) as s:
                 ctx = np.stack([hist[z] for z in zones])
-                if use_baseline:
+                stored_id = request.get("stored_run_id")
+                if stored_id and not use_baseline:
+                    with tr.span("series_forecasts.read", input={"run_id": stored_id, "as_of": str(as_of)}, as_type="tool") as rs:
+                        lo, mid, hi, _ao = be.load_stored(stored_id, zones, h, as_of if request.get("stored_exact_as_of") else None)
+                        rs.update(output={"zones": len(zones), "steps": int(lo.shape[1])})
+                    q = np.stack([lo, mid, hi], axis=-1)
+                    engine_name = "stored:" + stored_id
+                elif use_baseline:
                     q50 = np.stack([_naive(hist[z], h) for z in zones])
                     spread = np.std(ctx[:, -24 * 28:], axis=1, keepdims=True) * 0.25
                     q = np.stack([q50 - spread, q50, q50 + spread], axis=-1)
@@ -180,6 +222,8 @@ def run(request: dict, approve: Callable[[dict], bool | None] | None = None, bac
                           "peak_q90_mw": float(hi[i].max()), "peak_hour": str(times[int(mid[i].argmax())])}
                       for i, z in enumerate(zones)}
                 for i, z in enumerate(zones):
+                    if stored_id and not use_baseline:
+                        break
                     be.save_forecast(run_id, "ercot", z, as_of, times, mid[i], q10=lo[i], q90=hi[i], model_id=engine_name)
                 s.update(output={"engine": engine_name, "peaks": {z: round(v["peak_q90_mw"]) for z, v in fc.items()}})
             record(url, "forecast", {"engine": engine_name, "attempt": attempt,
@@ -192,7 +236,13 @@ def run(request: dict, approve: Callable[[dict], bool | None] | None = None, bac
                 back_h = min(24, n // 4)
                 past = np.stack([hist[z][:-back_h] for z in zones])
                 real = np.stack([hist[z][-back_h:] for z in zones])
-                if use_baseline:
+                bt = request.get("backtest")
+                if stored_id and not use_baseline:
+                    # pas de modèle lancé ici : on s'appuie sur le backtest fourni (mesures de l'agent prévision)
+                    bt = bt or {"mae_model": 1.0, "mae_naive": 1.0, "coverage": 1.0}
+                    mae_m, mae_n, m_cov = float(bt["mae_model"]), float(bt["mae_naive"]), float(bt["coverage"])
+                    skill = 1 - mae_m / mae_n if mae_n else 0.0
+                elif use_baseline:
                     bq50 = np.stack([_naive(past[i], back_h) for i in range(len(zones))])
                     m_cov = 1.0
                 else:
@@ -200,10 +250,11 @@ def run(request: dict, approve: Callable[[dict], bool | None] | None = None, bac
                     bq = np.asarray(bq)
                     bq50, blo, bhi = bq[..., bq.shape[-1] // 2], bq[..., 0], bq[..., -1]
                     m_cov = float(np.mean((real >= blo) & (real <= bhi)))
-                nv = np.stack([_naive(past[i], back_h) for i in range(len(zones))])
-                mae_m = float(np.mean(np.abs(real - bq50)))
-                mae_n = float(np.mean(np.abs(real - nv)))
-                skill = 1 - mae_m / mae_n if mae_n else 0.0
+                if not (stored_id and not use_baseline):
+                    nv = np.stack([_naive(past[i], back_h) for i in range(len(zones))])
+                    mae_m = float(np.mean(np.abs(real - bq50)))
+                    mae_n = float(np.mean(np.abs(real - nv)))
+                    skill = 1 - mae_m / mae_n if mae_n else 0.0
                 ok_shape = bool(np.all(lo <= mid + 1e-6) and np.all(mid <= hi + 1e-6))
                 accept = ok_shape and (skill > -0.10) and m_cov >= 0.5
                 critic = {"attempt": attempt, "accept": accept, "mae_model": round(mae_m, 1), "mae_naive": round(mae_n, 1),
@@ -211,7 +262,7 @@ def run(request: dict, approve: Callable[[dict], bool | None] | None = None, bac
                           "engine": engine_name}
                 s.update(output=critic)
                 try:  # une éval notée visible dans Langfuse
-                    tr.score("skill_vs_naive", skill) if hasattr(tr, "score") else None
+                    tr.score(f"skill_vs_naive_essai{attempt}", skill, comment=f"moteur={engine_name}") if hasattr(tr, "score") else None
                 except Exception:
                     pass
             record(url, "critic", critic, "rule", {"attempt": attempt}, status="ok" if accept else "rejected", t0=t0)
@@ -260,7 +311,8 @@ def run(request: dict, approve: Callable[[dict], bool | None] | None = None, bac
             verdict = approve(proposal) if approve else None
             status = "awaiting_approval" if verdict is None else ("approved" if verdict else "rejected")
             s.update(output={"status": status})
-        record(url, "human", {"status": status}, "human", proposal, status="ok", t0=t0)
+        record(url, "human", {"status": status}, "human", proposal,
+               status={"awaiting_approval": "waiting_human"}.get(status, status), t0=t0)
         tr.output({"status": status, "proposal": proposal, "cost_usd": round(total_cost, 5)})
 
     return RunResult(run_id, status, proposal, fc, critic, round(total_cost, 6), url, steps)

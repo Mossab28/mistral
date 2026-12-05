@@ -17,6 +17,9 @@ from functools import lru_cache
 
 from .config import settings
 
+import os
+os.environ.setdefault("LANGFUSE_TRACING_ENVIRONMENT", "hackathon")
+
 
 @lru_cache(maxsize=1)
 def _client():
@@ -52,7 +55,7 @@ class _Obs:
             except Exception:
                 pass
 
-    def end(self, output=None, usage=None, model=None, level=None):
+    def end(self, output=None, usage=None, model=None, level=None, cost=None):
         if self.done:
             return
         self.done = True
@@ -64,6 +67,8 @@ class _Obs:
                     kw["usage_details"] = {k: int(v) for k, v in usage.items() if isinstance(v, (int, float))}
                 if model:
                     kw["model"] = model
+                if cost:
+                    kw["cost_details"] = {"total": float(cost)}
                 if level:
                     kw["level"] = level
                 self.lf.update(**kw)
@@ -82,6 +87,7 @@ class Tracer:
         self.url: str | None = None
         self._root = None
         self._root_cm = None
+        self._prop_cm = None
 
     def __enter__(self):
         lf = _client()
@@ -91,11 +97,17 @@ class Tracer:
                                                                 metadata={"run_id": self.run_id, **self.metadata})
                 self._root = self._root_cm.__enter__()
                 try:
-                    self._root.update_trace(name=f"{self.name}:{self.run_id}", session_id=self.metadata.get("scenario_id"),
-                                            tags=[self.metadata.get("mode", ""), "ahead-of-time"],
-                                            metadata={"run_id": self.run_id, **self.metadata})
-                except Exception:
-                    pass
+                    from langfuse import propagate_attributes
+
+                    self._prop_cm = propagate_attributes(
+                        trace_name=f"{self.name}:{self.run_id}",
+                        session_id=self.metadata.get("scenario_id") or self.run_id,
+                        tags=[t for t in (self.metadata.get("mode", ""), "ahead-of-time", "texas") if t],
+                        metadata={k: str(v) for k, v in {"run_id": self.run_id, **self.metadata}.items()})
+                    self._prop_cm.__enter__()
+                except Exception as e:
+                    self._prop_cm = None
+                    print(f"[tracing] propagate_attributes indisponible: {e!r}")
                 try:
                     self.url = lf.get_trace_url()  # appelle l'API (id du projet) : ne doit pas couper la trace
                 except Exception as e:
@@ -111,6 +123,8 @@ class Tracer:
             try:
                 if exc is not None:
                     self._root.update(level="ERROR", status_message=repr(exc))
+                if self._prop_cm is not None:
+                    self._prop_cm.__exit__(exc_type, exc, tb)
                 self._root_cm.__exit__(exc_type, exc, tb)
                 _client().flush()
             except Exception:
@@ -127,8 +141,23 @@ class Tracer:
                 pass
         _local({"run_id": self.run_id, "obs": self.name, "kind": "trace-output", "output": out})
 
+    def score(self, name: str, value: float, comment: str | None = None) -> None:
+        """Score d'évaluation attaché à la trace (Langfuse), sinon ligne locale."""
+        if self._root is not None:
+            try:
+                self._root.score_trace(name=name, value=float(value), comment=comment)
+            except Exception:
+                try:
+                    lf = _client()
+                    lf.create_score(name=name, value=float(value), comment=comment,
+                                    trace_id=lf.get_current_trace_id())
+                except Exception:
+                    pass
+        _local({"run_id": self.run_id, "obs": self.name, "kind": "score", "name": name,
+                "value": float(value), "comment": comment})
+
     @contextmanager
-    def span(self, name: str, input=None, as_type: str = "span"):
+    def span(self, name: str, input=None, as_type: str = "agent"):
         lf_obs, cm = None, None
         lf = _client()
         if lf is not None and self._root is not None:
@@ -160,7 +189,7 @@ class Tracer:
         lf = _client()
         if lf is not None and self._root is not None:
             try:
-                lf_obs = self._root.start_observation(name=name, as_type="generation", model=model, input=input)
+                lf_obs = lf.start_observation(name=name, as_type="generation", model=model, input=input)
             except Exception:
                 lf_obs = None
         return _Obs(self, name, "generation", lf_obs, input=input)
