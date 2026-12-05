@@ -119,7 +119,22 @@ h1{font-size:27px;line-height:1.05;margin:10px 0 2px}
 @keyframes flick{0%,40%,100%{opacity:1}45%,55%{opacity:.15}50%{opacity:.6}}
 @keyframes drop{from{opacity:0;transform:translateY(-60px) rotate(-20deg)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:1ms!important;animation-delay:0s!important;transition-duration:1ms!important}}
-</style></head><body><div class="wrap">
+
+/* ===== hyper-casual : un tap = une batterie, zéro chiffre ===== */
+#ob,#help,#sub{display:none!important}
+h1#title{font-size:30px!important;line-height:1.05;text-align:center}
+.grid{grid-template-columns:1fr 1fr!important;gap:12px!important}
+.z{min-height:118px;padding:14px 10px!important;text-align:center!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-width:4px!important}
+.z .nm{font:700 20px/1.05 var(--font,inherit)}
+.z .st{font:700 15px/1 var(--font,inherit);padding:6px 10px;border-radius:999px;background:#eee3cf}
+.z.risk .st{background:#e2402b;color:#fff;animation:beat 1s infinite}
+.z .st.q{background:#ffaf01;color:#fff}
+.z .bt{font-size:30px;height:34px;line-height:34px}
+.z.on{transform:scale(1.04)}
+.big{font:700 28px/1.15 inherit;text-align:center;margin:30px 10px}
+.big small{display:block;font-size:18px;opacity:.7;margin-top:12px}
+@keyframes beat{50%{transform:scale(1.08)}}
+.vs{font:700 22px inherit;margin-bottom:6px}</style></head><body><div class="wrap">
 <div class="top">
   <div class="timer" id="timer"><i id="tbar" style="transform:scaleX(0)"></i></div>
   <div class="row1"><span class="tag">Tenir le réseau du Texas</span><span><span class="sec" id="sec"></span><button class="help" id="help" aria-label="Comment jouer">?</button></span></div>
@@ -143,7 +158,7 @@ h1{font-size:27px;line-height:1.05;margin:10px 0 2px}
 <script src="sim-days.js"></script>
 <script>
 const DAYS = SimDays.days, NRES = 3, RES = 0.08, ORDER = ['NORTH','NCENT','EAST','FWEST','WEST','SCENT','COAST','SOUTH'];
-const ROUND_S = 30, VOTE_AT = 3, REVEAL_AT = 20;     // même découpage que sim_server.py
+const ROUND_S = 50, VOTE_AT = 10, REVEAL_AT = 35;     // même découpage que sim_server.py
 const NAME = { NORTH:'Wichita Falls', NCENT:'Dallas', EAST:'Tyler', FWEST:'Midland', WEST:'Abilene', SCENT:'Austin', COAST:'Houston', SOUTH:'Corpus Christi' };
 let client; try { client = localStorage.cid || (localStorage.cid = Math.random().toString(36).slice(2, 10)); } catch (e) { client = Math.random().toString(36).slice(2, 10); }
 const mine = {}; let cur = { round: 0, phase: '', scenario: '' }, skew = 0, shown = '';
@@ -167,26 +182,25 @@ function render() {
   $('sub').textContent = 'Journée du ' + fmt(day.date) + ' · prévision Timestral (Mistral)';
   if (cur.phase === 'vote') return voteView(day, sel);
   if (cur.phase === 'reveal') return revealView(day, sel);
-  $('title').textContent = 'Prévision en cours…'; waitView('Timestral prévoit la journée.<br>Prépare tes 3 batteries 🔋');
+  $('title').textContent = '🔮 L’IA prévoit demain…'; waitView('<div class="big">Prépare ton doigt 👆<small>Tu vas sauver des villes avec 3 batteries 🔋</small></div>');
 }
 function waitView(msg) { const w = $('wait'); w.style.display = 'block'; w.innerHTML = `<div class="loader"><span></span><span></span><span></span></div>${msg}`; }
 
 function voteView(day, sel) {
-  $('title').textContent = 'Pose tes 3 batteries';
+  $('title').textContent = '👆 Tape les villes en danger !';
   $('resbox').innerHTML = `<div class="res" id="res"><span>Tes batteries</span><div class="slots" id="slots">${'<div class="slot"></div>'.repeat(NRES)}</div></div><div class="hint" id="hint"></div>`;
   const Z = zonesOf(day).sort((a, b) => b.hi - a.hi);
   $('game').innerHTML = `<div class="grid">` + Z.map((z, i) => { const risk = z.m >= .99, maybe = !risk && z.hi > 1;
     return `<button class="z ${risk ? 'risk' : ''}" data-z="${z.id}" style="--i:${i}">
-      <div class="hd"><b>${NAME[z.id]}</b>${risk ? '<span class="badge r">RISQUE</span>' : maybe ? '<span class="badge q">?</span>' : ''}</div>
-      <div class="g"><u style="left:${pct(z.lo)}%;width:${pct(z.hi) - pct(z.lo)}%"></u><i data-w="${pct(z.m)}" style="background:${z.m > 1 ? 'var(--or)' : 'var(--blue)'}"></i><s style="left:${pct(1)}%"></s></div>
-      <small><em>${Math.round(z.m * 100)} %</em> · max ${Math.round(z.hi * 100)} %</small>
-      <div class="pile">🔋</div></button>`; }).join('') + `</div>`;
+      <div class="nm">${NAME[z.id]}</div>
+      <div class="st ${maybe ? 'q' : ''}">${risk ? '🔥 EN DANGER' : maybe ? '🤔 peut-être' : '😎 ça va'}</div>
+      <div class="bt"></div></button>`; }).join('') + `</div>`;
   // remplissage des jauges après l'entrée des cartes
   requestAnimationFrame(() => setTimeout(() => document.querySelectorAll('.g i').forEach((g, k) => setTimeout(() => g.style.width = g.dataset.w + '%', k * 55)), 120));
   paintSel(sel, false);
 }
 function paintSel(sel, anim) {
-  document.querySelectorAll('.z').forEach(b => b.classList.toggle('on', sel.includes(b.dataset.z)));
+  document.querySelectorAll('.z').forEach(b => { const on = sel.includes(b.dataset.z); b.classList.toggle('on', on); const t = b.querySelector('.bt'); if (t) t.textContent = on ? '🔋' : ''; });
   const s = [...document.querySelectorAll('.slot')];
   s.forEach((el, k) => { const full = k < NRES - sel.length; const was = el.classList.contains('full');
     el.className = 'slot ' + (full ? 'full' : 'used'); el.textContent = full ? '🔋' : '';
@@ -220,12 +234,12 @@ function send(zone, adj) { fetch('api/vote', { method: 'POST', headers: { 'Conte
 
 /* ---------- verdict personnel : suspense 0 h → 24 h, puis vos villes une à une ---------- */
 function revealView(day, sel) {
-  $('title').textContent = 'La vraie journée se joue !';
+  $('title').textContent = '⚡ Verdict…';
   const Z = zonesOf(day), ai = Z.slice().sort((a, b) => b.hi - a.hi).slice(0, NRES).map(z => z.id);
   const mineFails = Z.filter(z => !holds(z, sel)), aiFails = Z.filter(z => !holds(z, ai));
   // villes à montrer : vos réserves + toutes les pannes
   const rows = [...sel.map(id => Z.find(z => z.id === id)), ...mineFails.filter(z => !sel.includes(z.id))];
-  $('game').innerHTML = `<div class="suspense"><div class="clock" id="clk">00:00</div><div class="track"><i id="trk"></i></div><div class="sub">Charge réelle ERCOT, heure par heure</div></div><div id="res2"></div>`;
+  $('game').innerHTML = `<div class="suspense"><div class="clock" id="clk">00:00</div><div class="track"><i id="trk"></i></div></div><div id="res2"></div>`;
   const t0 = performance.now(), D = reduce ? 1 : 2600;
   (function tick() { const k = Math.min(1, (performance.now() - t0) / D), h = Math.floor(k * 24);
     if (!$('clk')) return; $('clk').textContent = (k >= 1 ? '24' : String(Math.min(h, 23)).padStart(2, '0')) + ':00'; $('trk').style.width = k * 100 + '%';
@@ -237,7 +251,7 @@ function revealView(day, sel) {
     const n = mineFails.length, a = aiFails.length, win = sel.length && n < a, tie = sel.length && n === a;
     const d = (rows.length * 160 + 350) + 'ms';
     $('res2').innerHTML = (rows.length ? `<div class="out">${out}</div>` : `<div class="state">Tu n’as posé aucune batterie.</div>`) +
-      `<div class="score" style="--d:${d}"><div class="sub">Toi : <b>${n}</b> panne${n > 1 ? 's' : ''} · Timestral seule : <b>${a}</b></div>
+      `<div class="score" style="--d:${d}"><div class="vs">Toi <b>${n}</b> 💥 &nbsp;VS&nbsp; IA <b>${a}</b> 💥</div>
        <div class="w">${!sel.length ? 'Au prochain tour !' : win ? '🏆 Tu bats l’IA !' : tie ? '🤝 Égalité avec l’IA' : n === 0 ? '✨ Zéro panne !' : 'L’IA a fait mieux cette fois'}</div></div>`;
     if (n) setTimeout(() => buzz([60, 40, 60]), rows.length * 160);
     if (win || (sel.length && n === 0)) setTimeout(() => { confetti(); buzz([20, 40, 20, 40, 80]); }, rows.length * 160 + 350);
