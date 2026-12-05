@@ -26,7 +26,7 @@ h1{font-size:26px;letter-spacing:-.5px;margin:6px 0 4px}
 .lead{color:#c9c9d4;max-width:820px;margin:0 0 18px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px}
 .card h3{margin:0 0 12px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);font-weight:600}
-.tracks{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:16px}
+.tracks{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:16px}
 @media(max-width:1000px){.tracks{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:560px){.tracks{grid-template-columns:repeat(2,1fr)}}
 .tr{padding:12px;border-radius:12px;background:var(--panel);border:1px solid var(--line);cursor:pointer;transition:.2s;text-align:left;color:var(--txt);font:inherit}
@@ -81,6 +81,10 @@ tr.us td{background:rgba(255,112,0,.06)}
 .footer{margin-top:28px;color:var(--mut);font-size:12px;text-align:center}
 .fade{animation:f .35s ease}
 @keyframes f{from{opacity:0;transform:translateY(4px)}to{opacity:1}}
+.pj{margin-top:16px;background:rgba(255,112,0,.08);border:1px solid rgba(255,112,0,.45);border-radius:12px;padding:12px 14px}
+.pj small{display:block;color:var(--or2);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+.pj b{font-size:19px}
+.pj p{margin:6px 0 0;color:#e2e2ea}
 </style>
 </head>
 <body>
@@ -93,15 +97,15 @@ tr.us td{background:rgba(255,112,0,.06)}
 </header>
 
 <main>
-  <h1>Six sujets, deux mêmes tâches : prévoir, puis prescrire</h1>
-  <p class="lead">Cinq sujets proposés par les organisateurs et une piste libre, la nôtre. Cliquez sur un sujet pour voir ce qu'il demande, à quoi ressemblerait l'écran, le plan si on le prenait, et notre avis.</p>
+  <h1>Cinq sujets, une même règle : prévoir, puis prescrire</h1>
+  <p class="lead">Les cinq sujets proposés par les organisateurs. Pour chacun : ce qu'il demande, un projet qu'on pourrait y présenter, la démo en trois temps, comment le construire et à quoi ressemblerait l'écran.</p>
 
   <div class="tracks" id="tracks"></div>
 
   <div class="grid">
     <section class="card" id="detail"></section>
     <section class="card">
-      <h3>À quoi ressemblerait l'écran</h3>
+      <h3>À quoi ressemblerait l'écran du projet</h3>
       <div class="screen">
         <div class="hd"><span id="scTitle"></span><span id="scUnit"></span></div>
         <div class="bd">
@@ -124,113 +128,105 @@ tr.us td{background:rgba(255,112,0,.06)}
       <div style="flex:15;background:#c9c9d4">Décision · 15</div>
     </div>
     <table>
-      <thead><tr><th>Critère</th><th>Points</th><th>Ce que le jury veut voir</th><th>Où on en est</th><th>Ce qui manque</th></tr></thead>
+      <thead><tr><th>Critère</th><th>Points</th><th>Ce que le jury veut voir</th></tr></thead>
       <tbody>
-        <tr><td>Qualité de la prévision et de la prescription</td><td class="pts">25</td><td>Un test sur une période jamais vue par le modèle, et l'honnêteté sur les ratés</td><td>Test fait sur Nvidia, du 1<sup>er</sup> novembre au 4 décembre, avec intervalles de confiance</td><td>Timestral fait jeu égal avec une méthode naïve bien réglée. Une seule entreprise.</td></tr>
-        <tr><td>Conception à plusieurs agents</td><td class="pts">25</td><td>Des rôles clairs : orchestrateur, données, prévision, critique, rédacteur. Un humain valide.</td><td>Un seul agent propose l'action, un humain valide</td><td>La chaîne complète des cinq rôles</td></tr>
-        <tr><td>Traces et évaluation</td><td class="pts">20</td><td>Chaque exécution tracée dans Langfuse, au moins une évaluation notée, le coût par exécution</td><td>Le code existe, jamais testé avec de vraies clés</td><td>Les clés, une évaluation notée, le coût par exécution</td></tr>
-        <tr><td>ClickHouse à grande échelle</td><td class="pts">15</td><td>Le SQL fait le gros du travail, beaucoup de séries, les prévisions stockées</td><td>Schéma prêt, table des prévisions ajoutée ce matin</td><td>La base en ligne, 30 entreprises au lieu d'une, Timestral appelé depuis le SQL</td></tr>
-        <tr><td>Décision et impact</td><td class="pts">15</td><td>L'incertitude affichée à côté de l'action</td><td>Seuil, action proposée et fourchette déjà à l'écran</td><td>La fourchette haute mise à côté de la décision, un chiffre d'impact</td></tr>
+        <tr><td>Qualité de la prévision et de la prescription</td><td class="pts">25</td><td>Un test sur une période jamais vue par le modèle, et l'honnêteté sur les ratés</td></tr>
+        <tr><td>Conception à plusieurs agents</td><td class="pts">25</td><td>Des rôles clairs : orchestrateur, données, prévision, critique, rédacteur. Un humain valide.</td></tr>
+        <tr><td>Traces et évaluation</td><td class="pts">20</td><td>Chaque exécution tracée dans Langfuse, au moins une évaluation notée, le coût par exécution</td></tr>
+        <tr><td>ClickHouse à grande échelle</td><td class="pts">15</td><td>Le SQL fait le gros du travail, beaucoup de séries, les prévisions stockées</td></tr>
+        <tr><td>Décision et impact</td><td class="pts">15</td><td>L'incertitude affichée à côté de l'action</td></tr>
       </tbody>
     </table>
   </section>
 
   <section class="card sec">
-    <h3>Les six sujets côte à côte</h3>
+    <h3>Les cinq sujets et leurs projets côte à côte</h3>
     <table>
-      <thead><tr><th>Sujet</th><th>Données</th><th>Point fort</th><th>Risque principal</th><th>Notre avis</th></tr></thead>
+      <thead><tr><th>Sujet</th><th>Projet proposé</th><th>Données</th><th>Point fort</th><th>Risque principal</th></tr></thead>
       <tbody id="cmp"></tbody>
     </table>
   </section>
 
-  <section class="card sec">
-    <h3>Notre avis · rester en piste libre</h3>
-    <p style="margin-top:0;max-width:900px">Les cinq autres sujets partent de zéro à midi. Le nôtre tourne déjà de bout en bout, et sa période de test est postérieure à la sortie de Timestral : le modèle ne peut pas l'avoir vue. La finance est citée noir sur blanc dans la piste libre. En revanche, 60 points sur 100 portent sur les agents, ClickHouse et Langfuse, là où on est les plus faibles : c'est par là qu'il faut commencer.</p>
-    <div class="todo">
-      <div class="k"><small>Priorité 1 · 60 points</small><b>Agents, ClickHouse, Langfuse</b><p>La chaîne des cinq agents, tout stocké en base, tout tracé avec une évaluation notée et le coût.</p></div>
-      <div class="k"><small>Priorité 2</small><b>30 entreprises au lieu d'une</b><p>Les cours et les annonces officielles des 30 entreprises sont déjà téléchargés. Reste à les charger en base et à refaire le test.</p></div>
-      <div class="k"><small>Priorité 3 · s'il reste du temps</small><b>GPU</b><p>Les organisateurs demandent un modèle qui tourne sur un simple processeur. Le GPU ne rapporte pas de points.</p></div>
-    </div>
-    <p class="warn" style="font-size:13px">À trancher par l'équipe : qui prend quoi, qui inscrit l'équipe avant 12 h 30, et l'heure limite à faire confirmer (16 h sur les slides, 17 h dans le document technique).</p>
-  </section>
-
-  <div class="footer">Sujets, règles et barème repris des slides et du document technique officiels du 5 décembre 2026 · les écrans des sujets 1 à 5 sont des illustrations, pas des mesures</div>
+  <div class="footer">Sujets, données et barème repris des slides et du document technique officiels du 5 décembre 2026 · les cinq projets sont des propositions · les écrans sont des illustrations, leurs chiffres sont inventés</div>
 </main>
 
 <script>
 const T=[
- {id:'1',n:'Sujet 1',t:'Le rayon à réapprovisionner',v:'no',vt:'À écarter',
+ {id:'1',n:'Sujet 1',t:'Le rayon à réapprovisionner',
   who:"L'acheteur qui réapprovisionne 10 magasins chaque semaine",
   f:'La demande de chaque produit dans chaque magasin, jour par jour, quatre semaines à l\'avance',
   p:'Quoi commander, combien, pour quel taux de service, et quoi faire des ruptures trouvées',
-  d:'Cinq ans de ventes Walmart (jeu M5) : 3 049 produits, 10 magasins, 30 490 séries quotidiennes de 2011 à 2016, environ 48 millions de lignes, déjà chargées',
-  plan:['Lire les 30 490 séries directement en SQL, par produit et par magasin','Prévoir 28 jours avec Timestral, en lui donnant les prix et le calendrier des fêtes','Commande proposée = fourchette haute de la demande, choisie selon le taux de service, moins le stock','Tester sur les 28 derniers jours : coût des ruptures contre coût du surstock'],
-  pro:['Beaucoup de séries, déjà en base : les points ClickHouse sont faciles','L\'incertitude sert directement à décider : on commande sur la fourchette haute'],
-  con:['Données de 2011 à 2016, publiques et très connues : difficile de garantir que le modèle ne les a jamais vues','Sujet le plus classique, donc probablement le plus choisi','On partirait de zéro à midi'],
-  cmp:['30 490 séries, déjà en base','Le volume de séries','Données anciennes et très connues'],
+  d:'Cinq ans de ventes Walmart (jeu M5) : 3 049 produits, 10 magasins en Californie, au Texas et au Wisconsin, 30 490 séries quotidiennes de 2011 à 2016, environ 48 millions de lignes. Les prix et le calendrier des fêtes sont fournis.',
+  pj:'Rayon plein',
+  pitch:'Chaque lundi, l\'agent écrit le bon de commande de chaque magasin et justifie chaque ligne en une phrase : « 96 unités, parce que le Super Bowl tombe dimanche et que le stock ne couvre que deux jours ».',
+  demo:['L\'acheteur ouvre son magasin : les dix produits qui risquent la rupture cette semaine sont en haut de la liste.','Il clique sur un produit : la demande prévue sur 28 jours, sa fourchette, et la fête ou la promotion qui l\'explique.','Il valide ou corrige la quantité. L\'écran compare ensuite, sur le mois rejoué, les ruptures et le surstock avec et sans l\'agent.'],
+  plan:['Lire les 30 490 séries en SQL, avec les prix et le calendrier des fêtes','Prévoir 28 jours avec Timestral, fourchette comprise','Quantité à commander = haut de la fourchette, choisi selon le taux de service, moins le stock','Repérer les ruptures passées : des jours à zéro vente sur un produit qui se vend d\'habitude','Rejouer les 28 derniers jours et chiffrer ruptures et surstock'],
+  pro:['30 490 séries déjà en base : le critère ClickHouse est à portée de main','La fourchette sert directement à décider : on commande sur le haut, pas sur la moyenne','Les fêtes et les prix donnent à l\'agent de quoi expliquer chaque ligne'],
+  con:['Données de 2011 à 2016, publiques et très connues : difficile de garantir que le modèle ne les a jamais vues','Le stock en magasin n\'est pas dans les données : il faut le simuler','Sujet le plus classique, donc sans doute le plus choisi'],
+  cmp:['30 490 séries de ventes, déjà en base','Le volume de séries et une décision chiffrable','Données anciennes et très connues'],
   sc:{title:'Produit FOODS_3_090 · magasin CA_1',unit:'unités vendues par jour',trig:'Lundi matin : commande de la semaine',
    hist:[12,14,11,13,19,22,9,12,13,12,14,20,23,10,11,13,12,15,21,24,11],med:[12,13,12,14,20,23,10],lo:[8,9,8,10,14,16,6],hi:[17,18,17,19,27,31,15],
    action:'Commander 96 unités',why:['Besoin haut sur 7 jours : 144 unités','Stock en magasin : 48 unités','Taux de service visé : 90 %'],ok:'Bon de commande créé dans le bac à sable'}},
- {id:'2',n:'Sujet 2',t:"L'agent d'astreinte",v:'mid',vt:'Tentant mais risqué',
+ {id:'2',n:'Sujet 2',t:"L'agent d'astreinte",
   who:"L'ingénieur dont le téléphone sonne à 3 h du matin",
   f:'Le débit de requêtes, la latence et les erreurs de chaque service, en sachant quand les mises en production sont prévues',
   p:'Revenir en arrière, ajouter des machines ou ne rien faire, et qui prévenir',
-  d:'La télémétrie d\'une boutique de démonstration : journaux, traces, métriques. Une vraie panne y figure : les paiements échouent à cause d\'un cache plein. Le jury casse une copie en direct, d\'une façon nouvelle.',
-  plan:['Construire en SQL une série par service et par minute : débit, latence, erreurs','Prévoir chaque série, avec les mises en production comme information connue à l\'avance','Quand l\'observé sort de la fourchette prévue, un agent lit les traces et propose une action','S\'entraîner sur la panne connue avant la panne surprise du jury'],
-  pro:['La démo la plus spectaculaire : une panne provoquée en direct','Le sujet se prête bien à plusieurs agents'],
-  con:['Le jury casse le système d\'une façon inconnue : si l\'agent se trompe, c\'est devant tout le monde','Il faut apprendre un format de données qu\'on ne connaît pas','On partirait de zéro à midi'],
-  cmp:['Télémétrie d\'une boutique, déjà en base','La démo en direct','Panne surprise au moment du jury'],
+  d:'La télémétrie d\'une boutique de démonstration : journaux, traces, métriques. Une vraie panne y figure : les paiements échouent à cause d\'un cache plein. Pendant l\'évaluation, les organisateurs cassent une copie en direct, d\'une façon nouvelle.',
+  pj:'Le veilleur de nuit',
+  pitch:'L\'agent connaît le rythme normal de chaque service. Quand l\'un d\'eux s\'en écarte, il remonte les traces jusqu\'à la cause et propose une action, pour que l\'ingénieur ne soit réveillé que si c\'est nécessaire.',
+  demo:['Le jury casse la boutique en direct.','L\'écran montre le service qui sort de sa fourchette, puis le chemin suivi dans les traces jusqu\'à la cause.','L\'agent propose de revenir en arrière, d\'ajouter des machines ou de ne rien faire, et rédige le message pour la bonne personne. L\'ingénieur valide.'],
+  plan:['Construire en SQL une série par service et par minute : débit, latence, erreurs','Prévoir chaque série, les mises en production étant connues à l\'avance','Dès que l\'observé sort de la fourchette, un agent enquête dans les traces et un second critique sa conclusion','S\'entraîner sur la panne connue, le cache plein des paiements, avant la panne surprise'],
+  pro:['La démo la plus spectaculaire : une panne provoquée en direct','L\'enquête se découpe naturellement en plusieurs agents','La mise en production connue à l\'avance évite les fausses alertes'],
+  con:['La panne du jury est inconnue : une mauvaise réponse se voit tout de suite','Il faut apprendre le format de la télémétrie','Peu d\'historique de pannes pour tester'],
+  cmp:['Télémétrie d\'une boutique de démonstration, déjà en base','La démo en direct et le travail à plusieurs agents','Panne surprise au moment du jury'],
   sc:{title:'Service de paiement',unit:'erreurs par minute',trig:'03 h 02 · alerte : les paiements échouent',
    hist:[2,1,3,2,2,1,2,3,2,2,1,2,3,2,4,9,21,38,52,61,66],med:[70,74,77,80,82,84],lo:[48,50,51,52,52,53],hi:[92,99,105,110,114,118],line:10,lineLabel:'seuil d\'alerte',
    action:'Revenir à la version précédente',why:['Erreurs 30 fois au-dessus de la normale','Les traces mènent au cache plein du service de paiement','Prévenir : astreinte paiement'],ok:'Ticket créé, retour arrière en attente dans le bac à sable'}},
- {id:'3',n:'Sujet 3',t:'La salle des machines',v:'no',vt:'À écarter',
+ {id:'3',n:'Sujet 3',t:'La salle des machines',
   who:'Les opérateurs de réseau électrique et les usines qui s\'organisent autour de la météo',
   f:'Plusieurs capteurs ou zones du réseau ensemble, en s\'aidant de la météo et des plannings',
   p:'Quand planifier la maintenance, déplacer la consommation ou ajouter de la capacité',
-  d:'La consommation horaire de 8 zones du Texas (2004 à 2021), 5 166 centrales solaires, 337 parcs éoliens, 370 clients au quart d\'heure et la météo mondiale, déjà chargés',
-  plan:['Assembler en SQL la consommation des 8 zones et la météo de chaque zone','Prévoir les zones ensemble, avec la météo prévue comme information connue à l\'avance','Proposer la maintenance au creux de la fourchette haute, alerter quand elle dépasse la capacité','Tester sur la dernière année disponible'],
-  pro:['La météo comme information connue à l\'avance est un point fort de Timestral','Beaucoup de séries liées entre elles'],
-  con:['Pour que la prescription soit crédible, il faut connaître le métier de l\'énergie','Données qui s\'arrêtent en 2021','On partirait de zéro à midi'],
-  cmp:['Réseau du Texas, solaire, éolien, météo, déjà en base','La météo aide vraiment la prévision','Prescription difficile à rendre crédible sans expert'],
+  d:'La consommation horaire de 8 zones du Texas (2004 à 2021), 5 166 centrales solaires, 337 parcs éoliens, 370 clients au quart d\'heure et la météo mondiale, déjà chargés.',
+  pj:'Le bon créneau',
+  pitch:'Pour chaque zone du réseau, l\'agent trouve le moment le plus sûr de la semaine pour arrêter une centrale en maintenance, et prévient quand la consommation risque de dépasser la capacité.',
+  demo:['L\'exploitant choisit une zone du Texas et une centrale à entretenir.','L\'écran montre la consommation prévue sur 7 jours, moins le solaire et l\'éolien attendus, avec la météo qui l\'explique.','L\'agent propose le créneau le plus sûr et dit ce que coûterait l\'attente : « vague de chaleur jeudi, ne pas repousser ».'],
+  plan:['Assembler en SQL la consommation des 8 zones, le solaire, l\'éolien et la météo de chaque zone','Prévoir les zones ensemble, la météo prévue étant connue à l\'avance','Chercher le créneau où le haut de la fourchette est le plus bas, et alerter quand il dépasse la capacité','Rejouer la dernière année disponible, vagues de chaleur et de froid comprises'],
+  pro:['La météo connue à l\'avance est exactement ce que Timestral sait exploiter','Plusieurs séries liées entre elles : zones, solaire, éolien','Une décision simple à comprendre : un créneau dans un planning'],
+  con:['Pour être crédible, la prescription demande des règles du métier de l\'énergie','Données qui s\'arrêtent en 2021','La capacité disponible de chaque zone est à fixer nous-mêmes'],
+  cmp:['Réseau du Texas, solaire, éolien et météo, déjà en base','La météo aide vraiment la prévision','Prescription difficile à rendre crédible sans expert'],
   sc:{title:'Zone côtière du Texas',unit:'consommation, en gigawatts',trig:'Dimanche soir : planning de la semaine',
    hist:[38,36,35,34,35,38,43,48,52,55,57,58,59,60,61,61,60,58,55,51,47],med:[44,41,39,38,38,40],lo:[41,38,36,35,35,36],hi:[48,45,43,42,42,45],line:64,lineLabel:'capacité',
    action:'Maintenance de l\'unité 3 cette nuit, de 1 h à 5 h',why:['Fourchette haute de la nuit : 42 gigawatts','Marge de 22 gigawatts sous la capacité','Vague de chaleur prévue jeudi : ne pas attendre'],ok:'Créneau proposé au planning, en attente de l\'exploitant'}},
- {id:'4',n:'Sujet 4',t:'Le détecteur de percées',v:'mid',vt:'Tentant mais risqué',
+ {id:'4',n:'Sujet 4',t:'Le détecteur de percées',
   who:'L\'équipe de ClickHouse qui s\'occupe des développeurs. Le jury est donc le client.',
   f:'Les téléchargements quotidiens de milliers de paquets Python',
   p:'Avec quels paquets s\'intégrer, lesquels documenter ou sponsoriser, et quels pics ignorer',
-  d:'Tous les téléchargements de paquets Python depuis 2016 : 3 700 milliards de lignes, interrogeables en direct. Accès limité en débit, il faut agréger avant de rapatrier.',
-  plan:['Agréger côté serveur les téléchargements par paquet et par jour, pour respecter la limite de débit','Prévoir quelques milliers de paquets et repérer ceux qui sortent par le haut de la fourchette','Un agent trie : vraie percée ou pic isolé, puis propose intégrer, documenter, sponsoriser ou ignorer','Tester sur l\'an dernier : les percées connues sont-elles retrouvées ?'],
-  pro:['La meilleure histoire pour ClickHouse à grande échelle','Données à jour jusqu\'à aujourd\'hui : la période récente est vraiment inédite pour le modèle'],
-  con:['Seules données non préchargées, avec une limite de débit','La valeur d\'un conseil comme « sponsoriser » est difficile à prouver en un après-midi','On partirait de zéro à midi'],
+  d:'Tous les téléchargements de paquets Python depuis 2016 : 3 700 milliards de lignes, interrogeables en direct. L\'accès est limité en débit, il faut agréger avant de rapatrier.',
+  pj:'Le radar à pépites',
+  pitch:'Chaque lundi, l\'agent sort les dix paquets Python qui décollent vraiment, écarte les faux pics, et dit quoi faire de chacun : s\'intégrer, documenter, sponsoriser ou ignorer.',
+  demo:['L\'équipe ouvre la revue du lundi : dix paquets classés, chacun avec sa courbe et sa fourchette.','Pour chaque paquet, l\'agent dit si c\'est une vraie percée, avec une hausse régulière, ou un pic isolé dû à un robot ou à une nouvelle version.','Il propose une action et une date de réexamen. On rejoue l\'an dernier pour voir quelles percées il aurait repérées, et avec combien de semaines d\'avance.'],
+  plan:['Agréger côté serveur les téléchargements par paquet et par jour, pour respecter la limite de débit','Prévoir quelques milliers de paquets et garder ceux qui sortent par le haut de leur fourchette plusieurs jours de suite','Un agent trie les vraies percées des pics, un second propose l\'action','Rejouer l\'an dernier : les percées connues sont-elles retrouvées, et quand ?'],
+  pro:['La meilleure histoire pour ClickHouse à grande échelle','Données à jour jusqu\'à aujourd\'hui : la période récente est vraiment inédite pour le modèle','Le jury est le client : il jugera l\'utilité tout de suite'],
+  con:['Seules données non préchargées, avec une limite de débit','La valeur d\'un conseil comme « sponsoriser » est difficile à prouver en un après-midi','Le jury connaît ces données mieux que nous'],
   cmp:['3 700 milliards de lignes, en direct, débit limité','L\'échelle, et le jury est le client','Prescription difficile à prouver'],
   sc:{title:'Paquet Python en forte hausse',unit:'milliers de téléchargements par jour',trig:'Revue du lundi : quels paquets regarder ?',
    hist:[20,21,20,22,21,23,22,24,23,25,26,25,28,31,36,44,55,69,88,110,139],med:[160,185,210,240,270,300],lo:[120,128,135,140,146,150],hi:[215,270,330,400,470,540],
    action:'Écrire l\'intégration et la documentation',why:['Téléchargements multipliés par 6 en trois semaines','Hausse régulière jour après jour, pas un pic isolé','Fourchette large : réévaluer dans 7 jours'],ok:'Tâche ajoutée au tableau de l\'équipe, en attente de validation'}},
- {id:'5',n:'Sujet 5',t:'Des agents qui surveillent des agents',v:'no',vt:'À écarter',
+ {id:'5',n:'Sujet 5',t:'Des agents qui surveillent des agents',
   who:'Celui qui paie la facture des modèles de langage',
   f:'Les jetons consommés, le coût et la latence de chaque agent et de chaque outil',
   p:'Changer de modèle, plafonner un budget, mettre plus de réponses en cache ou revenir à un ancien prompt',
-  d:'Nos propres traces Langfuse de la journée. S\'il n\'y en a pas assez, il faut fabriquer de la charge.',
-  plan:['Copier nos traces Langfuse dans ClickHouse','Fabriquer de la charge pour avoir assez de points','Prévoir les jetons, le coût et la latence par agent','Un agent propose : changer de modèle, plafonner, mettre en cache'],
-  pro:['Maximum de points sur les traces et l\'évaluation','Idée originale'],
-  con:['Une seule journée de traces : très peu de données, il faut en fabriquer','On n\'a pas encore de clés Langfuse qui marchent','On partirait de zéro à midi'],
-  cmp:['Nos traces de la journée, à produire','Les traces sont le sujet lui-même','Presque pas de données'],
+  d:'Les traces Langfuse produites par l\'équipe pendant la journée. S\'il n\'y en a pas assez, il faut fabriquer de la charge.',
+  pj:'Le comptable des agents',
+  pitch:'L\'agent prévoit la facture de chaque agent pour l\'heure qui vient, annonce à quelle heure le budget sera dépassé, et propose le remède le moins coûteux.',
+  demo:['Devant le jury, on allonge exprès le prompt d\'un agent.','La courbe de coût prévue se redresse : « budget dépassé à 15 h 40 ».','L\'agent propose de revenir à l\'ancien prompt ou de passer sur un modèle plus petit, avec l\'économie attendue. On valide, et la courbe redescend.'],
+  plan:['Copier les traces Langfuse dans ClickHouse','Fabriquer de la charge pour avoir assez de points','Prévoir les jetons, le coût et la latence par agent et par outil','Un agent propose le remède, un second vérifie que la qualité des réponses ne baisse pas'],
+  pro:['Les traces sont le sujet lui-même : le critère « traces et évaluation » est au cœur du projet','Idée originale : le système se surveille lui-même','La démo se déclenche à la demande, sans dépendre de données extérieures'],
+  con:['Une seule journée de traces : très peu de données, il faut en fabriquer','Tout repose sur des clés Langfuse qui marchent dès le matin','Prévoir sur quelques heures d\'historique est fragile'],
+  cmp:['Traces de la journée, à produire soi-même','Les traces sont le sujet lui-même','Presque pas de données'],
   sc:{title:'Agent critique',unit:'coût par heure, en dollars',trig:'14 h 00 · le coût de l\'agent critique s\'emballe',
    hist:[.8,.9,.8,1,.9,1.1,1,1.2,1.1,1.3,1.4,1.6,1.9,2.3,2.2,2.6,2.9,3.1,3.6,4,4.4],med:[4.9,5.3,5.8,6.2,6.7,7.1],lo:[4.1,4.3,4.5,4.7,4.8,5],hi:[5.8,6.6,7.4,8.2,9,9.8],line:5,lineLabel:'budget',
-   action:'Passer l\'agent critique sur un modèle plus petit',why:['Budget horaire dépassé dans moins d\'une heure','Les prompts ont triplé de longueur depuis midi','Qualité à revérifier sur 20 cas avant de généraliser'],ok:'Changement préparé, en attente de validation'}},
- {id:'L',n:'Piste libre',t:'Le nôtre : geler l\'instant d\'une annonce',v:'go',vt:'Notre choix',
-  who:'L\'opérateur qui tient un carnet d\'ordres quand une annonce tombe sur une entreprise',
-  f:'La volatilité de l\'action sur les 30 minutes qui suivent l\'annonce, en n\'utilisant que ce qui était public à cet instant',
-  p:'Surveiller, suspendre les nouveaux ordres ou ne rien changer. Un humain valide, sur un portefeuille simulé.',
-  d:'Cours réels toutes les 5 minutes et annonces officielles horodatées. La piste libre cite la finance. Les organisateurs acceptent toute donnée publique.',
-  plan:['D\'abord la chaîne des cinq agents, ClickHouse et Langfuse : 60 points sur 100','Passer de Nvidia à 30 entreprises dans 6 secteurs : cours et annonces déjà téléchargés','Refaire le test une seule fois sur la période inédite, avec les ratés affichés','Démo, vidéo et dépôt avant l\'heure limite'],
-  pro:['Tourne déjà de bout en bout, avec un test honnête','Période de test postérieure à la sortie de Timestral : le modèle ne l\'a jamais vue','Les heures des annonces viennent du registre officiel américain'],
-  con:['Sur Nvidia, Timestral fait jeu égal avec une méthode naïve bien réglée : il faut plus d\'entreprises pour conclure','Nos données ne sont pas sur la base partagée : à charger nous-mêmes','On ne sait pas sur quelles données le jury nous notera en piste libre'],
-  cmp:['Cours réels et annonces officielles, à charger','Déjà en marche, période de test inédite','Faibles sur agents, ClickHouse et Langfuse'],
-  sc:{real:true,title:'Nvidia · 20 novembre 2026',unit:'variation par 5 minutes, en points de base',trig:'14 h 16 à New York · la SEC examine la comptabilité de Nvidia',
-   hist:[36.8,44.2,0.4,14.2,9.2,43.5,47.8,7.3,19.2,82.9,6.6,42.0,13.2,4.4,44.0,0.7,44.8,15.3,21.0,98.2,90.6],med:[48,41,37,33,31,28],lo:[14,12,11,10,9,8],hi:[118,104,96,90,84,80],line:13.3,lineLabel:'seuil de pic',
-   action:'Suspendre les nouveaux ordres',why:['Volatilité prévue : 36,3 points de base, près de 3 fois le seuil','Annonce réglementaire, en pleine séance','Observé ensuite : 71,9 points de base. La pause était justifiée, l\'ampleur sous-estimée.'],ok:'Validé par un humain, appliqué au portefeuille simulé'}}
+   action:'Passer l\'agent critique sur un modèle plus petit',why:['Budget horaire dépassé dans moins d\'une heure','Les prompts ont triplé de longueur depuis midi','Qualité à revérifier sur 20 cas avant de généraliser'],ok:'Changement préparé, en attente de validation'}}
 ];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
@@ -252,12 +248,15 @@ function chart(s){
 function show(i){
   const t=T[i],s=t.sc;
   document.querySelectorAll('.tr').forEach((e,k)=>e.classList.toggle('on',k===i));
-  $('detail').innerHTML=`<div class="fade"><h3>${esc(t.n)} <span class="chip ${t.v}" style="margin-left:6px;text-transform:none;letter-spacing:0">${esc(t.vt)}</span></h3>
+  $('detail').innerHTML=`<div class="fade"><h3>${esc(t.n)}</h3>
     <h2>${esc(t.t)}</h2><p class="sub">Pour : ${esc(t.who)}</p>
     <dl class="facts"><dt>Prévoir</dt><dd>${esc(t.f)}</dd><dt>Prescrire</dt><dd>${esc(t.p)}</dd><dt>Données</dt><dd>${esc(t.d)}</dd></dl>
-    <h3 style="margin-top:18px">${t.id==='L'?'Notre plan':'Le plan si on le prenait'}</h3>
+    <div class="pj"><small>Projet proposé</small><b>${esc(t.pj)}</b><p>${esc(t.pitch)}</p></div>
+    <h3 style="margin-top:18px">La démo en trois temps</h3>
+    <ol class="plan">${t.demo.map(p=>`<li>${esc(p)}</li>`).join('')}</ol>
+    <h3 style="margin-top:18px">Comment le construire</h3>
     <ol class="plan">${t.plan.map(p=>`<li>${esc(p)}</li>`).join('')}</ol>
-    <div class="pc"><div class="p"><b>Pour</b><ul>${t.pro.map(p=>`<li>${esc(p)}</li>`).join('')}</ul></div><div class="c"><b>Contre</b><ul>${t.con.map(p=>`<li>${esc(p)}</li>`).join('')}</ul></div></div></div>`;
+    <div class="pc"><div class="p"><b>Points forts</b><ul>${t.pro.map(p=>`<li>${esc(p)}</li>`).join('')}</ul></div><div class="c"><b>Risques</b><ul>${t.con.map(p=>`<li>${esc(p)}</li>`).join('')}</ul></div></div></div>`;
   $('scTitle').textContent=s.title;$('scUnit').textContent=s.unit;$('scTrig').textContent=s.trig;
   chart(s);
   $('scAgent').innerHTML=`<div class="fade"><div style="font-size:11px;color:var(--mut);margin-top:10px">Action proposée par l'agent · fourchette en orange</div>
@@ -265,15 +264,14 @@ function show(i){
     <div class="hitl"><button class="primary" id="ok">Valider</button><button id="no">Refuser</button></div></div>`;
   const done=m=>{document.querySelector('.hitl').outerHTML=`<div class="okmsg">${esc(m)}</div>`};
   $('ok').onclick=()=>done('✓ '+s.ok);$('no').onclick=()=>done('✕ Refusé · aucune action, décision journalisée');
-  $('scNote').innerHTML=s.real
-    ?'<div class="real">Cas réel : cours de Nvidia, score prévu et observé tirés de notre test. Le détail pas à pas de la courbe orange est illustratif. <a href="index.html" style="color:var(--or2)">Ouvrir la démo complète →</a></div>'
-    :'<div class="warn">Écran illustratif : ces chiffres sont inventés pour montrer la forme de l\'écran. On n\'a rien calculé sur ce sujet.</div>';
+  $('scNote').innerHTML='<div class="warn">Écran illustratif : ces chiffres sont inventés pour montrer la forme de l\'écran. Rien n\'a été calculé sur ce sujet.</div>';
 }
-$('tracks').innerHTML=T.map((t,i)=>`<button class="tr" data-i="${i}"><small>${esc(t.n)}</small><b>${esc(t.t)}</b><span class="chip ${t.v}">${esc(t.vt)}</span></button>`).join('');
+$('tracks').innerHTML=T.map((t,i)=>`<button class="tr" data-i="${i}"><small>${esc(t.n)}</small><b>${esc(t.t)}</b><span class="chip go">${esc(t.pj)}</span></button>`).join('');
 document.querySelectorAll('.tr').forEach(e=>e.onclick=()=>{show(+e.dataset.i);history.replaceState(null,'','#'+T[+e.dataset.i].id)});
-$('cmp').innerHTML=T.map(t=>`<tr class="${t.id==='L'?'us':''}"><td><b>${esc(t.n)}</b><br><span style="color:var(--mut)">${esc(t.t)}</span></td><td>${esc(t.cmp[0])}</td><td>${esc(t.cmp[1])}</td><td>${esc(t.cmp[2])}</td><td><span class="chip ${t.v}">${esc(t.vt)}</span></td></tr>`).join('');
+$('cmp').innerHTML=T.map((t,i)=>`<tr data-i="${i}" style="cursor:pointer"><td><b>${esc(t.n)}</b><br><span style="color:var(--mut)">${esc(t.t)}</span></td><td><span class="chip go">${esc(t.pj)}</span></td><td>${esc(t.cmp[0])}</td><td>${esc(t.cmp[1])}</td><td>${esc(t.cmp[2])}</td></tr>`).join('');
+document.querySelectorAll('#cmp tr').forEach(e=>e.onclick=()=>{show(+e.dataset.i);scrollTo({top:0,behavior:'smooth'})});
 const h=T.findIndex(t=>'#'+t.id===location.hash);
-show(h>=0?h:T.length-1);
+show(h>=0?h:0);
 </script>
 </body>
 </html>
