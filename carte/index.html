@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>United States of America - Carte interactive</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <header id="hud">
+    <div class="hud-group">
+      <span class="hud-title">USA WORLD</span>
+      <span id="hud-place" class="hud-place"></span>
+    </div>
+    <div class="hud-group">
+      <span id="hud-count" class="hud-count"></span>
+      <button id="btn-tour" type="button" aria-pressed="false">Visite auto</button>
+      <button id="btn-clouds" type="button" aria-pressed="true">Nuages</button>
+      <button id="btn-sound" type="button" aria-pressed="false">Son</button>
+      <button id="btn-zoom-out" type="button" aria-label="Dézoomer">-</button>
+      <button id="btn-zoom-in" type="button" aria-label="Zoomer">+</button>
+      <button id="btn-reset" type="button">Recentrer</button>
+    </div>
+  </header>
+
+  <main id="stage">
+    <canvas id="fx" role="img" aria-label="Carte pixel art des &Eacute;tats-Unis avec ses monuments"></canvas>
+    <div id="world">
+      <div id="hotspots"></div>
+    </div>
+    <div id="tooltip" role="tooltip" hidden></div>
+    <aside id="card" aria-live="polite" hidden>
+      <canvas id="card-thumb" width="120" height="120"></canvas>
+      <div class="card-body">
+        <div id="card-kicker" class="card-kicker"></div>
+        <h2 id="card-title"></h2>
+        <p id="card-place"></p>
+        <p id="card-text"></p>
+      </div>
+      <button id="card-close" type="button" aria-label="Fermer">X</button>
+    </aside>
+  </main>
+
+  <footer id="help">
+    Flèches / ZQSD : se déplacer &middot; Clic : voyager &middot; Entrée : infos &middot; Molette : zoom &middot; Glisser : déplacer la carte &middot; Pixel art : Dying Games
+  </footer>
+
+  <script src="map-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
