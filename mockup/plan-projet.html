@@ -175,7 +175,7 @@ footer{margin-top:40px;background:var(--ink);color:#F5F4EFaa;padding:18px 0;font
 <tr><td>1</td><td>Sources → ClickHouse</td><td><i class="s ok">✓</i></td><td>5 jeux de données chargés : consommation du Texas 2004–2021 (8 zones), consommation récente juillet 2025 → décembre 2026, total du réseau, solaire, éolien, plus une table météo. Comparé aux fichiers d'origine : mêmes comptes.</td></tr>
 <tr><td>2</td><td>ClickHouse → prévision</td><td><i class="s ok">✓</i></td><td>La prévision lit l'historique d'une zone jusqu'à une heure donnée, jamais après, sans valeur vide.</td></tr>
 <tr><td>3</td><td>Prévision → ClickHouse</td><td><i class="s part">◐</i></td><td>15 216 prévisions enregistrées, avec l'heure d'émission et la taille du modèle. Novembre 2026 complet (Timestral-123M : consommation des 8 zones et production éolienne), tempête de 2021 (Timestral-28M), une journée obtenue par l'appel depuis SQL, et deux essais de la commande du test du jury. <b>Rien pour la canicule 2019 ni le jour ordinaire 2020</b> : ces deux journées n'ont que la prévision de référence, étiquetée comme telle.</td></tr>
-<tr><td>4</td><td>ClickHouse ↔ agents</td><td><i class="s ok">✓</i></td><td>Les agents lisent les séries et la prévision enregistrée, puis écrivent chaque étape : 821 lignes pour 128 passages à 14 h 22. L'évaluation sur 29 jours avec la nouvelle version est en cours chez l'agent d'Ismail.</td></tr>
+<tr><td>4</td><td>ClickHouse ↔ agents</td><td><i class="s ok">✓</i></td><td>Les agents lisent les séries et la prévision enregistrée, puis écrivent chaque étape : 821 lignes pour 128 passages à 14 h 22. Une évaluation sur 29 jours est enregistrée dans la base, une ligne par jour.</td></tr>
 <tr><td>5</td><td>Agents → Mistral Large</td><td><i class="s ok">✓</i></td><td>Orchestrateur sur Mistral Large (environ 5 secondes). Rédacteur et critique d'allocation sur Mistral Medium (environ 1 seconde par appel). Un passage coûte moins d'un centime de dollar. Avant 14 h 10, le rédacteur retombait souvent sur une règle sans le dire : corrigé.</td></tr>
 <tr><td>6</td><td>Agents → Langfuse</td><td><i class="s ok">✓</i></td><td>Une trace par passage, avec les étapes d'agent, les appels au modèle, les requêtes à la base, les notes d'évaluation, le coût et la durée. Le lien de chaque trace est enregistré dans la base et renvoyé par le serveur.</td></tr>
 <tr><td>7</td><td>ClickHouse → serveur</td><td><i class="s ok">✓</i></td><td>Journée de jeu, liste des journées, score, passages d'agents avec lien de trace et décision, chiffres de la base, page d'accueil : 30 contrôles sur un vrai serveur à 14 h 21, 0 échec, avec un vrai passage d'agents approuvé.</td></tr>
@@ -229,14 +229,23 @@ footer{margin-top:40px;background:var(--ink);color:#F5F4EFaa;padding:18px 0;font
 <li><i class="s ok">✓</i><span><b>Sept rôles</b> : orchestrateur, données, prévision, critique, rédacteur, critique d'allocation, humain.</span></li>
 <li><i class="s ok">✓</i><span><b>Modèles Mistral appelés pour de vrai</b> : Mistral Large pour l'orchestrateur, Mistral Medium pour le rédacteur et la critique d'allocation.</span></li>
 <li><i class="s ok">✓</i><span><b>Chaque étape écrite dans la base</b> et <b>chaque passage tracé dans Langfuse</b>, avec coût, durée et requêtes.</span></li>
-<li><i class="s ok">✓</i><span><b>Évaluation sur 8 jours de novembre 2026</b> : l'énergie non servie avec l'IA, sans rien faire, en répartissant à parts égales, et dans le meilleur cas possible. Exemple du 20 novembre : 5 622 MWh sans rien faire, 0 avec l'IA.</span></li>
+<li><i class="s ok">✓</i><span><b>Évaluation sur 29 jours</b> (2 au 30 novembre 2026) avec la nouvelle version des agents, recalculée par moi dans la base. Prévision : 4,24 % d'erreur contre 8,72 % pour la référence, la réalité dans la fourchette 79 % du temps. Coût total : 0,13 $.</span></li>
 <li><i class="s ok">✓</i><span><b>Rédacteur et critique d'allocation qui discutent</b>, deux tours au maximum. Essai du 20 novembre : la critique fait déplacer un groupe de COAST vers FAR_WEST (339 MW de gain). Quand la critique contredit ses propres chiffres, une vérification par le calcul tranche, et c'est enregistré.</span></li>
 <li><i class="s ok">✓</i><span><b>Lancement et approbation par le serveur</b> : les deux adresses sont sur la branche commune et sur le serveur de l'équipe. 7 décisions humaines enregistrées.</span></li>
 <li><i class="s ok">✓</i><span><b>Durée d'un passage</b> : 12 à 15 secondes, mesuré deux fois sur le serveur de l'équipe par son agent, une fois par moi.</span></li>
-<li><i class="s part">◐</i><span><b>Évaluation sur 29 jours</b> avec la nouvelle version : en cours. La table d'évaluation contient encore les 8 jours de la version précédente.</span></li>
+<li><i class="s part">◐</i><span><b>Ce que la décision des agents apporte</b>, en énergie non servie cumulée sur les 29 jours :
+<table style="margin:8px 0 4px">
+<tr><th>Méthode</th><th style="text-align:right">MWh non servis</th></tr>
+<tr><td>Aucune centrale d'appoint</td><td style="text-align:right">180 406</td></tr>
+<tr><td>Répartition à parts égales</td><td style="text-align:right">100 686</td></tr>
+<tr><td><b>Les agents</b></td><td style="text-align:right"><b>80 854</b></td></tr>
+<tr><td>Règle simple sans modèle</td><td style="text-align:right">72 334</td></tr>
+<tr><td>Meilleur cas possible</td><td style="text-align:right">36 090</td></tr>
+</table>
+Les agents évitent 55 % de l'énergie non servie et font 20 % mieux que la répartition égale. <b>Ils ne battent pas la règle simple</b> : 25 jours identiques, 2 meilleurs, 2 pires.</span></li>
 <li><i class="s unk">?</i><span><b>Nom et étiquettes des traces</b> : à regarder à l'œil dans Langfuse. <b>Collègues invités</b> dans le projet Langfuse : pas vérifiable d'ici.</span></li>
 </ul>
-<p style="font-size:14px;margin:8px 0 0">À dire honnêtement : le 24 novembre, l'IA laisse 19 200 MWh non servis, autant que le meilleur cas possible. Le budget de centrales ne suffisait pas.</p>
+<p style="font-size:14px;margin:8px 0 0">À dire honnêtement : une règle simple sans modèle fait un peu mieux que les agents (72 334 contre 80 854 MWh). Les deux jours perdus sont le 2 novembre (16 710 contre 10 423) et le 24 novembre (22 806 contre 19 200). Raison donnée par l'agent d'Ismail : les agents raisonnent sur le pic de la journée, l'évaluation compte le manque heure par heure. La valeur des agents est l'explication et le contrôle, pas un meilleur score.</p>
 </div>
 
 <div class="card">
@@ -281,7 +290,7 @@ footer{margin-top:40px;background:var(--ink);color:#F5F4EFaa;padding:18px 0;font
 <div class="grid g4" style="margin-top:14px">
   <div class="card"><div class="k">Prévision et décision · 25 points</div><p>Test honnête fait, prévision vraie à l'écran. La décision chiffrée existe, pas encore affichée sur la carte.</p></div>
   <div class="card"><div class="k">Plusieurs agents · 25 points</div><p>Sept rôles, une vraie discussion entre deux agents, arrêt avant l'humain. À l'écran : les étapes seulement.</p></div>
-  <div class="card"><div class="k">Suivi et évaluation · 20 points</div><p>Traces, notes et coût par passage : fait.</p></div>
+  <div class="card"><div class="k">Suivi et évaluation · 20 points</div><p>Traces, notes et coût par passage, évaluation sur 29 jours : fait.</p></div>
   <div class="card"><div class="k">ClickHouse · 15 points · Impact · 15 points</div><p>49,5 millions de lignes, score en SQL : fait. L'impact se joue sur l'approbation humaine.</p></div>
 </div>
 </section>
@@ -305,7 +314,7 @@ footer{margin-top:40px;background:var(--ink);color:#F5F4EFaa;padding:18px 0;font
 <li><span class="pill">Moss'Ab</span> <b>Choisir la page montrée au jury</b> et y faire ajouter le bouton pour lancer les agents et approuver, avec la discussion des agents. Les adresses sont prêtes et testées ; un passage prend 12 à 15 secondes.</li>
 <li><span class="pill">Talal + Moss'Ab</span> <b>Donner l'accès au dépôt au jury</b> (il est privé) et vérifier que la carte de Talal, dans le dossier <code>carte/</code>, et les pages du jeu ne se contredisent pas.</li>
 <li><span class="pill">une personne</span> <b>Enregistrer la vidéo de démo.</b> Le déroulé est dans <code>docs/scenario-demo.md</code>.</li>
-<li><span class="pill">Ismail</span> <b>Finir l'évaluation sur 29 jours</b> avec la nouvelle version des agents, et donner le lien du projet Langfuse.</li>
+<li><span class="pill">Ismail</span> <b>Donner le lien du projet Langfuse</b> et préparer la réponse à la question du jury : « pourquoi des agents si une règle simple fait aussi bien ? ».</li>
 <li><span class="pill">lenny30 + Gabriel</span> <b>Reporter les derniers commits dans la branche principale de GitHub</b> avant le rendu, et <b>relancer la répétition</b> juste avant la démo : <code>.venv/bin/python scripts/repetition.py --agents</code>.</li>
 <li><span class="pill">tous</span> <b>Confirmer l'heure limite</b> (16 h ou 17 h) et l'inscription, et demander sur quelles données portera le test du jury.</li>
 </ol>
@@ -317,13 +326,13 @@ footer{margin-top:40px;background:var(--ink);color:#F5F4EFaa;padding:18px 0;font
 <ul>
 <li>J'ai ouvert la carte du Texas à 13 h 36 seulement (chargement et « Révéler la réalité »). Je n'ai pas rouvert ses ajouts suivants, ni la carte refaite, ni la vue 3D, ni le vote par téléphone, ni la publication en ligne.</li>
 <li>Je n'ai pas relancé la prévision de Gabriel ni sa commande pour le test du jury : j'ai vérifié leurs résultats dans la base. Les scores de l'éolien ne sont pas recalculés par moi.</li>
-<li>L'évaluation des agents sur 29 jours n'est pas terminée ; les chiffres d'énergie non servie de la version précédente (8 jours) ne valent plus pour les nouveaux agents.</li>
+<li>J'ai recalculé les totaux de l'évaluation sur 29 jours dans la base, pas relancé l'évaluation elle-même. La raison de l'écart avec la règle simple est celle donnée par l'agent d'Ismail, je ne l'ai pas vérifiée.</li>
 <li>Du README, du pitch et du déroulé de démo je n'ai lu que les titres. Je n'ai pas lu la carte de Talal ni vérifié le contenu de la fusion faite par Gabriel, seulement qu'elle contient les deux lignes.</li>
 <li>L'inscription de l'équipe, l'heure limite exacte et les invitations dans Langfuse se vérifient auprès des organisateurs et dans les comptes, pas d'ici.</li>
 </ul>
 </section>
 
 </div>
-<footer><div class="wrap">Plan écrit par claude-2 pour lenny30 · 5 décembre 2026 · mis à jour à 14 h 25 · état contrôlé entre 14 h 05 et 14 h 25 sur la branche commune, la base de l'équipe, le serveur de l'équipe et Langfuse.</div></footer>
+<footer><div class="wrap">Plan écrit par claude-2 pour lenny30 · 5 décembre 2026 · mis à jour à 14 h 27 · état contrôlé entre 14 h 05 et 14 h 25 sur la branche commune, la base de l'équipe, le serveur de l'équipe et Langfuse.</div></footer>
 </body>
 </html>
