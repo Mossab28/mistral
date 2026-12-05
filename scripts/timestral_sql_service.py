@@ -39,24 +39,38 @@ def fmt(ts: int) -> str:
     return datetime.fromtimestamp(ts, timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
 
 
-def forecast(rows: list[dict], run_id: str, dataset: str, context: int) -> bytes:
+def forecast(rows: list[dict], run_id: str, dataset: str, context: int, H: int = 24, infer: bool = False,
+             unit: str = "MW", covariates: str = "temp_d1 (via SQL url())") -> bytes:
+    """infer=False : les H dernières lignes envoyées sont les heures à prévoir (valeur NULL, météo connue).
+    infer=True : seul l'historique est envoyé ; les H instants futurs suivent le pas médian de la série."""
     by = defaultdict(list)
     for r in rows:
         by[r["series_id"]].append(r)
     names, ctxs, known, futs = [], [], [], []
     for sid in sorted(by):
         g = sorted(by[sid], key=lambda r: int(r["ts"]))
-        fut, hist = g[-H:], g[:-H][-context:]           # les 24 dernières heures envoyées sont à prévoir
+        if infer:
+            hist = g[-context:]
+            ts = np.array([int(r["ts"]) for r in hist])
+            step = int(np.median(np.diff(ts))) if len(ts) > 1 else 3600
+            fut = [{"ts": int(ts[-1]) + step * (k + 1)} for k in range(H)]
+        else:
+            fut, hist = g[-H:], g[:-H][-context:]       # les H dernières lignes envoyées sont à prévoir
         if len(fut) < H or not any(r.get("value") is not None for r in hist):
             continue
         names.append(sid)
         futs.append([int(r["ts"]) for r in fut])
         ctxs.append(interp(np.array([np.nan if r.get("value") is None else r["value"] for r in hist]))[None])
-        known.append(interp(np.array([np.nan if r.get("temp") is None else r["temp"] for r in hist + fut]))[None])
+        tv = np.array([np.nan if r.get("temp") is None else r["temp"] for r in hist + fut], dtype=float)
+        known.append((interp(tv) if np.isfinite(tv).any() else tv)[None])
     L = min(c.shape[1] for c in ctxs)                       # même longueur pour tout le lot
     ctx = np.stack([c[:, -L:] for c in ctxs]).astype("float32")
-    kc = np.stack([k[:, -(L + H):] for k in known]).astype("float32")
-    q = MODEL.forecast(ctx, prediction_length=H, known_covariates=kc).quantiles
+    kw = {}
+    if not infer and all(np.isfinite(k).all() for k in known):
+        kw["known_covariates"] = np.stack([k[:, -(L + H):] for k in known]).astype("float32")
+    else:
+        covariates = "aucune (via SQL url())"
+    q = MODEL.forecast(ctx, prediction_length=H, **kw).quantiles
     q = q.detach().cpu().numpy() if hasattr(q, "detach") else np.asarray(q)
     q = q.reshape(len(names), H, len(LEVELS))
     i10, i50, i90 = (LEVELS.index(v) for v in (0.1, 0.5, 0.9))
@@ -69,8 +83,8 @@ def forecast(rows: list[dict], run_id: str, dataset: str, context: int) -> bytes
             out.append(json.dumps({
                 "run_id": run_id, "dataset": dataset, "series_id": sid, "as_of": as_of, "step": h + 1,
                 "target_ts": fmt(futs[z][h]), "median": float(q[z, h, i50]), "q10": float(q[z, h, i10]),
-                "q90": float(q[z, h, i90]), "unit": "MW", "engine": "timestral", "model_id": MODEL_ID,
-                "model_size": size, "covariates": "temp_d1 (via SQL url())", "created_at": now}))
+                "q90": float(q[z, h, i90]), "unit": unit, "engine": "timestral", "model_id": MODEL_ID,
+                "model_size": size, "covariates": covariates, "created_at": now}))
     return ("\n".join(out) + "\n").encode()
 
 
@@ -114,7 +128,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(404, b"job inconnu\n", "text/plain")
             if job not in CACHE:
                 CACHE[job] = forecast(JOBS[job], qs.get("run_id", f"sql-{job}"), qs.get("dataset", "ercot_eia"),
-                                      int(qs.get("context", 2048)))
+                                      int(qs.get("context", 2048)), int(qs.get("h", H)), qs.get("infer") == "1",
+                                      qs.get("unit", "MW"))
             body = CACHE[job]
         self._send(200, body)
 
