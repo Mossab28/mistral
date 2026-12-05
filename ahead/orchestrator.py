@@ -222,9 +222,10 @@ def run(request: dict, approve: Callable[[dict], bool | None] | None = None, bac
                           "peak_q90_mw": float(hi[i].max()), "peak_hour": str(times[int(mid[i].argmax())])}
                       for i, z in enumerate(zones)}
                 for i, z in enumerate(zones):
-                    if stored_id and not use_baseline:
+                    if stored_id:  # on relit une prévision déjà publiée : on n'en réécrit aucune (ni naïf de repli)
                         break
-                    be.save_forecast(run_id, "ercot", z, as_of, times, mid[i], q10=lo[i], q90=hi[i], model_id=engine_name)
+                    be.save_forecast(run_id, request.get("dataset", "ercot"), z, as_of, times, mid[i], q10=lo[i], q90=hi[i],
+                                     engine="seasonal_naive" if use_baseline else "timestral", model_id=engine_name)
                 s.update(output={"engine": engine_name, "peaks": {z: round(v["peak_q90_mw"]) for z, v in fc.items()}})
             record(url, "forecast", {"engine": engine_name, "attempt": attempt,
                                      "peaks_q90_mw": {z: round(v["peak_q90_mw"]) for z, v in fc.items()}},
