@@ -292,7 +292,7 @@ def grid_forecast_live(body: LiveIn):
 
 # ---- Pages : / ouvre le jeu Texas (mockup/), l'ancienne page bourse reste sur /nvda/ ----
 GAME = Path(__file__).parent / "mockup"
-HOME = "/jeu/carte-texas.html"  # seule page branchée sur /api/grid/day ; changer ici si un autre écran est retenu
+HOME = "/jeu/sim-carte.html"  # page ouverte en premier devant le jury ; validation humaine : /jeu/sim-valider.html
 
 
 @app.get("/")
