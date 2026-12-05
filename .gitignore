@@ -10,3 +10,4 @@ __pycache__/
 CLAUDE.local.md
 var/
 .pytest_cache/
+.awscli/
