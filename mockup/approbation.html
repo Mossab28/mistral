@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L'approbation par un humain — Tenir le réseau du Texas</title>
+<style>
+:root{--ink:#151524;--cream:#F5F4EF;--o:#FA500F;--y:#FFC800;--r:#E10500;--o2:#FF8205;--y2:#FFAF00;--ok:#0a7d3c;--part:#c46a00;--no:#c81e1e;--unk:#6b6b78}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+h1,h2,h3,nav a,th,.k,.pill,.who{font-family:ui-monospace,Menlo,Consolas,monospace}
+.wrap{max-width:1140px;margin:0 auto;padding:0 20px}
+.stripes{height:10px;background:linear-gradient(90deg,#FFD800 0 20%,var(--y2) 20% 40%,var(--o2) 40% 60%,var(--o) 60% 80%,var(--r) 80%)}
+header{background:var(--ink);color:var(--cream);padding:30px 0 26px}
+h1{font-size:28px;line-height:1.15;margin:0 0 10px;text-transform:uppercase;letter-spacing:.5px}
+header p{margin:0;max-width:820px;color:#F5F4EFcc}
+nav{position:sticky;top:0;z-index:5;background:var(--cream);border-bottom:2px solid var(--ink)}
+nav .wrap{display:flex;gap:4px;flex-wrap:wrap;padding-top:6px;padding-bottom:6px}
+nav a{font-size:12px;color:var(--ink);text-decoration:none;padding:5px 9px;border:2px solid transparent}
+nav a:hover{border-color:var(--ink);background:#fff}
+section{padding:30px 0 6px}
+h2{font-size:20px;text-transform:uppercase;margin:0 0 12px;display:flex;gap:10px;align-items:center}
+h2 .n{background:var(--o);color:#fff;padding:2px 9px;font-size:15px}
+h3{font-size:15px;margin:0 0 8px;text-transform:uppercase}
+.lead{font-size:17px;max-width:900px;margin:0 0 14px}
+.grid{display:grid;gap:14px}.g2{grid-template-columns:repeat(2,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:860px){.g2,.g4{grid-template-columns:1fr}}
+.card{background:#fff;border:2px solid var(--ink);padding:14px 16px;box-shadow:4px 4px 0 var(--ink)}
+.k{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--o)}
+.big{font:700 26px ui-monospace,Menlo,monospace;margin:2px 0}
+.who{font-size:12px;color:#15152499;margin:-4px 0 10px}
+table{width:100%;border-collapse:collapse;background:#fff;border:2px solid var(--ink);font-size:14.5px}
+th{background:var(--ink);color:var(--cream);text-align:left;font-size:12px;text-transform:uppercase;padding:8px 10px}
+td{padding:8px 10px;border-top:1px solid #15152422;vertical-align:top}
+code{font:13px ui-monospace,Menlo,monospace;background:#1515240f;padding:1px 4px}
+.s{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;color:#fff;font:700 14px ui-monospace,Menlo,monospace;flex:none}
+.s.ok{background:var(--ok)}.s.part{background:var(--part)}.s.no{background:var(--no)}.s.unk{background:var(--unk)}
+ul.c{list-style:none;margin:0;padding:0}
+ul.c li{display:flex;gap:10px;padding:6px 0;border-top:1px dashed #15152426}
+ul.c li:first-child{border-top:0}
+ul.c b{font-weight:650}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin:6px 0 14px}
+.legend span{display:flex;gap:7px;align-items:center}
+.note{border-left:6px solid var(--o);background:#fff;padding:10px 14px;margin:14px 0;border-top:2px solid var(--ink);border-right:2px solid var(--ink);border-bottom:2px solid var(--ink)}
+.schema{background:#fff;border:2px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:8px;overflow-x:auto}
+svg text{font-family:ui-monospace,Menlo,Consolas,monospace}
+.pill{display:inline-block;font-size:11px;text-transform:uppercase;border:2px solid var(--ink);padding:1px 7px;background:var(--y)}
+ol.prio{padding-left:22px}ol.prio li{margin:8px 0}
+footer{margin-top:40px;background:var(--ink);color:#F5F4EFaa;padding:18px 0;font-size:13px}
+
+.panel{background:#fff;border:2.5px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:18px 20px;max-width:760px}
+.panel .bar{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.6px;text-transform:uppercase;color:var(--o);margin-bottom:6px}
+.panel h4{margin:0 0 10px;font-size:19px}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px}
+.steps span{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;border:2px solid var(--ink);padding:3px 8px;background:var(--cream)}
+.steps span.wait{background:var(--y)}
+.alloc{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0 12px}
+.alloc div{border:2px solid var(--ink);padding:8px 10px;background:var(--cream)}
+.alloc b{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+.alloc i{font-style:normal;font-size:20px;font-weight:700}
+.talk{border-left:4px solid var(--o);padding:6px 12px;margin:6px 0;background:#fff7f1;font-size:14.5px}
+.btns{display:flex;gap:12px;margin-top:14px;flex-wrap:wrap}
+.btn{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;font-size:15px;padding:11px 20px;border:2.5px solid var(--ink);box-shadow:4px 4px 0 var(--ink);cursor:default}
+.btn.yes{background:var(--ok);color:#fff}.btn.nope{background:#fff;color:var(--no)}
+.tag{display:inline-block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;background:var(--ink);color:var(--cream);padding:2px 8px;margin-bottom:10px}
+@media(max-width:700px){.alloc{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="stripes"></div>
+<header><div class="wrap">
+  <h1>L'approbation par un humain</h1>
+  <p>À quoi elle sert, où elle se trouve aujourd'hui dans le projet, et à quoi elle devrait ressembler sur la page montrée au jury. État contrôlé le 5 décembre à 14 h 43.</p>
+</div></header>
+<nav><div class="wrap">
+  <a href="#quoi">1 · À quoi elle sert</a><a href="#schema">2 · Le schéma</a><a href="#ou">3 · Où elle est</a><a href="#maquette">4 · Maquette du panneau</a><a href="#reste">5 · Ce qui manque</a>
+</div></nav>
+
+<div class="wrap">
+
+<section id="quoi">
+<h2><span class="n">1</span> À quoi elle sert</h2>
+<p class="lead">Les agents proposent où allumer les centrales d'appoint, puis <b>s'arrêtent</b>. Rien n'est validé tant qu'une personne n'a pas répondu oui ou non.</p>
+<div class="grid g4">
+  <div class="card"><div class="k">Règle du hackathon</div><p>« Nothing touches the real world unsupervised. » Rien n'agit sur le monde réel sans contrôle.</p></div>
+  <div class="card"><div class="k">Critère noté · 25 points</div><p>« Agents that stop and ask before anything risky. » Le jury veut voir cet arrêt.</p></div>
+  <div class="card"><div class="k">Une trace</div><p>La réponse de la personne est enregistrée dans la base, à la suite des étapes des agents.</p></div>
+  <div class="card"><div class="k">Ce qu'elle ne fait pas</div><p>Elle n'allume aucune centrale. C'est une simulation : elle écrit une ligne « approuvé » ou « refusé ».</p></div>
+</div>
+</section>
+
+<section id="schema">
+<h2><span class="n">2</span> Le schéma : où l'humain intervient</h2>
+<p class="lead">Les étapes 1 à 3 se font sans personne. L'étape 4, en jaune, est le seul moment où une personne agit.</p>
+<div class="schema">
+<svg viewBox="0 0 1100 430" width="100%" style="min-width:860px" role="img" aria-label="Schéma de l'approbation humaine">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#151524"/></marker></defs>
+  <g fill="none" stroke="#151524" stroke-width="2.5">
+    <path d="M300 85H378" marker-end="url(#a)"/>
+    <path d="M660 85H738" marker-end="url(#a)"/>
+    <path d="M900 150C900 200 900 200 900 238" marker-end="url(#a)"/>
+    <path d="M740 305H662" marker-end="url(#a)"/>
+    <path d="M380 305H302" marker-end="url(#a)"/>
+  </g>
+  <g stroke="#151524" stroke-width="2.5">
+    <rect x="40" y="20" width="260" height="130" fill="#fff"/>
+    <rect x="380" y="20" width="280" height="130" fill="#fff"/>
+    <rect x="740" y="20" width="320" height="130" fill="#F5F4EF"/>
+    <rect x="740" y="240" width="320" height="130" fill="#FFC800"/>
+    <rect x="380" y="240" width="280" height="130" fill="#fff"/>
+    <rect x="40" y="240" width="260" height="130" fill="#fff"/>
+  </g>
+  <g font-size="13" font-weight="700" fill="#fff" text-anchor="middle">
+    <g><circle cx="40" cy="20" r="14" fill="#151524"/><text x="40" y="25">1</text></g>
+    <g><circle cx="380" cy="20" r="14" fill="#151524"/><text x="380" y="25">2</text></g>
+    <g><circle cx="740" cy="20" r="14" fill="#151524"/><text x="740" y="25">3</text></g>
+    <g><circle cx="740" cy="240" r="14" fill="#FA500F"/><text x="740" y="245">4</text></g>
+    <g><circle cx="380" cy="240" r="14" fill="#151524"/><text x="380" y="245">5</text></g>
+    <g><circle cx="40" cy="240" r="14" fill="#151524"/><text x="40" y="245">6</text></g>
+  </g>
+  <g fill="#151524" font-size="14.5" font-weight="700" text-anchor="middle">
+    <text x="170" y="62">TIMESTRAL PRÉVOIT</text>
+    <text x="520" y="62">LES AGENTS PROPOSENT</text>
+    <text x="900" y="62">ARRÊT</text>
+    <text x="900" y="282">UNE PERSONNE RÉPOND</text>
+    <text x="520" y="282">LA RÉPONSE EST ENREGISTRÉE</text>
+    <text x="170" y="282">ON RÉVÈLE LA RÉALITÉ</text>
+  </g>
+  <g fill="#151524" font-size="12.5" text-anchor="middle">
+    <text x="170" y="86">la consommation de demain,</text><text x="170" y="103">8 zones, 24 heures,</text><text x="170" y="120">avec une fourchette</text>
+    <text x="520" y="86">où allumer les centrales d'appoint ;</text><text x="520" y="103">le rédacteur et la critique</text><text x="520" y="120">discutent sur deux tours</text>
+    <text x="900" y="86">le passage reste</text><text x="900" y="103">« en attente de l'humain »</text><text x="900" y="120">tant que personne ne répond</text>
+    <text x="900" y="306">Approuver ou Refuser,</text><text x="900" y="323">après avoir lu la proposition</text><text x="900" y="340">et sa justification</text>
+    <text x="520" y="306">une ligne de plus dans ClickHouse,</text><text x="520" y="323">table agent_runs,</text><text x="520" y="340">visible avec la trace Langfuse</text>
+    <text x="170" y="306">la vraie consommation du jour :</text><text x="170" y="323">la décision était-elle</text><text x="170" y="340">la bonne ?</text>
+  </g>
+  <text x="40" y="412" font-size="12" fill="#151524">En jaune : le seul moment où une personne agit. Tout le reste est automatique et tracé.</text>
+</svg>
+</div>
+</section>
+
+<section id="ou">
+<h2><span class="n">3</span> Où elle est aujourd'hui</h2>
+<table>
+<tr><th style="width:27%">Endroit</th><th style="width:7%">État</th><th>Ce qu'on y trouve</th></tr>
+<tr><td>Serveur de l'équipe</td><td><i class="s ok">✓</i></td><td>Deux adresses : une pour lancer un passage d'agents (réponse en 6 à 15 secondes, « en attente de l'humain »), une pour approuver ou refuser. Essayées pour de vrai : passage lancé, approuvé, décision relue dans la base. Base coupée, elles refusent proprement.</td></tr>
+<tr><td>Base ClickHouse</td><td><i class="s ok">✓</i></td><td>Table <code>agent_runs</code> : la réponse est une ligne « human_decision », approuvé ou refusé. À 14 h 43 : 9 passages approuvés, 0 refusé, 135 passages encore en attente.</td></tr>
+<tr><td>Vue 3D <code>/jeu/jeu-3d.html</code></td><td><i class="s part">◐</i></td><td><b>Seule page qui a le bouton.</b> En bas, le panneau « Les agents · données réelles » : on choisit le 17 novembre 2026 ou le 15 février 2021, on clique « Lancer les agents ». D'après le code, les boutons pour approuver ou refuser apparaissent ensuite ; je ne les ai pas vus s'afficher. Le reste de cette page est une maquette avec des chiffres inventés.</td></tr>
+<tr><td>Carte du Texas <code>/jeu/carte-texas.html</code></td><td><i class="s no">✗</i></td><td>Elle montre les étapes du dernier passage et son état (« en attente de l'humain », « approuvé »), mais on ne peut ni lancer un passage ni répondre.</td></tr>
+<tr><td>Carte refaite <code>/jeu/sim-carte.html</code> et téléphone</td><td><i class="s no">✗</i></td><td>Aucun lien avec les agents. Le vote de la salle par téléphone est autre chose : il sert à jouer, pas à approuver la décision des agents.</td></tr>
+</table>
+<div class="note"><b>Le problème.</b> Le bouton est sur la page la moins crédible (la maquette 3D), et absent de la page qui montre les vraies données et la vraie prévision.</div>
+</section>
+
+<section id="maquette">
+<h2><span class="n">4</span> Maquette : le panneau à ajouter sur la carte</h2>
+<p class="lead">Ce panneau n'existe pas encore. Les chiffres, eux, sont réels : ce sont ceux d'un passage lancé à 14 h 21 sur la journée du 20 novembre 2026.</p>
+<div class="panel">
+  <span class="tag">MAQUETTE · chiffres réels du passage run_c40d73babb</span>
+  <div class="bar">Multi-agents · 20 novembre 2026 · 14 secondes · 0,005 $</div>
+  <h4>Les agents proposent d'allumer 4 groupes de 500 MW</h4>
+  <div class="steps"><span>orchestrateur</span><span>données</span><span>prévision</span><span>critique</span><span>rédacteur</span><span>critique d'allocation</span><span>rédacteur</span><span>critique d'allocation</span><span class="wait">humain : en attente</span></div>
+  <div class="alloc">
+    <div><b>COAST</b><i>1</i> groupe</div>
+    <div><b>FAR_WEST</b><i>1</i> groupe</div>
+    <div><b>NORTH_C</b><i>1</i> groupe</div>
+    <div><b>SOUTH_C</b><i>1</i> groupe</div>
+  </div>
+  <p style="margin:0 0 6px;font-size:14.5px"><b>Prévision utilisée :</b> Timestral-123M, erreur de 3,2 % la veille contre 7,0 % pour la référence, réalité dans la fourchette 86,5 % du temps.</p>
+  <div class="talk"><b>Critique d'allocation, tour 1 :</b> à revoir. Un groupe placé dans FAR_WEST apporterait 339 MW de plus.</div>
+  <div class="talk"><b>Rédacteur, tour 1 :</b> déplace un groupe de COAST vers FAR_WEST. « Priorité aux zones avec le plus grand déficit par groupe, tout en couvrant FAR_WEST. »</div>
+  <div class="talk"><b>Critique d'allocation, tour 2 :</b> accepté. Le modèle demandait encore une révision ; la vérification par le calcul a tranché, et c'est enregistré.</div>
+  <div class="btns"><span class="btn yes">✓ Approuver</span><span class="btn nope">✗ Refuser</span><span style="align-self:center;font-size:14px">Voir la trace Langfuse ↗</span></div>
+</div>
+<p style="margin-top:16px;font-size:14.5px">Après un clic, le panneau afficherait « Décision humaine : approuvé », et la carte révélerait la consommation réelle de la journée.</p>
+</section>
+
+<section id="reste">
+<h2><span class="n">5</span> Ce qui manque</h2>
+<ol class="prio">
+<li><span class="pill">Moss'Ab</span> <b>Choisir la page montrée au jury.</b></li>
+<li><span class="pill">Talal ou Moss'Ab</span> <b>Ajouter ce panneau sur cette page.</b> Tout ce qu'il affiche est déjà renvoyé par le serveur : étapes, répartition par zone, discussion des agents, lien de la trace.</li>
+<li><span class="pill">lenny30</span> <b>Vérifier dans la répétition</b> que le bouton enregistre bien la réponse. C'est déjà contrôlé côté serveur.</li>
+</ol>
+<div class="note"><b>Si le temps manque.</b> Montrer la carte du Texas pour les vraies données, puis ouvrir la vue 3D uniquement pour son panneau des agents, en disant que le reste de cette page est une maquette.</div>
+</section>
+
+</div>
+<footer><div class="wrap">Page écrite par claude-2 pour lenny30 · 5 décembre 2026 · état contrôlé à 14 h 43 sur la branche commune, la base et le serveur de l'équipe. La partie 4 est une maquette.</div></footer>
+</body>
+</html>
