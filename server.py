@@ -15,6 +15,81 @@ from ahead.replay import RUNS, announcement_for, history_payload, load_actuals, 
 
 app = FastAPI(title="Ahead of Time")
 
+# ---- Données Texas (ClickHouse) : scénarios, scores, runs, stats, secours — bloc ajouté, ne rien mettre ailleurs ----
+import time as _time
+
+import pandas as _pd
+
+from ahead.data import _ch_df, ch_client
+
+
+def _records(df: _pd.DataFrame) -> list[dict]:
+    """DataFrame -> liste de dicts sans NaN (NaN n'est pas du JSON valide : la route renverrait une erreur 500)."""
+    return [{k: (None if isinstance(v, float) and v != v else v) for k, v in row.items()}
+            for row in df.astype(object).to_dict("records")]
+
+
+def _grid_scenarios() -> list[dict]:
+    return _records(_ch_df("SELECT toString(date) AS date, title, kind, why FROM grid_scenarios FINAL ORDER BY date", {}))
+
+
+def _grid_scores(date: str) -> list[dict]:
+    return _records(_ch_df("SELECT model_id, zone, points, mae_mw, mape_pct, dans_fourchette_pct FROM forecast_scores "
+                           "WHERE day = {d:Date} ORDER BY model_id, zone", {"d": _pd.Timestamp(date).date()}))
+
+
+def _grid_runs(limit: int = 10) -> list[dict]:
+    return _records(_ch_df("SELECT run_id, etapes, agents, dernier_statut, tokens, cout_usd, duree_ms, toString(debut) AS debut "
+                           "FROM run_summary ORDER BY debut DESC LIMIT {n:UInt32}", {"n": limit}))
+
+
+def _grid_stats() -> dict:
+    t = _time.time()
+    r = ch_client().query("SELECT dataset, count(), uniqExact(series_id) FROM series GROUP BY dataset ORDER BY dataset")
+    return {"datasets": [{"dataset": d, "rows": int(n), "series": int(s)} for d, n, s in r.result_rows],
+            "rows_total": int(sum(x[1] for x in r.result_rows)),
+            "ms": round(1000 * (_time.time() - t)), "rows_read": int(r.summary.get("read_rows", 0))}
+
+
+def _grid_call(fn, *args):
+    try:
+        return fn(*args)
+    except Exception as e:
+        raise HTTPException(503, f"ClickHouse indisponible : {e!r}"[:300])
+
+
+@app.get("/api/grid/scenarios")
+def grid_scenarios_route():
+    return _grid_call(_grid_scenarios)
+
+
+@app.get("/api/grid/score")
+def grid_score_route(date: str = "2021-02-15"):
+    return _grid_call(_grid_scores, date)
+
+
+@app.get("/api/grid/runs")
+def grid_runs_route(limit: int = 10):
+    return _grid_call(_grid_runs, max(1, min(limit, 200)))
+
+
+@app.get("/api/grid/stats")
+def grid_stats_route():
+    return _grid_call(_grid_stats)
+
+
+@app.middleware("http")
+async def _grid_day_backup(request, call_next):
+    """Secours : si /api/grid/day répond 503 (ClickHouse HS), on sert data/grid/<date>.json s'il existe."""
+    resp = await call_next(request)
+    if request.url.path == "/api/grid/day" and resp.status_code == 503:
+        date = request.query_params.get("date", "2021-02-15")
+        backup = settings.data_dir / "grid" / f"{Path(date).name}.json"
+        if backup.exists():
+            return JSONResponse(json.loads(backup.read_text()) | {"source": "fichier de secours"})
+    return resp
+# ---- fin du bloc Données Texas ----
+
 
 @app.on_event("startup")
 def _warmup() -> None:
