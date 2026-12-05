@@ -40,19 +40,40 @@ PRICE_OUT = float(os.getenv("MISTRAL_PRICE_OUT", "6.0"))
 
 # ----------------------------------------------------------------------------- accès injectables
 def _mistral_chat(messages: list[dict], temperature: float = 0.1) -> tuple[dict, dict]:
-    """Mistral Large : le contenu peut être une liste de blocs (thinking + text) ; on garde le texte JSON."""
+    """Mistral Large en flux (stream) : le relais coupe en 502 au bout de ~15 s sans octet reçu, or le modèle réfléchit
+    longtemps avant d'écrire. Le contenu arrive en blocs (thinking + text) : on garde le texte JSON. 2 reprises sur 5xx."""
     import httpx
 
-    r = httpx.post(f"{settings.mistral_base_url}/chat/completions",
-                   headers={"Authorization": f"Bearer {settings.mistral_api_key}"},
-                   json={"model": settings.mistral_model, "messages": messages, "temperature": temperature,
-                         "response_format": {"type": "json_object"}}, timeout=90)
-    r.raise_for_status()
-    body = r.json()
-    content = body["choices"][0]["message"]["content"]
-    if isinstance(content, list):
-        content = "".join(b.get("text", "") for b in content if isinstance(b, dict) and b.get("type") == "text")
-    return json.loads(content), {"model": body.get("model", settings.mistral_model), "usage": body.get("usage", {})}
+    last: Exception | None = None
+    for attempt in range(3):
+        text, usage, model = "", {}, settings.mistral_model
+        try:
+            with httpx.stream("POST", f"{settings.mistral_base_url}/chat/completions",
+                              headers={"Authorization": f"Bearer {settings.mistral_api_key}"},
+                              json={"model": settings.mistral_model, "messages": messages, "temperature": temperature,
+                                    "response_format": {"type": "json_object"}, "reasoning_effort": "low",
+                                    "stream": True}, timeout=120) as r:
+                if r.status_code >= 500 or r.status_code == 429:
+                    r.read()
+                    raise httpx.HTTPStatusError(f"{r.status_code}", request=r.request, response=r)
+                r.raise_for_status()
+                for line in r.iter_lines():
+                    if not line.startswith("data:") or line.strip().endswith("[DONE]"):
+                        continue
+                    j = json.loads(line[5:])
+                    usage = j.get("usage") or usage
+                    model = j.get("model", model)
+                    for ch in j.get("choices", []):
+                        c = (ch.get("delta") or {}).get("content")
+                        if isinstance(c, str):
+                            text += c
+                        elif isinstance(c, list):
+                            text += "".join(b.get("text", "") for b in c if isinstance(b, dict) and b.get("type") == "text")
+            return json.loads(text), {"model": model, "usage": usage}
+        except (httpx.HTTPError, json.JSONDecodeError) as e:
+            last = e
+            time.sleep(1.5 * (attempt + 1))
+    raise last  # type: ignore[misc]
 
 
 @dataclass
@@ -152,6 +173,7 @@ def run(request: dict, approve: Callable[[dict], bool | None] | None = None, bac
             return out, "mistral", ti, to, c
         except Exception as e:
             g.end(output={"error": repr(e)}, level="ERROR")
+            print(f"[orchestrator] Mistral indisponible pour {name} : {e!r} -> règle")
             return fallback(), "rule", 0, 0, 0.0
 
     with Tracer("grid-orchestrator", run_id=run_id, metadata={"as_of": str(as_of), "horizon": h, "budget": budget},
