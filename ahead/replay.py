@@ -6,6 +6,7 @@ Les valeurs futures ne sont lues qu'après l'enregistrement de la prévision.
 from __future__ import annotations
 
 import json
+import re
 import time
 import uuid
 from functools import lru_cache
@@ -155,13 +156,43 @@ def _store(run: Run) -> None:
         try:
             from .data import ch_client
 
-            ch_client().insert("runs", [[run.run_id, run.scenario_id, run.as_of.replace(tzinfo=None), run.horizon,
+            ch_client().insert("runs", [[run.run_id, run.scenario_id, _aware(run.as_of), run.horizon,
                                          run.mode.value, run.model_version, run.status, run.duration_ms,
                                          run.model_dump_json()]],
                                column_names=["run_id", "scenario_id", "as_of", "horizon", "mode", "model_version",
                                              "status", "duration_ms", "payload"])
+            if run.forecast is not None:
+                ch_client().insert("forecasts", forecast_rows(run), column_names=FORECAST_COLUMNS)
         except Exception as e:
             print(f"[replay] insert ClickHouse runs échoué: {e!r}")
+
+
+FORECAST_COLUMNS = ["run_id", "scenario_id", "symbol", "as_of", "step", "target_start", "median_bps", "q10_bps",
+                    "q90_bps", "mode", "engine", "model_id", "model_size"]
+
+
+def model_size(model_id: str) -> str:
+    """'mistralai/Timestral-28M' -> '28M' ; '' si le nom ne porte pas de taille (baseline)."""
+    m = re.search(r"(\d+(?:\.\d+)?[MB])\b", model_id or "")
+    return m.group(1) if m else ""
+
+
+def _aware(t):
+    """datetime UTC avec fuseau : un datetime naïf serait lu en heure locale par clickhouse-connect."""
+    return to_utc(t).to_pydatetime()
+
+
+def forecast_rows(run: Run) -> list[list]:
+    """Une ligne par pas de l'horizon, pour la table ClickHouse `forecasts`."""
+    fc = run.forecast
+    sym = settings.symbol
+    if not run.scenario_id.startswith("adhoc-"):
+        sym = scenario(run.scenario_id).get("symbol") or sym
+    as_of = _aware(run.as_of)
+    return [[run.run_id, run.scenario_id, sym, as_of, i + 1, _aware(t),
+             float(m), float(lo), float(hi), run.mode.value, fc.engine, run.model_version,
+             model_size(run.model_version)]
+            for i, (t, m, lo, hi) in enumerate(zip(fc.times, fc.median, fc.q10, fc.q90))]
 
 
 class _null:

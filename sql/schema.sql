@@ -49,6 +49,27 @@ CREATE TABLE IF NOT EXISTS ahead.runs
 ENGINE = MergeTree
 ORDER BY (scenario_id, created_at);
 
+-- Une ligne par pas de prévision : exigence du règlement (date de création + taille du modèle Timestral).
+CREATE TABLE IF NOT EXISTS ahead.forecasts
+(
+    run_id        String,
+    scenario_id   String,
+    symbol        LowCardinality(String),
+    as_of         DateTime64(3, 'UTC'),   -- instant de la prévision (rien de postérieur n'est lu)
+    step          UInt8,                  -- 1..horizon
+    target_start  DateTime64(3, 'UTC'),   -- début de la bougie prévue
+    median_bps    Float64,
+    q10_bps       Float64,
+    q90_bps       Float64,
+    mode          LowCardinality(String), -- baseline | market | market_news
+    engine        LowCardinality(String),
+    model_id      LowCardinality(String), -- ex. mistralai/Timestral-28M, ou persistence
+    model_size    LowCardinality(String), -- ex. 28M, vide pour la baseline
+    created_at    DateTime64(3, 'UTC') DEFAULT now64(3)
+)
+ENGINE = MergeTree
+ORDER BY (symbol, as_of, run_id, step);
+
 -- Vue pratique : volatilité 5 min (bps) calculée côté ClickHouse, utile pour explorer / le starter kit SQL.
 CREATE VIEW IF NOT EXISTS ahead.vol_5m AS
 SELECT

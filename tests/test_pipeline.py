@@ -110,3 +110,17 @@ def test_timestral_forecast_runs():
     fc = forecast(c, n, AS_OF, mode=Mode.market_news)
     object.__setattr__(settings, "forecast_engine", "baseline")
     assert fc.engine.startswith("mistralai/") and len(fc.q90) == 6
+
+
+def test_forecast_rows_one_per_step():
+    """Chaque prévision donne une ligne par pas, avec le modèle et sa taille (règle du hackathon)."""
+    from ahead.replay import FORECAST_COLUMNS, forecast_rows, model_size, run_replay
+
+    assert model_size("mistralai/Timestral-28M") == "28M"
+    assert model_size("persistence") == ""
+    run = run_replay("nvda-2026-11-20-sec-probe", mode="baseline", with_decision=False, trace=False)
+    rows = forecast_rows(run)
+    assert len(rows) == run.horizon and all(len(r) == len(FORECAST_COLUMNS) for r in rows)
+    assert [r[4] for r in rows] == list(range(1, run.horizon + 1))
+    assert all(r[3].tzinfo is not None and r[5].tzinfo is not None for r in rows)  # jamais d'heure naïve
+    assert rows[0][3] == run.as_of
