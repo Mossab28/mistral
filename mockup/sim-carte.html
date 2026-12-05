@@ -131,7 +131,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#6fcfe0;font-family:va
 #live small{display:block;margin-top:4px;font:700 11px "Space Mono",monospace;color:var(--mut)}
 /* ===== salle d'attente pilotée par l'animateur (?admin=clé) : lobby → intro → START → manches → Stop ===== */
 #lobby{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:rgba(18,13,29,.6);backdrop-filter:blur(4px);transition:opacity .35s}
-body.idle #stake,body.idle #ctx,body.idle #vs,body.idle #res,body.idle #banner{display:none!important}
+body.idle #stake,body.idle #ctx,body.idle #vs,body.idle #res,body.idle #banner,body.idle #qrp,body.idle #think,body.idle #live{display:none!important}
+body.idle #crowd{left:50%;bottom:auto;top:14px;transform:translateX(-50%)}
 #lobby.hide{opacity:0;pointer-events:none}
 #lobby .box{background:var(--cream);border-radius:40px;padding:34px 44px;display:flex;gap:44px;align-items:center;border:6px solid #fff;box-shadow:0 12px 0 rgba(91,67,48,.3),0 40px 90px rgba(0,0,0,.45);max-width:94vw;animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
 #lobby .l{max-width:560px;text-align:left}
@@ -153,10 +154,11 @@ body.idle #stake,body.idle #ctx,body.idle #vs,body.idle #res,body.idle #banner{d
 #crowd b{font-size:1.35em;color:var(--o);display:inline-block;min-width:1ch;text-align:center}
 #crowd b.bump{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
 #crowd small{font:600 .6em var(--font);color:var(--mut)}
-#adm{position:fixed;right:22px;top:22px;z-index:96;display:none;gap:8px}
+#adm{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:96;display:none;gap:8px}
 #adm.on{display:flex}
 #adm button{border:0;cursor:pointer;font:700 15px var(--font);color:#fff;background:rgba(40,30,20,.55);padding:9px 14px;border-radius:999px;backdrop-filter:blur(4px)}
 #adm button:hover{background:var(--r)}
+#adm #aVal:hover{background:#3d7a4a}
 /* la salle contre Mistral AI : votes du public par ville vs les 3 villes que l'IA choisirait */
 #vs{left:18px;top:50%;width:min(320px,22vw);transform:translate(-130%,-50%);transition:transform .5s cubic-bezier(.2,1.4,.4,1);padding:14px 16px 12px}
 #vs.on{transform:translate(0,-50%)}
@@ -171,21 +173,61 @@ body.idle #stake,body.idle #ctx,body.idle #vs,body.idle #res,body.idle #banner{d
 #vs .r .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #vs .ft{margin-top:8px;padding-top:8px;border-top:2px dashed #eadfc8;font:600 12px/1.35 var(--font);color:var(--mut)}
 #vs .ft b{color:var(--brown)}
-</style>
+/* calendrier du lobby : l'animateur choisit la vraie journée jouée */
+#lobby.cal h1{font-size:clamp(30px,3.6vw,58px)}
+#lobby{padding:78px 0 12px;box-sizing:border-box}
+#lobby.cal p{margin-bottom:12px;font-size:clamp(16px,1.5vw,23px)}
+#cal{background:#fff;border-radius:22px;padding:12px 14px 12px;margin:0 0 18px;box-shadow:0 5px 0 #eadfc8;max-width:470px}
+#cal .ch{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font:700 20px var(--font);margin-bottom:8px}
+#cal .ch small{font:700 11px "Space Mono",monospace;color:var(--mut);text-align:right}
+#cal .g{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+#cal .g i{font:700 10px "Space Mono",monospace;color:var(--mut);text-align:center;font-style:normal}
+#cal .d{height:36px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 16px/1 var(--font);color:#d3c6ae;background:#faf6ec;transition:transform .15s}
+#cal .d.p{color:var(--brown);background:#fff1cf;box-shadow:0 3px 0 #ecd9ae}
+#cal.adm .d.p{cursor:pointer}
+#cal.adm .d.p:hover{transform:translateY(-2px)}
+#cal .d small{font-size:8px;margin-top:3px;letter-spacing:-.5px}
+#cal .d.on{background:var(--o);color:#fff;box-shadow:0 3px 0 #b8380a;transform:scale(1.1)}
+#cal .pick{margin-top:9px;font:600 14px var(--font);color:var(--mut)}
+#cal .pick b{color:var(--o)}
+/* « Mistral réfléchit » : les couches d'agents s'allument une à une, puis son plan */
+#think{left:50%;top:54%;transform:translate(-50%,-50%) scale(.7);opacity:0;pointer-events:none;transition:transform .45s cubic-bezier(.2,1.4,.4,1),opacity .3s;width:min(640px,62vw);z-index:6;padding:20px 24px 18px}
+#think.on{transform:translate(-50%,-50%);opacity:1}
+#think h2{margin:0 0 2px;font:700 clamp(22px,2.2vw,32px)/1.1 var(--font)}
+#think .sub{font:600 14px var(--font);color:var(--mut);margin-bottom:10px}
+#think .L{display:grid;grid-template-columns:2.4em 1fr auto;gap:10px;align-items:center;padding:7px 10px;border-radius:14px;margin:5px 0;background:#f6efe1;opacity:.3;transition:all .35s}
+#think .L.on{opacity:1;background:#fff;box-shadow:0 3px 0 #eadfc8}
+#think .L .e{font-size:24px;text-align:center}
+#think .L.run .e{animation:beat .7s infinite}
+#think .L.run{box-shadow:0 0 0 3px var(--y),0 3px 0 #eadfc8}
+#think .L b{display:block;font:700 16px/1.15 var(--font)}
+#think .L span{font:600 12.5px/1.3 var(--font);color:var(--mut)}
+#think .L em{font:700 11px "Space Mono",monospace;color:var(--mut);font-style:normal;text-align:right;white-space:nowrap}
+#think .L.ok em{color:var(--g)}
+#think .neg{grid-column:2/4;font:600 12.5px/1.45 var(--font);color:var(--brown)}
+#think .neg .x{color:var(--r)}#think .neg .k{color:var(--g)}
+#think .found{margin-top:12px;padding:12px 14px;border-radius:18px;background:var(--o);color:#fff;text-align:center;font:700 clamp(20px,2vw,28px)/1.2 var(--font);display:none}
+#think .found.on{display:block;animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+#think .found small{display:block;font:600 13px/1.35 var(--font);opacity:.92;margin-top:4px}
+#res .agents{margin-top:10px;padding-top:8px;border-top:2px dashed #eadfc8;font:600 12px/1.4 var(--font);color:var(--mut)}
+#res .hb{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+#res .hb button{border:0;cursor:pointer;font:700 15px var(--font);color:#fff;background:var(--o);padding:10px 16px;border-radius:999px;box-shadow:0 4px 0 #b8380a}
+#res .hb button.v{background:var(--g);box-shadow:0 4px 0 #2b7f40}
+.verdict-evidence{display:grid;gap:2px;margin:6px 0;padding:7px 10px;border-radius:8px;background:#edf7e8;color:#264c32;text-align:left}.verdict-evidence span{font-size:.85em}#res{max-height:62vh;overflow:auto}#res #rh{display:block;font-size:clamp(22px,3vw,40px)}</style>
 </head>
 <body>
 <canvas id="map"></canvas><div id="tip"></div>
 <div id="bar"><i id="barfill" style="width:0"></i></div>
 <div id="ctx"><div class="box">
-  <div class="beat"><div class="ill">🏝️⚡</div><h2>Next to every city: a <u>power gauge</u>.</h2><p>Gauge past the red line = <b>blackout</b>. Texas has its own grid: nobody can help.</p></div>
-  <div class="beat"><div class="ill">🤖📈</div><h2>Mistral AI predicts how full each gauge gets tomorrow.</h2><p><span class="chip r">🔥 OVER</span> over the line &nbsp; <span class="chip y">🤔 MAYBE</span> could go over</p></div>
-  <div class="beat"><div class="ill">📱🔋🔋🔋</div><h2>You have 3 batteries: each pushes the line +8 %.</h2><p>Put them on 🔥 first, then 🤔. <b>Beat the AI!</b></p></div>
+  <div class="beat"><div class="ill">📅⚡</div><h2 id="ctxd">A real day in Texas.</h2><p>Gauge past the red line = <b>blackout</b>. Texas has its own grid: nobody can help.</p></div>
+  <div class="beat"><div class="ill">🤖📈</div><h2>Mistral's forecast + a <u>blue band</u>: reality can land anywhere in it.</h2><p>Red is not always the right answer. 🤔 can blow up too.</p></div>
+  <div class="beat"><div class="ill">📱🔋🔋🔋</div><h2>3 batteries, 500 MW each. Too far over? Lost anyway.</h2><p>Vote first: <b>Mistral's agents answer after you.</b></p></div>
   <div class="dots"><i></i><i></i><i></i></div>
 </div></div>
 <div class="card" id="live"></div>
-<div id="stake"><div id="big">—</div><div id="cd"></div>
+<div id="stake"><div id="big">-</div><div id="cd"></div>
   <div id="steps" hidden><span id="s1"></span><span id="s2"></span><span id="s3"></span></div><div id="alert" hidden></div></div>
-<div class="card" id="clock"><b id="hh">—</b><small id="hs">Timestral forecast</small></div>
+<div class="card" id="clock"><b id="hh">-</b><small id="hs">Timestral forecast</small></div>
 <div class="card" id="qrp">
   <div class="t">📱 Scan to play</div>
   <div id="qr"></div>
@@ -202,7 +244,7 @@ body.idle #stake,body.idle #ctx,body.idle #vs,body.idle #res,body.idle #banner{d
       <p>Les villes marquées risquent de <b>manquer de courant</b> demain.</p>
       <div class="ex"><span class="chip r">! RISQUE</span><span class="chip y">? peut-être</span></div></div>
     <div class="ob"><div class="n">2</div><div class="ic">📱🔋</div><h3>Pose tes 3 batteries</h3>
-      <p>Scanne le QR, puis <b>touche les villes en danger</b>. Chaque batterie leur donne +8 % de courant.</p>
+      <p>Scanne le QR, puis <b>touche les villes en danger</b>. Chaque batterie leur donne 500 MW de capacité.</p>
       <div class="ex"><span class="chip k">20 secondes</span></div></div>
     <div class="ob"><div class="n">3</div><div class="ic">⚡🏆</div><h3>Verdict</h3>
       <p>La vraie journée tombe. Les villes sans assez de courant <b>s’éteignent</b>. Fais mieux que l’IA !</p>
@@ -212,11 +254,12 @@ body.idle #stake,body.idle #ctx,body.idle #vs,body.idle #res,body.idle #banner{d
 </div></div>
 <div id="lobby" class="hide"><div class="box"><div class="l" id="lbl"></div><div class="qrw"><div id="lqr"></div>📱 Scan to join<small id="lurl"></small></div></div></div>
 <div id="crowd">👥 <b id="onl">0</b> <span>players in<br><small id="onl2">scan the QR to join</small></span></div>
-<div id="adm"><button id="aStop" title="Stop the game and go back to the lobby">⏹ Stop</button></div>
-<div class="card" id="vs"><h3>👥 Room vs 🤖 AI <span>BATTERY VOTES</span></h3><div id="vsr"></div><div class="ft" id="vsf"></div></div>
+<div id="adm"><button id="aVal" title="Open the AI agents run and the human approval page" onclick="window.open('sim-valider.html','_blank')">🧑‍⚖️ Agents &amp; approval</button><button id="aStop" title="Stop the game and go back to the lobby">⏹ Stop</button></div>
+<div class="card" id="vs"><h3>👥 Room vs 🤖 Mistral <span>BATTERY VOTES</span></h3><div id="vsr"></div><div class="ft" id="vsf"></div></div>
 <div class="card" id="usa"><canvas id="usac"></canvas><span id="src" hidden></span></div>
-<div id="banner"><div class="ic" id="bi">⚡</div><h2 id="bh">—</h2><p id="bp"></p></div>
-<div class="card" id="res"><span class="tag" id="rl">Verdict</span><h2 id="rh">—</h2><p id="rt"></p></div>
+<div id="banner"><div class="ic" id="bi">⚡</div><h2 id="bh">-</h2><p id="bp"></p></div>
+<div class="card" id="think"></div>
+<div class="card" id="res"><span class="tag" id="rl">Verdict</span><h2 id="rh">-</h2><p id="rt"></p></div>
 
 <script src="sim-days.js"></script>
 <script src="sim-intro.js"></script>
@@ -419,10 +462,11 @@ function drawParts(){ parts=parts.filter(p=>p.life<p.max);
   ctx.globalAlpha=1; }
 
 /* ---------- jeu : 30 s par manche, sur de vraies journées du Texas ----------
-   Timestral (Mistral) prévoit la pointe de demain dans chaque zone (médiane + fourchette q10–q90).
-   La salle a 3 réserves (+8 % de capacité chacune) à poser depuis le téléphone. Puis la vraie journée se joue :
+   Timestral (Mistral) prévoit la pointe de demain dans chaque zone (médiane + fourchette q10-q90).
+   La salle a 3 réserves (500 MW de capacité chacune) à poser depuis le téléphone. Puis la vraie journée se joue :
    une zone dont la vraie pointe dépasse sa capacité (+ réserve éventuelle) s'éteint. On compare au choix de l'IA seule. */
-const DAYS=window.SimDays.days, DUR={vote:10, reveal:35, next:50}, NRES=3, RES=0.08;
+const DAYS=window.SimDays.days, DUR={vote:10, think:35}, NRES=3, UNIT_MW=500;
+let REV=1e9, mPick=[], mInfo=null, thinkKey='';   // REV : seconde (depuis t0) où la vraie journée tombe, fixée par le serveur quand les agents ont fini
 let round=0, t0=performance.now(), phase='calm', day=null, Z={}, aiPick=[], pick=[], counts={}, players=0, fails=[], aiFails=[], popAt={}, popped={}, dropAt={}, shakeT=-1e9, flashT=-1e9, hover=null;
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const fmtDate=d=>{ const [y,m,dd]=d.split('-'); return `${+dd} ${MON[+m-1]} ${y}`; };
@@ -440,87 +484,136 @@ async function liveGrid(){ let ok=0;
   gridLive= ok===DAYS.length; if($('src')) $('src').textContent= gridLive ? 'live from the team server (/api/grid, ClickHouse)' : 'local copy of the server data'; }
 const risky=()=>ZIDS.filter(z=>Z[z].m>=.99);   // risque probable : la médiane touche la capacité
 const maybe=z=>Z[z].hi>1 && Z[z].m<.99;          // risque possible : seule la fourchette haute dépasse
-const holds=(z,p)=>Z[z].a<=1+(p.includes(z)?RES:0);
-function crowdPick(){ const v=ZIDS.filter(z=>(counts[z]||0)>0).sort((a,b)=>(counts[b]-counts[a])||(Z[b].hi-Z[a].hi)); return v.slice(0,NRES); }
+const nb=(z,p)=>p.filter(x=>x===z).length;                // batteries posées sur une ville (Mistral peut en mettre 2)
+const capacityWith = (z, plan) => Z[z].raw.cap + UNIT_MW * nb(z, plan);
+const holds=(z,p)=>Z[z].raw.a<=capacityWith(z,p);
+let voteSlots={};
+function crowdPick(){ const choices = ZIDS.flatMap(z => (voteSlots[z] || [counts[z] || 0]).map((support, index) => ({z, support, index})));
+  return choices.filter(c => c.support > 0).sort((a,b) => b.support-a.support || a.index-b.index || Z[b.z].hi-Z[a.z].hi).slice(0,NRES).map(c => c.z); }
 const api=(p,b)=>fetch(p,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{cache:'no-store'}).then(r=>r.json()).catch(()=>null);
 let srv=null;   // l'horloge de la partie est tenue par le serveur (sim_server.py) : l'écran la suit
 function say(h,c){ const e=$('big'); if(e.dataset.h===h) return; e.dataset.h=h; e.innerHTML=h; e.className=c||''; e.style.animation='none'; void e.offsetWidth; e.style.animation=''; }
 function setSteps(n){ ['s1','s2','s3'].forEach((id,i)=>$(id).classList.toggle('on',i+1===n)); }
 const names=l=>l.map(z=>CITY[z][2]).join(', ');
-function startRound(){ counts={}; players=0; pick=[]; fails=[]; aiFails=[]; popAt={}; popped={}; dropAt={}; t0=performance.now(); phase='calm';
-  setSteps(1); $('res').classList.remove('on'); drawVs();
-  say('🔮 How it works'); }
+function startRound(){ counts={}; voteSlots={}; players=0; pick=[]; fails=[]; aiFails=[]; popAt={}; popped={}; dropAt={}; t0=performance.now(); phase='calm';
+  REV=1e9; mPick=[]; mInfo=null; thinkKey=''; $('think').classList.remove('on');
+  setSteps(1); $('res').classList.remove('on'); drawVs(); $('ctxd').textContent=`📅 ${fmtDate(day.date)}: a real day in Texas.`;
+  say(`📅 ${fmtDate(day.date)} · get ready`); }
 /* se caler sur la manche du serveur (même journée, même seconde) */
 let liveOn=0;
 function applyLive(r){ const L=r&&r.live; if(!L || !L.ok || L.date!==day.date || liveOn===r.round || phase==='reveal') return; liveOn=r.round;
   loadDay(0,{...day,zones:L.zones,model:L.model}); const b=$('live'); b.innerHTML=`<b>⚡ Prévision en direct</b>Timestral (Mistral) vient de calculer cette journée<small>${L.rows||192} heures · ${String(L.seconds).slice(0,3).replace('.',',')} s · ${L.run_id}</small>`; b.classList.add('on'); }
 function follow(r){ if(!r || !r.t0) return; setMode(r); if(r.mode && r.mode!=='play') return; applyLive(r); const off=performance.now()-(r.now-r.t0)*1000;
-  if(r.round===round){ if(Math.abs(off-t0)>400) t0=off; return; }
-  const di=DAYS.findIndex(d=>d.date===r.scenario); if(di<0) return; round=r.round; loadDay(di); startRound(); t0=off; $('live').classList.remove('on'); applyLive(r); }
+  if(r.round!==round){ const di=DAYS.findIndex(d=>d.date===r.scenario); if(di<0) return; round=r.round; loadDay(di); startRound(); t0=off; $('live').classList.remove('on'); applyLive(r); }
+  else if(Math.abs(off-t0)>400) t0=off;
+  REV= r.revealAt ? r.revealAt-r.t0 : 1e9; if(r.votes){ counts=r.votes.count||{}; voteSlots=r.votes.slots||{}; players=r.votes.players||0; } if(r.mistral) setMistral(r.mistral); }
+/* résultat de la vraie chaîne d'agents (serveur de l'équipe, /api/grid/orchestrate), partagé par le Worker */
+function setMistral(m){ if(mInfo && mInfo.done) return; mInfo=m; if(!m.done) return;
+  mPick= m.ok ? Object.entries(m.alloc||{}).flatMap(([z,n])=>Array(n).fill(z)).filter(z=>Z[z]) : aiPick.slice(); thinkKey=''; }
+const LAYERS=[
+  ['orchestrator','🎼','Orchestrator','Mistral plans the run: data, model, checks'],
+  ['data','🗄️','Data agent · ClickHouse','Reads 7 days of real ERCOT load (EIA-930), sets each line'],
+  ['forecast','📈','Timestral-123M','Forecasts 24 h × 8 zones on GPU, with an uncertainty band'],
+  ['critic','🔍','Forecast critic','Checks yesterday\'s error against a naive guess'],
+  ['nego','✍️⚖️','Drafter ⇄ Critic','Two Mistral agents argue where the 3 batteries go'],
+  ['human','🧑','Human approval','Nothing touches the real grid without a yes']];
+const stepsOf=k=>((mInfo&&mInfo.steps)||[]).filter(st=> k==='nego' ? (st.agent==='drafter'||st.agent==='critic_allocation') : st.agent===k);
+const pickTxt=p=>{ const c={}; p.forEach(z=>c[z]=(c[z]||0)+1); return Object.entries(c).map(([z,n])=>`🔋 ${CITY[z][2]}${n>1?' ×'+n:''}`).join(' · '); };
+function think(){ phase='think'; drawVs(); say('🤔 Votes closed. What does Mistral say?'); $('think').classList.add('on'); thinkTick(0); try{ SimIntro.sfx('ding'); }catch(_){} }
+function thinkTick(e){ const done=!!(mInfo&&mInfo.done), ok=done&&mInfo.ok, k=done ? LAYERS.length : 0, showF=done;
+  const key=k+'|'+done+'|'+showF; if(key===thinkKey) return; thinkKey=key;
+  const em=id=>{ if(!done) return ''; if(!ok) return id==='human'?'':'offline'; if(id==='human') return 'awaiting approval';
+    const L=stepsOf(id); if(!L.length) return ''; const ms=L.reduce((a,x)=>a+(x.ms||0),0), md=(L.find(x=>x.model&&x.model!=='rule')||L[0]).model||'';
+    return (id==='nego'?`${L.length} turns · `:'')+`${String(md).replace(/^mistralai\//,'').replace(/-latest$/,'')} · ${(ms/1000).toFixed(1)} s`; };
+  const neg= ok && (mInfo.negotiation||[]).length ? `<div class="neg">`+mInfo.negotiation.filter(d=>d.agent==='drafter'||d.verdict!=='accept').map(d=> d.agent==='drafter' ? `✍️ ${pickTxt(Object.entries(d.allocation||{}).flatMap(([z,n])=>Array(n).fill(z)).filter(z=>CITY[z]))||'no battery'}`
+      : `⚖️ <span class="${d.verdict==='accept'?'k':'x'}">${d.verdict==='accept'?'accept ✓':'revise ↺'}</span>${d.verdict!=='accept'&&d.objection?` <i>« ${d.objection.slice(0,90)} »</i>`:''}`).join(' → ')+`</div>` : '';
+  $('think').innerHTML=`<h2>🤔 Now, what does Mistral think?</h2><div class="sub">Same day, same 3 batteries. ${done ? (ok ? 'Agent run complete. Here is what happened.' : 'The live run was unavailable.') : 'Orchestration in progress. Waiting for the agent run…'}</div>`+
+    LAYERS.map(([id,e2,n,d],i)=>`<div class="L ${i<k?'on':''} ${i===k-1&&!done?'run':''} ${done&&ok?'ok':''}"><div class="e">${e2}</div><div><b>${n}</b><span>${d}</span></div><em>${i<k?em(id):''}</em>${id==='nego'&&i<k?neg:''}</div>`).join('')+
+    `<div class="found ${showF?'on':''}">${!done?'' : ok ? (mPick.length?`🤖 ${mInfo.model === 'rule' ? 'Fallback plan' : 'Mistral proposes'}: ${pickTxt(mPick)}`:'🤖 No battery needed today')+(mInfo.rationale?`<small>« ${mInfo.rationale} »</small>`:'')
+      : `🤖 ${pickTxt(mPick)}<small>Agents offline (${mInfo.note||'no link'}): Timestral forecast rule, top 3 of the blue band</small>`}</div>`;
+  if(showF) try{ SimIntro.sfx('coin'); }catch(_){} }
 function strike(){ phase='vote'; setSteps(2); shakeT=performance.now(); flashT=shakeT; const r=risky();
   $('bi').textContent= r.length>=4?'🚨':'⚡'; $('bh').textContent= r.length ? `${r.length} cit${r.length>1?'ies':'y'} over the line!` : 'Quiet day… ?';
-  $('bp').innerHTML= `📱 Grab your phone and place your <b>${NRES} batteries 🔋</b>`;
+  $('bp').innerHTML= `📱 Place your <b>${NRES} batteries 🔋</b>: Mistral answers after you`;
   $('banner').classList.add('on'); setTimeout(()=>{ $('banner').classList.remove('on'); },2800); drawVs();
-  say('📱 Scan &amp; TAP the cities near the red line 🔋');
+  say('📱 Vote: where will reality break the line?');
 }
-function reveal(){ phase='reveal'; setSteps(3); say('⚡ The real day…'); $('alert').innerHTML=`⚡ <b>The real day hits…</b><br>Cities past their line go dark.`; if(!pick.length) pick=aiPick.slice();
-  fails=ZIDS.filter(z=>!holds(z,pick)); aiFails=ZIDS.filter(z=>!holds(z,aiPick)); drawVs();
-  const order=ZIDS.slice().sort((a,b)=>cityS[a][0]-cityS[b][0]); order.forEach((z,i)=>popAt[z]=DUR.reveal+2.2+i*.35);
+function reveal(){ phase='reveal'; setSteps(3); say('⚡ The real day hits…'); $('think').classList.remove('on'); if(!mInfo||!mInfo.done) setMistral({done:true,ok:false,note:'no answer'});
+  pick=crowdPick(); if(!pick.length) pick=mPick.slice();   // personne n'a voté : la carte joue le plan de Mistral
+  fails=ZIDS.filter(z=>!holds(z,pick)); aiFails=ZIDS.filter(z=>!holds(z,mPick)); drawVs();
+  const order=ZIDS.slice().sort((a,b)=>cityS[a][0]-cityS[b][0]); order.forEach((z,i)=>popAt[z]=REV+2.2+i*.35);
 }
-function showResult(){ const n=fails.length, crowd=players>0;
-  $('rl').textContent='Verdict · '+fmtDate(day.date);
-  $('rh').innerHTML = n===0 ? '✨ Texas holds!' : `⚡ ${n} cit${n>1?'ies':'y'} in the dark`; $('rh').style.color = n===0 ? '#3fae5a' : '#e2402b';
-  const a=aiFails.length;
-  $('rt').innerHTML = crowd
-    ? `<div class="score"><div><small>The room</small><b>${n}</b> ⚡</div><div class="vs">VS</div><div><small>Mistral AI</small><b>${a}</b> ⚡</div></div>${n<a?'🏆 The room beats the AI!':n===a?'🤝 Tie with the AI.':'🤖 The AI did better this te fois.'}`
-    : `Nobody played: the AI placed the batteries alone.<br>📱 Scan the QR to beat it next day!`;
-  $('alert').innerHTML= n===0 ? `✨ <b>All of Texas held!</b><br>Next day in a moment.` : `⚡ <b>${n} cit${n>1?'ies':'y'} in the dark.</b><br>Next day in a moment.`;
-  say(n===0?'✨ TEXAS HOLDS!':`💥 ${n}&nbsp;CIT${n>1?'IES':'Y'} IN THE DARK`, n===0?'g':'r');
-  $('res').classList.add('on'); }
+function showResult() {
+  const roomOut = fails.length, otherOut = aiFails.length, crowd = pick.length > 0 && crowdPick().length > 0;
+  const m = mInfo || {}, opponent = m.ok && m.model !== 'rule' ? 'Mistral' : 'Fallback rule';
+  const saves = (own, opposite) => opposite.filter(z => !own.includes(z));
+  const mw = n => Math.round(n).toLocaleString('en-US') + ' MW';
+  const threshold = capacityWith;
+  const winner = roomOut < otherOut ? 'The room wins' : roomOut > otherOut ? opponent + ' wins' : 'Tie';
+  const notes = crowd ? [[opponent, saves(aiFails, fails), mPick, pick], ['The room', saves(fails, aiFails), pick, mPick]] : [];
+  const evidence = notes.flatMap(([label, zones, winning, losing]) => zones.map(z =>
+    `<div class="verdict-evidence"><b>${label} saves ${CITY[z][2]}</b><span>Actual peak ${mw(Z[z].raw.a)} · limit with its plan ${mw(threshold(z, winning))} · other plan ${mw(threshold(z, losing))}</span></div>`
+  )).join('');
+  $('rl').textContent = 'Verdict · ' + fmtDate(day.date);
+  $('rh').textContent = crowd ? winner : opponent + ' plays this round';
+  $('rh').style.color = '#3fae5a';
+  $('rt').innerHTML = (crowd
+    ? `<div class="score"><div><small>The room</small><b>${roomOut}</b> outages</div><div class="vs">VS</div><div><small>${opponent}</small><b>${otherOut}</b> outages</div></div>${evidence || '<div class="verdict-evidence">The same cities held under both plans.</div>'}`
+    : `No room votes. ${opponent}: ${otherOut} outages.`)
+    + (m.ok && /^https:\/\/cloud\.langfuse\.com\//.test(m.trace_url || '') ? `<div class="agents"><a href="${encodeURI(m.trace_url)}" target="_blank" rel="noopener">View this run in Langfuse</a></div>` : '')
+    + (opponent === 'Fallback rule' ? '<div class="agents">This result uses the forecast fallback rule.</div>' : '')
+    + (isAdmin ? `<div class="hb"><button onclick="admin('lobby')">📅 Pick another day</button><button class="v" onclick="window.open('sim-valider.html','_blank')">🧑‍⚖️ Review plan</button></div>` : '');
+  say(crowd ? winner : opponent + ' played', 'g');
+  $('res').classList.add('on');
+}
 function tick(now){ const s=(now-t0)/1000; if(phase==='idle') return 0;
   if(phase==='calm' && s>=DUR.vote) strike();
-  else if(phase==='vote' && s>=DUR.reveal) reveal();
-  if(phase==='reveal' && s>=DUR.reveal+2.2+8*.35+.5 && !$('res').classList.contains('on')) showResult();
+  else if(phase==='vote' && s>=DUR.think) think();
+  else if(phase==='think' && s>=REV) reveal();
+  if(phase==='think') thinkTick(s-DUR.think);
+  if(phase==='reveal' && s>=REV+2.2+8*.35+.5 && !$('res').classList.contains('on')) showResult();
   { const on=phase==='calm', k=on?Math.min(2,Math.floor(s/(DUR.vote/3))):-1; $('ctx').classList.toggle('off',!on);
     document.querySelectorAll('#ctx .beat').forEach((b,i)=>b.classList.toggle('on',i===k)); document.querySelectorAll('#ctx .dots i').forEach((b,i)=>b.classList.toggle('on',i===k)); }
-  { const cd=$('cd'), L= phase==='calm'?DUR.vote-s : phase==='vote'?DUR.reveal-s : -1;
+  { const cd=$('cd'), L= phase==='calm'?DUR.vote-s : phase==='vote'?DUR.think-s : -1;
     cd.textContent= L>0? Math.ceil(L) : ''; cd.classList.toggle('hurry', phase==='vote' && L<=5 && L>0); }
-  $('barfill').style.width=(100-Math.min(100,s/DUR.next*100))+'%';
+  $('barfill').style.width=(phase==='calm'?100-s/DUR.vote*100 : phase==='vote'?100-(s-DUR.vote)/(DUR.think-DUR.vote)*100 : 0)+'%';
   $('hh').textContent=fmtDate(day.date).replace(/ 20\d\d$/,'').toUpperCase();
-  $('hs').textContent= phase==='calm'?'Mistral AI forecast' : phase==='vote'?`⏱ ${Math.max(0,Math.ceil(DUR.reveal-s))} s to place your batteries` : s<DUR.reveal+2.2?'The real day plays out…':'Real ERCOT data';
+  $('hs').textContent= phase==='calm'?'Mistral AI forecast' : phase==='vote'?`⏱ ${Math.max(0,Math.ceil(DUR.think-s))} s to place your batteries` : phase==='think'?'Mistral agents at work…' : s<REV+2.2?'The real day plays out…':'Real ERCOT data';
   for(const z in popAt){ if(!popped[z] && s>=popAt[z]){ popped[z]=now; const [x,y]=cityS[z];
     if(fails.includes(z)){ shakeT=now; burst(x,y-U*3,'spark'); burst(x,y-U*2,'smoke'); } else if(pick.includes(z)||Z[z].a>1) burst(x,y-U*6,'conf'); } }
   return s; }
 async function pollVotes(){ const v=await api('api/votes'); if(!v) return; $('pl').textContent=v.players; $('vt').textContent=v.votes;
-  if(phase!=='vote') return; counts=v.count||{}; players=v.players||0;
+  if(phase!=='vote') return; counts=v.count||{}; voteSlots=v.slots||{}; players=v.players||0;
   const np=crowdPick(); for(const z of np) if(!pick.includes(z)) dropAt[z]=performance.now(); pick=np; drawVs(); }
 /* panneau « la salle contre l'IA » : votes du public par ville (barres) et les 3 villes que l'IA (prévision Timestral) choisirait (🤖) */
-function drawVs(){ const on=phase==='vote'||phase==='reveal'; $('vs').classList.toggle('on',on); if(!on||!day) return;
-  const mx=Math.max(1,...ZIDS.map(z=>counts[z]||0)), cp=crowdPick();
-  $('vsr').innerHTML=ZIDS.slice().sort((a,b)=>Z[b].hi-Z[a].hi).map(z=>`<div class="r ${cp.includes(z)?'top':''}"><span class="n">${cp.includes(z)?'🔋 ':''}${CITY[z][2]}</span><span class="bar"><i style="width:${(counts[z]||0)/mx*100}%"></i></span><b>${counts[z]||0}</b><span class="ai">${aiPick.includes(z)?'🤖':''}</span></div>`).join('');
-  $('vsf').innerHTML= players ? `<b>👥 Room</b> → ${cp.length?names(cp):'…'}<br><b>🤖 Timestral AI</b> → ${names(aiPick)}` : `<b>🤖 Timestral AI</b> → ${names(aiPick)}<br>📱 Vote to beat it!`; }
+function drawVs(){ const on=phase==='vote'||phase==='think'||phase==='reveal'; $('vs').classList.toggle('on',on); if(!on||!day) return;
+  const mx=Math.max(1,...ZIDS.map(z=>counts[z]||0)), cp=crowdPick(), shown=phase==='reveal';
+  $('vsr').innerHTML=ZIDS.slice().sort((a,b)=>Z[b].hi-Z[a].hi).map(z=>`<div class="r ${cp.includes(z)?'top':''}"><span class="n">${cp.includes(z)?'🔋 ':''}${CITY[z][2]}</span><span class="bar"><i style="width:${(counts[z]||0)/mx*100}%"></i></span><b>${counts[z]||0}</b><span class="ai">${shown&&nb(z,mPick)?'🤖'+(nb(z,mPick)>1?'²':''):''}</span></div>`).join('');
+  const room=`<b>👥 Room</b> → ${cp.length?pickTxt(cp):'…'}`;
+  $('vsf').innerHTML= shown ? `${room}<br><b>🤖 Mistral</b> → ${mPick.length?pickTxt(mPick).replace(/🔋 /g,''):'no battery'}` : phase==='think' ? `${room}<br><b>🤖 Mistral</b> → thinking…` : `${room}<br>🤖 Mistral answers <b>after</b> the vote. 📱 Vote!`; }
 setInterval(pollVotes,1000);
 setInterval(async()=>{ const r=await api('api/round'); if(r){ srv=r; follow(r); } },1000);
 
 /* ---------- jauge d'une ville : demande prévue vs capacité (même dessin que l'intro sim-intro.js) ----------
-   tube blanc cerclé de brun, remplissage = pointe prévue (vraie pointe à la révélation), trait rouge MAX = capacité, +8 % par batterie */
+   tube blanc cerclé de brun, remplissage = pointe prévue (vraie pointe à la révélation), trait rouge MAX = capacité, 500 MW par batterie */
 const G0=.7, G1=1.2;
 function gaugeBox(x,y){ const w=U*3.8, h=U*15; return {x, y, w, h, top:y-h}; }
-function gauge(z,x,y,now,s){ const {w,h,top}=gaugeBox(x,y), gy=v=>y-clamp((v-G0)/(G1-G0),0,1)*h, q=Z[z], res=pick.includes(z) && phase!=='calm', o=Math.max(2,U*.5);
+function gauge(z,x,y,now,s){ const {w,h,top}=gaugeBox(x,y), gy=v=>y-clamp((v-G0)/(G1-G0),0,1)*h, q=Z[z], res=pick.includes(z) && phase!=='calm' && phase!=='idle', o=Math.max(2,U*.5);
   if(phase==='calm'){ const k=.5+.5*Math.sin(now/260); ctx.fillStyle=`rgba(255,240,150,${.25+.35*k})`; rrect(x-w/2-o*3,top-o*3,w+o*6,h+o*6,w); ctx.fill(); }
   ctx.fillStyle='rgba(40,25,10,.3)'; rrect(x-w/2-o+2,top-o+4,w+o*2,h+o*2,w); ctx.fill();
   ctx.fillStyle='#5b4330'; rrect(x-w/2-o,top-o,w+o*2,h+o*2,w); ctx.fill();
   ctx.fillStyle='#fffaf0'; rrect(x-w/2,top,w,h,w/2); ctx.fill();
   ctx.save(); rrect(x-w/2,top,w,h,w/2); ctx.clip();
   if(phase!=='reveal'){ ctx.fillStyle='rgba(90,160,232,.35)'; ctx.fillRect(x-w/2,gy(q.hi),w,gy(Math.max(q.m,q.lo))-gy(q.hi)); }
-  if(phase==='reveal'){ const f=ease(clamp((s-DUR.reveal)/2.2,0,1)), v=lerp(G0,q.a,f), bad=v>1+(res?RES:0);
+  if(phase==='reveal'){ const f=ease(clamp((s-REV)/2.2,0,1)), v=lerp(G0,q.a,f), bad=v>capacityWith(z,pick)/q.raw.cap;
     ctx.fillStyle= bad?'#e2402b':'#3fae5a'; ctx.fillRect(x-w/2,gy(v),w,y-gy(v)); }
   else { ctx.fillStyle= q.m>=.99?'#fa500f': q.m>=.92?'#ffaf01':'#3fae5a'; ctx.fillRect(x-w/2,gy(q.m),w,y-gy(q.m)); }
   ctx.fillStyle='rgba(255,255,255,.35)'; ctx.fillRect(x-w*.3,top,w*.16,h);
   ctx.restore();
   const lab=(v,c,t)=>{ ctx.strokeStyle=c; ctx.lineWidth=Math.max(3,U*.8); ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(x-w*.95,gy(v)); ctx.lineTo(x+w*.95,gy(v)); ctx.stroke(); ctx.lineCap='butt';
     if(U>3.2){ ctx.font=`700 ${Math.max(10,U*2)}px Fredoka, system-ui`; ctx.textAlign='left'; ctx.textBaseline='middle'; ctx.lineWidth=3; ctx.strokeStyle='#fffaf0'; ctx.strokeText(t,x+w*1.05,gy(v)); ctx.fillStyle=c; ctx.fillText(t,x+w*1.05,gy(v)); } };
-  if(res) lab(1+RES,'#2d9a4c','MAX +8%'); else lab(1,'#e2402b','MAX');
+  if(res) lab(capacityWith(z,pick)/q.raw.cap,'#2d9a4c','+'+(UNIT_MW*nb(z,pick))+' MW'); else { ctx.save(); ctx.setLineDash([U*.9,U*.7]); ctx.strokeStyle='rgba(45,154,76,.85)'; ctx.lineWidth=Math.max(2,U*.45); ctx.beginPath(); ctx.moveTo(x-w*.8,gy(1+UNIT_MW/q.raw.cap)); ctx.lineTo(x+w*.8,gy(1+UNIT_MW/q.raw.cap)); ctx.stroke(); ctx.restore(); lab(1,'#e2402b','MAX'); }
+  if(phase==='reveal' && nb(z,mPick)){ const n=nb(z,mPick); ctx.font=`700 ${Math.max(12,U*2.4)}px Fredoka, system-ui`; ctx.textAlign='right'; ctx.textBaseline='middle'; ctx.lineWidth=4; ctx.strokeStyle='#fffaf0'; const t='🤖'+(n>1?'×'+n:''); ctx.strokeText(t,x-w*1.1,top+U*2); ctx.fillStyle='#5b4330'; ctx.fillText(t,x-w*1.1,top+U*2); }
   return top; }
 function battery(x,y,sc){ const w=U*2.6*sc, h=U*3.8*sc; ctx.fillStyle='rgba(30,60,30,.25)'; rrect(x-w/2+2,y-h+3,w,h,U*.6); ctx.fill();
   ctx.fillStyle='#3fae5a'; rrect(x-w/2,y-h,w,h,U*.6); ctx.fill(); ctx.fillStyle='#2d8a45'; rrect(x-w*.2,y-h-U*.6*sc,w*.4,U*.7*sc,U*.2); ctx.fill();
@@ -533,7 +626,7 @@ function draw(now,s){
   ctx.strokeStyle='rgba(255,255,255,.55)'; ctx.lineWidth=2; ctx.lineCap='round';
   for(const w of waves){ const a=(Math.sin(now/900*w.s+w.p)+1)/2; if(a<.3) continue; const x=(w.x+now*.006*w.s)%W; ctx.globalAlpha=a*.8; ctx.beginPath(); ctx.arc(x,w.y,U*1.4,.2*Math.PI,.8*Math.PI); ctx.stroke(); }
   ctx.globalAlpha=1; ctx.lineCap='butt';
-  const intro=ease(clamp(now/1400,0,1)), tens= phase==='vote'? ease(clamp((s-DUR.vote)/(DUR.reveal-DUR.vote),0,1))*.04 : 0;
+  const intro=ease(clamp(now/1400,0,1)), tens= phase==='vote'? ease(clamp((s-DUR.vote)/(DUR.think-DUR.vote),0,1))*.04 : phase==='think'?.04:0;
   const sh=Math.max(0,1-(now-shakeT)/450)*U*2.2, zoom=lerp(.9,1,intro)+tens;
   ctx.translate(W*.52+(Math.random()-.5)*sh, H*.555+(Math.random()-.5)*sh+(1-intro)*40); ctx.scale(zoom,zoom); ctx.translate(-W*.52,-H*.555);
   ctx.drawImage(bgc,-W*.25,-H*.25,W*1.5,H*1.5);
@@ -575,7 +668,7 @@ function draw(now,s){
     if(phase==='vote' && isRisk(z) && !pick.includes(z)) bub.push({x:gx,y:by,txt:' 🔥 OVER ',bg:'#e2402b',big:true});
     else if(phase==='vote' && maybe(z) && !pick.includes(z)) bub.push({x:gx,y:by,txt:' 🤔 MAYBE ',bg:'#ffaf01'});
     else if(phase==='reveal' && popped[z]){ const pop=1+Math.max(0,1-(now-popped[z])/300)*.4;
-      if(fails.includes(z)) bub.push({x:gx,y:by,txt:'⚡ BLACKOUT',bg:'#e2402b',big:true,pop}); else if(pick.includes(z)&&Z[z].a>1) bub.push({x:gx,y:by,txt:'SAVED ✓',bg:'#3fae5a',big:true,pop}); else if(isRisk(z)||maybe(z)) bub.push({x:gx,y:by,txt:'HELD ✓',bg:'#3fae5a',pop}); }
+      if(fails.includes(z)&&!aiFails.includes(z)&&crowdPick().length) bub.push({x:gx,y:by,txt:mInfo?.ok&&mInfo.model!=='rule'?'MISTRAL SAVES ✓':'FALLBACK SAVES ✓',bg:'#3fae5a',big:true,pop}); else if(fails.includes(z)) bub.push({x:gx,y:by,txt:'⚡ BLACKOUT',bg:'#e2402b',big:true,pop}); else if(pick.includes(z)&&Z[z].a>1) bub.push({x:gx,y:by,txt:'SAVED ✓',bg:'#3fae5a',big:true,pop}); else if(isRisk(z)||maybe(z)) bub.push({x:gx,y:by,txt:'HELD ✓',bg:'#3fae5a',pop}); }
     if(z===hover){ ctx.strokeStyle='#fffaf0'; ctx.lineWidth=3; ctx.beginPath(); ctx.ellipse(x,y,U*7,U*4,0,0,7); ctx.stroke(); } }
   // mise en place : de bas en haut, chaque bulle remonte jusqu'à ne toucher ni une autre bulle ni la jauge d'une autre ville
   bub.sort((a,b)=>b.y-a.y); const placed=[];
@@ -587,8 +680,9 @@ function draw(now,s){
   for(const q of bub){ ctx.save(); ctx.translate(q.x,q.y); if(q.pop) ctx.scale(q.pop,q.pop); bubble(0,0,q.txt,q.bg,'#fff',q.big); ctx.restore(); }
   ctx.setTransform(DPR,0,0,DPR,0,0);
   const fl=Math.max(0,1-(now-flashT)/350); if(fl>0){ ctx.fillStyle=`rgba(255,255,255,${fl*.8})`; ctx.fillRect(0,0,W,H); }
-  if(phase==='reveal' && s<DUR.reveal+2.1){ ctx.fillStyle=`rgba(20,30,60,${.2*Math.sin(clamp((s-DUR.reveal)/2.1,0,1)*Math.PI)})`; ctx.fillRect(0,0,W,H); }
-  if(phase==='reveal' && fails.length>=3 && s>DUR.reveal+2.5){ const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75); g.addColorStop(0,'rgba(226,64,43,0)'); g.addColorStop(1,`rgba(226,64,43,${.22+.08*Math.sin(now/300)})`); ctx.fillStyle=g; ctx.fillRect(0,0,W,H); }
+  if(phase==='reveal' && s<REV+2.1){ ctx.fillStyle=`rgba(20,30,60,${.2*Math.sin(clamp((s-REV)/2.1,0,1)*Math.PI)})`; ctx.fillRect(0,0,W,H); }
+  if(phase==='think'){ ctx.fillStyle='rgba(20,15,40,.28)'; ctx.fillRect(0,0,W,H); }
+  if(phase==='reveal' && fails.length>=3 && s>REV+2.5){ const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75); g.addColorStop(0,'rgba(226,64,43,0)'); g.addColorStop(1,`rgba(226,64,43,${.22+.08*Math.sin(now/300)})`); ctx.fillStyle=g; ctx.fillRect(0,0,W,H); }
 }
 
 /* ---------- QR : page téléphone ---------- */
@@ -609,20 +703,32 @@ if(q0.has('admin')) try{ sessionStorage.simAdmin=q0.get('admin'); }catch(_){}
 let ADMIN=null; try{ ADMIN=sessionStorage.simAdmin ?? null; }catch(_){ ADMIN=q0.get('admin'); }
 const isAdmin=ADMIN!==null;
 let mode=null, ready=false, lastOn=-1;
-async function admin(action){ SimIntro.unlock(); const r=await fetch('api/admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,key:ADMIN||''})}).then(x=>x.json().then(j=>({ok:x.ok,j}))).catch(()=>null);
+async function admin(action,extra={}){ SimIntro.unlock(); const r=await fetch('api/admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...extra,action,key:ADMIN||''})}).then(x=>x.json().then(j=>({ok:x.ok,j}))).catch(()=>null);
   if(!r||!r.ok){ alert(r&&r.j&&r.j.error==='bad key'?'Wrong admin key (open the page with ?admin=YOUR_KEY)':'Server unreachable'); return; }
   srv=r.j; follow(r.j); }
-function lobbyView(){ const L=$('lbl');
-  if(mode==='lobby') L.innerHTML=`<div class="em">⚡🔋</div><h1>HOLD THE<br>TEXAS GRID</h1><p>Scan the QR code with your phone to join.<br>Then <b>save Texas from blackouts</b> together.</p>`+
+/* calendrier : les vraies journées jouables (sim-days.js) ; ⭐ = nombre de villes qui sautent sans batterie (difficulté, sans dire lesquelles) */
+let selDate=null;
+function calHTML(){ const pl=new Set(DAYS.map(d=>d.date)), sel=selDate||DAYS[0].date, [Y,M]=sel.split('-').map(Number);
+  const off=(new Date(Date.UTC(Y,M-1,1)).getUTCDay()+6)%7, nd=new Date(Date.UTC(Y,M,0)).getUTCDate();
+  const star=dt=>{ const d=DAYS.find(x=>x.date===dt), n=ZIDS.filter(z=>d.zones[z].a>d.zones[z].cap).length; return n===0?'⭐':n<=2?'⭐⭐':'⭐⭐⭐'; };
+  let g=['MON','TUE','WED','THU','FRI','SAT','SUN'].map(w=>`<i>${w}</i>`).join('')+'<span></span>'.repeat(off);
+  for(let dd=1; dd<=nd; dd++){ const dt=`${Y}-${String(M).padStart(2,'0')}-${String(dd).padStart(2,'0')}`, p=pl.has(dt);
+    g+=`<div class="d${p?' p':''}${dt===sel?' on':''}"${p?` data-d="${dt}"`:''}>${dd}${p?`<small>${star(dt)}</small>`:''}</div>`; }
+  const mon=new Date(Date.UTC(Y,M-1,1)).toLocaleString('en-US',{month:'long',timeZone:'UTC'});
+  return `<div id="cal" class="${isAdmin?'adm':''}"><div class="ch">📅 ${mon} ${Y}<small>${isAdmin?'tap a day to play it':'day picked by the host'}</small></div><div class="g">${g}</div><div class="pick">Game day: <b>${fmtDate(sel)}</b> · real ERCOT data · ⭐ = difficulty</div></div>`; }
+function lobbyView(){ const L=$('lbl'), sel=selDate||DAYS[0].date; $('lobby').classList.toggle('cal',mode==='lobby');
+  if(mode==='lobby') L.innerHTML=`<h1>HOLD THE<br>TEXAS GRID</h1><p>Ready to take on Mistral? 📱 <b>Scan the QR</b>,<br>then beat its AI agents on a real day.</p>`+calHTML()+
       (isAdmin?`<button class="abtn o" id="aGo">▶ Start the game</button>`:`<div class="wait"><i>⏳</i> Waiting for the host…</div>`);
-  else L.innerHTML=`<div class="em">📱🔋</div><h1>READY?</h1><p>Phones out: you'll have <b>25 seconds</b> to place your 3 batteries.<br>First day coming up!</p>`+
+  else L.innerHTML=`<div class="em">📱🔋</div><h1>READY?</h1><p>Game day: <b>${fmtDate(sel)}</b>.<br>You'll have <b>25 seconds</b> to place 3 batteries.<br>Then Mistral's agents answer.</p>`+
       (isAdmin?`<button class="abtn" id="aGo">▶ START</button> <button class="abtn o" id="aRe" style="font-size:20px;padding:12px 22px">🎬 Replay intro</button>`:`<div class="wait"><i>⏳</i> Get ready…</div>`);
-  const g=$('aGo'); if(g) g.onclick=()=>admin(mode==='lobby'?'intro':'start'); const re=$('aRe'); if(re) re.onclick=()=>admin('intro'); }
+  const g=$('aGo'); if(g) g.onclick=()=>admin(mode==='lobby'?'intro':'start'); const re=$('aRe'); if(re) re.onclick=()=>admin('intro');
+  if(isAdmin) L.querySelectorAll('#cal .d.p').forEach(el=>el.onclick=()=>{ selDate=el.dataset.d; lobbyView(); try{ SimIntro.unlock(); SimIntro.sfx('coin'); }catch(_){} admin('day',{date:el.dataset.d}); }); }
 function setLobby(on){ $('lobby').classList.toggle('hide',!on); if(on) lobbyView(); }
 function introOn(){ ready=false; setLobby(false); SimIntro.play({sound:true, noSkip:!isAdmin, onEnd:()=>{ if(mode==='intro'){ ready=true; setLobby(true); } }}); }
 function setMode(r){ const n=r.online??r.players??0;
   if(n!==lastOn){ const b=$('onl'); b.textContent=n; b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); if(lastOn>=0 && n>lastOn && mode!=='play') try{ SimIntro.sfx('coin'); }catch(_){} lastOn=n; }
   $('onl2').textContent= n ? (mode==='play'?`${r.players||0} voted this round`:'scan the QR to join') : 'scan the QR to join';
+  if(r.date && r.date!==selDate){ selDate=r.date; if(mode!=='play' && !$('lobby').classList.contains('hide')) lobbyView(); }
   const m=r.mode||'play', introAgain= m==='intro' && mode==='intro' && r.t0 && r.t0!==setMode.at; setMode.at=r.t0;
   if(m===mode && !introAgain) return; mode=m; $('adm').classList.toggle('on',isAdmin && m==='play');
   document.body.classList.toggle('idle',m!=='play');

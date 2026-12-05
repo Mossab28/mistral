@@ -1,5 +1,5 @@
 /* sim-intro.js : 25-second "how to play" cinematic, shared by the big screen (sim-carte.html) and the phone (sim-mobile.html).
-   One rule, shown with one picture: every city has a power gauge; past the red line = blackout; a battery pushes the line +8 %.
+   One rule, shown with one picture: every city has a power gauge; past the red line = blackout; a battery adds 500 MW to the limit.
    Arcade chiptune music and sound effects are synthesised with WebAudio (no audio files). Needs a user gesture before play() for the sound.
    API: SimIntro.play({sound, onEnd}) · SimIntro.close() · SimIntro.isOpen · SimIntro.notice(html) (banner, e.g. "voting is open") */
 (function () {
@@ -80,7 +80,7 @@
   };
   function sfx(name, at) { if (!ac || !SFX[name]) return; SFX[name](ac.currentTime + (at || 0)); }
 
-  /* arcade chiptune: 150 bpm, C–G–Am–F, square lead + square arpeggio + triangle bass + noise drums */
+  /* arcade chiptune: 150 bpm, C-G-Am-F, square lead + square arpeggio + triangle bass + noise drums */
   const BPM = 150, E8 = 60 / BPM / 2;
   const PROG = [[48, [60, 64, 67]], [43, [59, 62, 67]], [45, [60, 64, 69]], [41, [60, 65, 69]]];
   const LEAD = [ // [midi, eighths] for 4 bars (one progression); 0 = rest
@@ -120,10 +120,10 @@
       fx: s => { sfx('rise'); later(() => gauge(s, '#c1', .9), 250); } },
     { d: 3.6, html: `${city('c1', '🏙️', 'Houston')}<div class="boom" style="visibility:hidden" id="bm">💥 BLACKOUT</div><h2>Past the <span class="cR">red line</span> = the city goes dark.</h2>`,
       fx: s => { gauge(s, '#c1', .9, true); later(() => { gauge(s, '#c1', 1.12); }, 300); later(() => { s.querySelector('#c1').classList.add('dark'); s.querySelector('#bm').style.visibility = 'visible'; sfx('zap'); sfx('lose', .25); shake(s); }, 1500); } },
-    { d: 4.4, html: `${city('c1', '🏙️', 'Houston')}<div class="bats" id="bs"><span>🔋</span><span style="animation-delay:.12s">🔋</span><span style="animation-delay:.24s">🔋</span></div><h2>You get <span class="cG">3 batteries</span>.</h2><p>Each one pushes the red line <b class="cG">+8 %</b>.</p><div class="save" id="sv" style="visibility:hidden">✅ SAVED!</div>`,
+    { d: 4.4, html: `${city('c1', '🏙️', 'Houston')}<div class="bats" id="bs"><span>🔋</span><span style="animation-delay:.12s">🔋</span><span style="animation-delay:.24s">🔋</span></div><h2>You get <span class="cG">3 batteries</span>.</h2><p>Each one pushes the red line <b class="cG">+500 MW</b>.</p><div class="save" id="sv" style="visibility:hidden">✅ SAVED!</div>`,
       fx: s => { gauge(s, '#c1', 1.06, true); s.querySelector('#c1').classList.add('dark'); sfx('pop'); sfx('pop', .12); sfx('pop', .24);
         later(() => { const b = s.querySelector('#bs span'); if (b) b.style.visibility = 'hidden'; fly(s, '#bs', '#c1 .gauge s'); sfx('whoosh'); }, 1200);
-        later(() => { const l = s.querySelector('#c1 .gauge s'); l.style.left = W(1.08); l.dataset.l = 'MAX +8 %'; s.querySelector('#c1').classList.remove('dark'); s.querySelector('#sv').style.visibility = 'visible'; sfx('ding'); }, 1950); } },
+        later(() => { const l = s.querySelector('#c1 .gauge s'); l.style.left = W(1.08); l.dataset.l = 'MAX +500 MW'; s.querySelector('#c1').classList.remove('dark'); s.querySelector('#sv').style.visibility = 'visible'; sfx('ding'); }, 1950); } },
     { d: 5.2, html: `${city('a', '🏙️', 'Dallas', '<span class="tagx r">🔥 OVER</span>')}${city('b', '🏘️', 'Austin', '<span class="tagx q">🤔 MAYBE</span>')}${city('c', '🏡', 'Tyler', '<span class="tagx g">😎 SAFE</span>')}
       <h2>Put them where the gauge is <span class="cO">closest to the line</span>.</h2><p>🔥 first, then 🤔. 😎 doesn't need one.</p>`,
       fx: s => { gauge(s, '#a', 1.02); gauge(s, '#b', .95, false, 1.07); gauge(s, '#c', .62); sfx('rise');
@@ -131,7 +131,10 @@
     { d: 4.6, html: `<div class="phone"><span class="tap" style="animation-delay:.3s">📱<b>Scan the QR</b></span><span class="tap" style="animation-delay:.7s">👆<b>Tap 3 cities</b></span><span class="tap" style="animation-delay:1.1s">🏆<b>Top 3 win 🔋</b></span></div>
       <h2>Everyone votes on their phone.</h2><p>The <span class="cO">3 most-tapped cities</span> get the room's batteries.</p>`,
       fx: () => { sfx('coin', .3); sfx('coin', .7); sfx('ding', 1.1); } },
-    { d: 4.2, html: `<div class="em">⏱️💥</div><h2>Then the <span class="cR">real day</span> hits.<br>Save more cities than the AI!</h2>`, fx: s => { sfx('boom'); flash(); } },
+    { d: 5.2, html: `<div class="phone"><span class="tap" style="animation-delay:.2s">🗄️<b>ClickHouse data</b></span><span class="tap" style="animation-delay:.55s">📈<b>Timestral forecast</b></span><span class="tap" style="animation-delay:.9s">✍️⚖️<b>Drafter ⇄ Critic</b></span><span class="tap" style="animation-delay:1.25s">🧑<b>Human OK</b></span></div>
+      <h2>Your opponent: <span class="cO">Mistral's team of AI agents</span>.</h2><p>After your vote, they play the <b>same day</b>, live.</p>`,
+      fx: () => { sfx('coin', .2); sfx('coin', .55); sfx('coin', .9); sfx('ding', 1.25); } },
+    { d: 4.2, html: `<div class="em">⏱️💥</div><h2>Then the <span class="cR">real day</span> hits.<br>Save more cities than Mistral!</h2>`, fx: s => { sfx('boom'); flash(); } },
   ];
   const TOTAL = SCENES.reduce((a, s) => a + s.d, 0);
 
@@ -146,7 +149,7 @@
     if (instant) { void g.offsetWidth; g.style.transition = ''; }
     if (hi) { const u = s.querySelector(sel + ' .gauge u'); u.style.left = W(v); u.style.width = 'calc(' + W(hi) + ' - ' + W(v) + ')'; }
   }
-  function batOn(s, sel) { const l = s.querySelector(sel + ' .gauge s'); const t = s.querySelector(sel + ' .bslot'); if (t) t.textContent = '🔋'; if (l) { l.style.left = W(1.08); l.dataset.l = '+8 %'; } }
+  function batOn(s, sel) { const l = s.querySelector(sel + ' .gauge s'); const t = s.querySelector(sel + ' .bslot'); if (t) t.textContent = '🔋'; if (l) { l.style.left = W(1.08); l.dataset.l = '+500 MW'; } }
   function fly(s, fromSel, toSel) {
     const a = s.querySelector(fromSel), b = s.querySelector(toSel); if (!a || !b) return;
     const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(), e = document.createElement('div'); e.className = 'bat'; e.textContent = '🔋';
