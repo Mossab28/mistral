@@ -14,6 +14,30 @@ from ahead.contracts import Mode
 from ahead.replay import RUNS, announcement_for, history_payload, load_actuals, run_replay, scenarios
 
 app = FastAPI(title="Ahead of Time")
+
+
+@app.on_event("startup")
+def _warmup() -> None:
+    """Charge Timestral et fait un forecast à blanc en tâche de fond : le 1er clic devant le jury est rapide."""
+    import threading
+
+    def go():
+        try:
+            if settings.forecast_engine != "baseline":
+                from ahead.data import load_history
+                from ahead.forecast import forecast, spike_threshold
+                s = scenarios()[0]
+                c, n = load_history(s["as_of"], s.get("symbol"))
+                spike_threshold(s.get("symbol"))
+                for m in (Mode.market, Mode.market_news):
+                    forecast(c, n, s["as_of"], mode=m)
+                print("[warmup] Timestral prêt")
+        except Exception as e:
+            print(f"[warmup] échec: {e!r}")
+
+    threading.Thread(target=go, daemon=True).start()
+
+
 WEB = Path(__file__).parent / "web"
 
 

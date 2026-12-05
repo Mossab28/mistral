@@ -117,6 +117,28 @@ def run(context: int = 1024, use_llm: bool = False, start: str | None = None, en
             if mask.any():
                 by_kind.setdefault(kind, []).append({"mode": mode, **metrics(med[mask], lo[mask], hi[mask], A[mask], thr)})
 
+    # Écart de MAE apparié (bootstrap 95 %) : market_news vs market et vs baseline, global et par type
+    def paired(a: str, b: str, mask: np.ndarray) -> dict | None:
+        if a not in preds or b not in preds or not mask.any():
+            return None
+        ea = np.abs(preds[a][0][mask].mean(1) - A[mask].mean(1))
+        eb = np.abs(preds[b][0][mask].mean(1) - A[mask].mean(1))
+        d = ea - eb
+        rng = np.random.default_rng(0)
+        boots = [d[rng.integers(0, len(d), len(d))].mean() for _ in range(2000)]
+        lo_, hi_ = np.quantile(boots, [0.025, 0.975])
+        return {"a": a, "b": b, "n": int(mask.sum()), "mae_diff": round(float(d.mean()), 3),
+                "ci95": [round(float(lo_), 3), round(float(hi_), 3)], "a_better_share": round(float((d < 0).mean()), 3)}
+
+    comparisons = []
+    for kind, mask in (("all", np.ones(len(wins), bool)), ("news", (wins.kind == "news").to_numpy()),
+                       ("no_news", (wins.kind == "no_news").to_numpy())):
+        for a_, b_ in ((Mode.market_news.value, Mode.market.value), (Mode.market_news.value, Mode.baseline.value),
+                       (Mode.market.value, Mode.baseline.value)):
+            r = paired(a_, b_, mask)
+            if r:
+                comparisons.append({"subset": kind, **r})
+
     # Effet de la décision simulée (sur la meilleure condition disponible : market_news sinon baseline)
     best = Mode.market_news.value if Mode.market_news.value in preds else Mode.baseline.value
     med, lo, hi = preds[best]
@@ -148,7 +170,7 @@ def run(context: int = 1024, use_llm: bool = False, start: str | None = None, en
         "timestral_model": settings.timestral_model, "data_backend": settings.data_backend,
         "n_windows": int(len(wins)), "n_news_windows": int((wins.kind == "news").sum()),
         "n_actual_spikes": int(actual_spike.sum()),
-        "conditions": conditions, "by_kind": by_kind,
+        "conditions": conditions, "by_kind": by_kind, "comparisons": comparisons,
         "decision": {"policy": "mistral" if use_llm else "rule", "on": best, "pauses": int(pauses),
                      "spikes": int(actual_spike.sum()), "spikes_covered": int(covered),
                      "share_spikes_covered": round(covered / max(1, int(actual_spike.sum())), 3),
@@ -163,7 +185,7 @@ def run(context: int = 1024, use_llm: bool = False, start: str | None = None, en
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--context", type=int, default=1024)
+    ap.add_argument("--context", type=int, default=settings.context_bars)
     ap.add_argument("--llm", action="store_true")
     ap.add_argument("--start")
     ap.add_argument("--end")
@@ -178,6 +200,8 @@ def main() -> None:
     for k, rows in rep["by_kind"].items():
         print(f"\n[{k}]")
         print(pd.DataFrame(rows).to_string(index=False))
+    print("\nÉcarts de MAE appariés (négatif = a meilleur), IC 95 % bootstrap :")
+    print(pd.DataFrame(rep["comparisons"]).to_string(index=False))
     print("\nDécision:", rep["decision"])
 
 

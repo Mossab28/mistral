@@ -42,7 +42,7 @@ class Settings:
     symbol: str = "NVDA"
     bar_minutes: int = 5
     horizon: int = 6
-    context_bars: int = 2048          # contexte max envoyé à Timestral (~26 séances)
+    context_bars: int = field(default_factory=lambda: int(_env("CONTEXT_BARS", "1024")))  # ~13 séances ; identique au backtest
     # Découpage chronologique. Timestral publié le 2026-10-15 -> test entièrement postérieur.
     dev_end: str = "2026-10-31T23:59:59Z"
     test_start: str = "2026-11-01T00:00:00Z"
