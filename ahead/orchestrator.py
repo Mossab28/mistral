@@ -9,7 +9,8 @@ Six rôles, chacun = une span Langfuse nommée + une ligne `agent_runs` dans Cli
   2 data          (SQL ClickHouse) charge la charge horaire de chaque zone, jamais après as_of
   3 forecast      (Timestral)      q10/q50/q90 par zone, stockés dans `series_forecasts`
   4 critic        (règles + LLM)   backtest sur les 24 h précédentes vs naïf saisonnier ; peut renvoyer vers 3 (1 fois)
-  5 drafter       (Mistral Large)  propose combien de groupes allumer dans chaque zone, sous budget
+  5 drafter ⇄ critique d'allocation (Mistral Medium, 2 agents) : le rédacteur propose une répartition,
+                  la critique la conteste chiffres à l'appui, le rédacteur révise (2 tours max) ; garde-fous en code
   6 human         (approbation)    sans « oui », rien n'est exécuté (statut `awaiting_approval`)
 
 Sans clé Mistral, les rôles LLM passent en règle déterministe (champ `source`) : la démo tourne hors ligne.
@@ -36,23 +37,30 @@ ZONES = ["COAST", "EAST", "FAR_WEST", "NORTH", "NORTH_C", "SOUTHERN", "SOUTH_C",
 # Prix indicatifs (USD / 1 M tokens), surchargeables : sert au « coût par run » affiché dans Langfuse et ClickHouse.
 PRICE_IN = float(os.getenv("MISTRAL_PRICE_IN", "2.0"))
 PRICE_OUT = float(os.getenv("MISTRAL_PRICE_OUT", "6.0"))
+# Agents de la négociation : modèle sans phase de réflexion (Large met 22 à 58 s par répartition, Medium ~1 s).
+AGENT_MODEL = os.getenv("MISTRAL_AGENT_MODEL", "mistral-medium-latest")
+AGENT_PRICE = (float(os.getenv("MISTRAL_AGENT_PRICE_IN", "0.4")), float(os.getenv("MISTRAL_AGENT_PRICE_OUT", "2.0")))
+MAX_ROUNDS = int(os.getenv("NEGOTIATION_MAX_ROUNDS", "2"))
 
 
 # ----------------------------------------------------------------------------- accès injectables
-def _mistral_chat(messages: list[dict], temperature: float = 0.1) -> tuple[dict, dict]:
+def _mistral_chat(messages: list[dict], temperature: float = 0.1, model: str | None = None) -> tuple[dict, dict]:
     """Mistral Large en flux (stream) : le relais coupe en 502 au bout de ~15 s sans octet reçu, or le modèle réfléchit
     longtemps avant d'écrire. Le contenu arrive en blocs (thinking + text) : on garde le texte JSON. 2 reprises sur 5xx."""
     import httpx
 
     last: Exception | None = None
     for attempt in range(3):
-        text, usage, model = "", {}, settings.mistral_model
+        mdl = model or settings.mistral_model
+        text, usage, model_out = "", {}, mdl
+        body = {"model": mdl, "messages": messages, "temperature": temperature,
+                "response_format": {"type": "json_object"}, "stream": True}
+        if mdl == settings.mistral_model:  # modèle à réflexion : effort minimal (« none » refusé par l'API)
+            body["reasoning_effort"] = "low"
         try:
             with httpx.stream("POST", f"{settings.mistral_base_url}/chat/completions",
                               headers={"Authorization": f"Bearer {settings.mistral_api_key}"},
-                              json={"model": settings.mistral_model, "messages": messages, "temperature": temperature,
-                                    "response_format": {"type": "json_object"}, "reasoning_effort": "low",
-                                    "stream": True}, timeout=120) as r:
+                              json=body, timeout=120) as r:
                 if r.status_code >= 500 or r.status_code == 429:
                     r.read()
                     raise httpx.HTTPStatusError(f"{r.status_code}", request=r.request, response=r)
@@ -62,14 +70,14 @@ def _mistral_chat(messages: list[dict], temperature: float = 0.1) -> tuple[dict,
                         continue
                     j = json.loads(line[5:])
                     usage = j.get("usage") or usage
-                    model = j.get("model", model)
+                    model_out = j.get("model", model_out)
                     for ch in j.get("choices", []):
                         c = (ch.get("delta") or {}).get("content")
                         if isinstance(c, str):
                             text += c
                         elif isinstance(c, list):
                             text += "".join(b.get("text", "") for b in c if isinstance(b, dict) and b.get("type") == "text")
-            return json.loads(text), {"model": model, "usage": usage}
+            return json.loads(text), {"model": model_out, "usage": usage}
         except (httpx.HTTPError, json.JSONDecodeError) as e:
             last = e
             time.sleep(1.5 * (attempt + 1))
@@ -119,10 +127,11 @@ class RunResult:
 
 
 # ----------------------------------------------------------------------------- utilitaires
-def _cost(meta: dict) -> tuple[int, int, float]:
+def _cost(meta: dict, prices: tuple[float, float] | None = None) -> tuple[int, int, float]:
     u = (meta or {}).get("usage", {}) or {}
     ti, to = int(u.get("prompt_tokens", 0)), int(u.get("completion_tokens", 0))
-    return ti, to, (ti * PRICE_IN + to * PRICE_OUT) / 1e6
+    pin, pout = prices or (PRICE_IN, PRICE_OUT)
+    return ti, to, (ti * pin + to * pout) / 1e6
 
 
 def _naive(ctx: np.ndarray, h: int) -> np.ndarray:
@@ -160,16 +169,17 @@ def run(request: dict, approve: Callable[[dict], bool | None] | None = None, bac
         except Exception as e:  # le stockage ne doit jamais casser la décision
             steps[-1]["store_error"] = repr(e)
 
-    def llm(tr, name, system, user, fallback):
-        """Appel Mistral tracé (generation Langfuse) ; sinon règle déterministe."""
+    def llm(tr, name, system, user, fallback, model=None):
+        """Appel Mistral tracé (generation Langfuse) ; sinon règle déterministe. model=None : Mistral Large."""
         if be.chat is None:
             return fallback(), "rule", 0, 0, 0.0
         msgs = [{"role": "system", "content": system}, {"role": "user", "content": user}]
-        g = tr.generation(name, model=settings.mistral_model, input=msgs)
+        mname = model or settings.mistral_model
+        g = tr.generation(name, model=mname, input=msgs)
         try:
-            out, meta = be.chat(msgs)
-            ti, to, c = _cost(meta)
-            g.end(output=out, usage={"input": ti, "output": to}, model=settings.mistral_model, cost=c)
+            out, meta = be.chat(msgs, model=model) if model else be.chat(msgs)
+            ti, to, c = _cost(meta, AGENT_PRICE if model else None)
+            g.end(output=out, usage={"input": ti, "output": to}, model=mname, cost=c)
             return out, "mistral", ti, to, c
         except Exception as e:
             g.end(output={"error": repr(e)}, level="ERROR")
@@ -293,11 +303,43 @@ def run(request: dict, approve: Callable[[dict], bool | None] | None = None, bac
                 break
             use_baseline = True  # renvoi vers l'agent prévision, avec le naïf saisonnier
 
-        # 5 ── rédacteur : combien de groupes, où ------------------------------------------------
-        t0 = time.time()
+        # 5 ── négociation rédacteur ⇄ critique d'allocation (2 agents Mistral, 2 tours max) -------------
         need = {z: max(0.0, fc[z]["peak_q90_mw"] - cap[z]) for z in zones}
+        groups_needed = {z: int(math.ceil(need[z] / unit_mw)) for z in zones}
+        times = pd.date_range(as_of + pd.Timedelta(hours=1), periods=h, freq="h")
 
-        def draft_fb():
+        def clean(prop):  # garde-fous côté application : entiers, zones connues, budget respecté
+            raw = (prop or {}).get("allocation", {}) or {}
+            alloc = {}
+            for z in zones:
+                try:
+                    alloc[z] = max(0, int(raw.get(z, 0)))
+                except (TypeError, ValueError):
+                    alloc[z] = 0
+            alloc = {z: min(v, max(groups_needed[z], 0) + 1, budget) for z, v in alloc.items()}  # pas de MW déguisés en groupes
+            while sum(alloc.values()) > budget:
+                z = max(alloc, key=alloc.get)
+                alloc[z] -= 1
+            return alloc
+
+        def facts(alloc):
+            """Ce que la critique voit : déficit restant par zone, à son heure la pire, et groupes inutiles."""
+            out, unused = {}, budget - sum(alloc.values())
+            for z in zones:
+                gap = np.asarray(fc[z]["q90"]) - cap[z] - alloc[z] * unit_mw
+                i = int(gap.argmax())
+                r = lambda a: max(0.0, need[z] - a * unit_mw)
+                out[z] = {"groupes": alloc[z], "deficit_restant_mw": round(max(0.0, float(gap[i]))),
+                          "heure_pire": times[i].strftime("%d/%m %Hh") + " UTC",
+                          "heures_en_deficit": int((gap > 0).sum()),
+                          "gain_mw_si_un_groupe_de_plus": round(r(alloc[z]) - r(alloc[z] + 1)),
+                          "perte_mw_si_un_groupe_de_moins": round(r(alloc[z] - 1) - r(alloc[z])) if alloc[z] else None}
+            return out, unused
+
+        def residual_total(alloc):
+            return float(sum(max(0.0, need[z] - alloc[z] * unit_mw) for z in zones))
+
+        def draft_fb(objections=None, prev=None):
             alloc = {z: 0 for z in zones}
             left = {z: need[z] for z in zones}
             for _ in range(budget):
@@ -306,27 +348,103 @@ def run(request: dict, approve: Callable[[dict], bool | None] | None = None, bac
                     break
                 alloc[z] += 1
                 left[z] -= unit_mw
-            return {"allocation": alloc, "rationale": "Greedy sur le déficit q90 restant, un groupe à la fois."}
+            return {"allocation": alloc, "rationale": "Glouton sur le déficit q90 restant, un groupe à la fois."}
 
-        with tr.span("drafter", input={"shortfall_q90_mw": {z: round(v) for z, v in need.items()}}) as s:
-            prop, src, ti, to, c = llm(
-                tr, "drafter.proposal",
-                "Tu proposes quelles centrales d'appoint allumer pour couvrir le pic q90 sans gaspiller. JSON strict: "
-                '{"allocation": {"ZONE": entier}, "rationale": "<2 phrases>"}. Somme <= budget.',
-                f"Déficit q90 par zone (MW): { {z: round(v) for z, v in need.items()} }. Un groupe = {unit_mw:.0f} MW. "
-                f"Budget: {budget} groupes. Zones: {zones}.", draft_fb)
-            # garde-fous côté application : entiers, zones connues, budget respecté
-            alloc = {z: max(0, int(prop.get("allocation", {}).get(z, 0))) for z in zones}
-            while sum(alloc.values()) > budget:
-                z = max(alloc, key=alloc.get)
-                alloc[z] -= 1
-            covered = {z: round(max(0.0, need[z] - alloc[z] * unit_mw)) for z in zones}
+        def critic_fb(alloc):
+            f, unused = facts(alloc)
+            obj = [f"{z} garde {v['deficit_restant_mw']} MW de déficit à {v['heure_pire']} alors qu'il reste {unused} groupe(s)"
+                   for z, v in f.items() if v["deficit_restant_mw"] > 0 and unused > 0]
+            gains = {z: v["gain_mw_si_un_groupe_de_plus"] for z, v in f.items()}
+            for z, v in f.items():
+                zb = max(gains, key=gains.get)
+                if v["perte_mw_si_un_groupe_de_moins"] is not None and zb != z and gains[zb] > v["perte_mw_si_un_groupe_de_moins"]:
+                    obj.append(f"déplacer un groupe de {z} vers {zb} : -{v['perte_mw_si_un_groupe_de_moins']} MW couverts, +{gains[zb]} MW")
+            return {"verdict": "revise" if obj else "accept", "objections": obj[:3]}
+
+        sys_draft = ("Tu es l'agent rédacteur du réseau électrique du Texas. Tu répartis des groupes de secours entre zones "
+                     "pour couvrir le pic de charge prévu (quantile 90) sans gaspiller. Réponds en JSON strict : "
+                     '{"allocation": {"ZONE": nombre_de_groupes_entier}, "rationale": "une phrase"}. '
+                     "Somme des groupes <= budget. Si la critique objecte, révise ou explique en une phrase pourquoi tu maintiens.")
+        sys_critic = ("Tu es l'agent critique d'allocation. Tu contestes la répartition du rédacteur uniquement avec les chiffres "
+                      "fournis, sans en inventer. Demande une révision SEULEMENT si (a) des groupes restent inutilisés alors qu'une zone "
+                      "est en déficit, ou (b) déplacer un groupe d'une zone A vers une zone B couvre plus de MW qu'il n'en perd "
+                      "(compare gain_mw_si_un_groupe_de_plus de B à perte_mw_si_un_groupe_de_moins de A). Sinon accepte, "
+                      "même s'il reste du déficit : le budget est limité. Réponds en JSON strict : "
+                      '{"verdict": "accept" ou "revise", "objections": ["phrase chiffrée", ...]} (3 objections courtes max).')
+        need_txt = ", ".join(f"{z} {round(need[z])} MW ({groups_needed[z]} groupes)" for z in zones if need[z] > 0) or "aucune"
+        base_txt = (f"Déficit q90 par zone et groupes nécessaires (1 groupe = {unit_mw:.0f} MW) : {need_txt}. "
+                    f"Budget : {budget} groupes. Zones : {zones}.")
+
+        dialogue, alloc, prop, src, c_verdict = [], {z: 0 for z in zones}, {}, "rule", None
+        prev_alloc = None
+        best = None  # (déficit total restant, tour, alloc, prop, src) : une révision ne peut pas dégrader le résultat
+        with tr.span("negotiation", input={"shortfall_q90_mw": {z: round(v) for z, v in need.items()},
+                                           "groups_needed": groups_needed, "max_rounds": MAX_ROUNDS}) as neg:
+            history = ""
+            for rnd in range(MAX_ROUNDS + 1):
+                # rédacteur : proposition (tour 0) puis révisions
+                t0 = time.time()
+                with tr.span(f"drafter.tour{rnd}", input={"round": rnd, "objections": dialogue[-1]["objections"] if dialogue else []}) as s:
+                    prop, src, ti, to, c = llm(tr, f"drafter.tour{rnd}", sys_draft, base_txt + history,
+                                               draft_fb, model=AGENT_MODEL)
+                    alloc = clean(prop)
+                    if best is None or residual_total(alloc) < best[0] - 1e-6:
+                        best = (residual_total(alloc), rnd, alloc, prop, src)
+                    s.update(output={"allocation": alloc, "rationale": prop.get("rationale", ""), "source": src})
+                dialogue.append({"round": rnd, "agent": "drafter", "allocation": {z: a for z, a in alloc.items() if a},
+                                 "rationale": prop.get("rationale", ""), "source": src})
+                record(url, "drafter", {"round": rnd, "allocation": alloc, "rationale": prop.get("rationale", ""), "source": src},
+                       AGENT_MODEL if src == "mistral" else "rule", {"round": rnd, "shortfall_q90_mw": need},
+                       ti=ti, to=to, cost=c, t0=t0)
+                if rnd == MAX_ROUNDS or (rnd > 0 and alloc == prev_alloc):  # fin des tours, ou le rédacteur maintient
+                    break
+                prev_alloc = dict(alloc)
+                # critique d'allocation : conteste avec les chiffres calculés en code
+                t0 = time.time()
+                f, unused = facts(alloc)
+                with tr.span(f"critic_allocation.tour{rnd + 1}", input={"facts": f, "unused": unused}) as s:
+                    cv, csrc, ti, to, c = llm(
+                        tr, f"critic_allocation.tour{rnd + 1}", sys_critic,
+                        f"{base_txt} Répartition proposée : { {z: a for z, a in alloc.items() if a} }. "
+                        f"Groupes inutilisés : {unused}. Déficit total restant : {round(residual_total(alloc))} MW. "
+                        f"Conséquences par zone : {json.dumps(f, ensure_ascii=False)}.",
+                        lambda: critic_fb(alloc), model=AGENT_MODEL)
+                    v_llm = "revise" if str(cv.get("verdict", "")).lower().startswith("rev") else "accept"
+                    objections = [str(o) for o in (cv.get("objections") or [])][:3]
+                    # garde-fou : le verdict doit suivre les chiffres (une amélioration existe-t-elle vraiment ?)
+                    code = critic_fb(alloc)
+                    c_verdict = code["verdict"]
+                    overridden = v_llm != c_verdict
+                    llm_objections = objections
+                    if overridden:  # objections du LLM gardées dans la trace, pas montrées comme valides
+                        objections = code["objections"]
+                    s.update(output={"verdict": c_verdict, "verdict_llm": v_llm, "corrige_par_garde_fou": overridden,
+                                     "objections_llm": llm_objections,
+                                     "objections": objections, "source": csrc})
+                dialogue.append({"round": rnd + 1, "agent": "critic_allocation", "verdict": c_verdict,
+                                 "verdict_llm": v_llm, "guardrail_override": overridden,
+                                 "objections": objections, "source": csrc})
+                record(url, "critic_allocation", {"round": rnd + 1, "verdict": c_verdict, "verdict_llm": v_llm,
+                                                  "guardrail_override": overridden, "objections": objections,
+                                                  "source": csrc}, AGENT_MODEL if csrc == "mistral" else "rule",
+                       {"allocation": alloc}, status="ok" if c_verdict == "accept" else "revise", ti=ti, to=to, cost=c, t0=t0)
+                if c_verdict == "accept":
+                    break
+                history = (f" Ta proposition précédente : { {z: a for z, a in alloc.items() if a} }. "
+                           f"Objections de la critique : {objections}. Révise.")
+            _, best_round, alloc, prop, src = best
+            residual = {z: round(max(0.0, need[z] - alloc[z] * unit_mw)) for z in zones}
             proposal = {"allocation": {z: a for z, a in alloc.items() if a}, "units_used": sum(alloc.values()),
-                        "budget_units": budget, "unit_mw": unit_mw, "residual_shortfall_mw": covered,
-                        "rationale": prop.get("rationale", ""), "source": src}
-            s.update(output=proposal)
-        record(url, "drafter", proposal, settings.mistral_model if src == "mistral" else "rule",
-               {"shortfall_q90_mw": need}, ti=ti, to=to, cost=c, t0=t0)
+                        "budget_units": budget, "unit_mw": unit_mw, "residual_shortfall_mw": residual,
+                        "rationale": prop.get("rationale", ""), "source": src, "model": AGENT_MODEL if src == "mistral" else "rule",
+                        "negotiation": dialogue, "rounds": sum(1 for d in dialogue if d["agent"] == "drafter") - 1,
+                        "critic_final_verdict": c_verdict, "kept_round": best_round}
+            neg.update(output=proposal)
+            try:
+                tr.score("negociation_tours", proposal["rounds"], comment=f"verdict final={c_verdict}")
+                tr.score("deficit_restant_mw", float(sum(residual.values())))
+            except Exception:
+                pass
 
         # 6 ── humain : rien n'est exécuté sans approbation -----------------------------------------
         t0 = time.time()

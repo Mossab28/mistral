@@ -155,10 +155,11 @@ def main() -> None:
             line(ok and bool(mistral), "grid/orchestrate", c, t,
                  f"{d['run_id']} · {len(d['steps'])} étapes · en attente de l'humain · Mistral appelé par : "
                  f"{', '.join(mistral) or 'personne'}" if ok else str(d)[:200], slow_s=60)
-            # les deux rôles annoncés « Mistral Large » doivent l'avoir vraiment appelé (pas de retombée sur la règle)
+            # l'orchestrateur (Mistral Large) et le rédacteur (modèle Mistral plus petit) doivent avoir vraiment
+            # appelé un modèle Mistral : pas de retombée silencieuse sur la règle
             manque = [a for a in ("orchestrator", "drafter") if a not in mistral]
             line(ok and not manque, "grid/orchestrate : 2 appels Mistral", c, 0.0,
-                 "orchestrateur et rédacteur ont appelé Mistral Large" if not manque
+                 "orchestrateur et rédacteur ont appelé un modèle Mistral" if not manque
                  else f"retombée sur la règle pour : {', '.join(manque)}")
             if ok:
                 rid = d["run_id"]
