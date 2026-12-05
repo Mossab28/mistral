@@ -376,7 +376,34 @@ def grid_approve(body: ApproveIn):
                              input={"run_id": body.run_id}, status=status, model="human")
     except Exception as e:
         raise HTTPException(503, f"décision non enregistrée, base indisponible : {e!r}"[:300])
+    _langfuse_decision(body.run_id, status)  # best effort, en arrière-plan : la ligne ClickHouse reste la référence
     return {"run_id": body.run_id, "status": status}
+
+
+def _langfuse_decision(run_id: str, status: str) -> None:
+    """Attache la décision humaine à la trace Langfuse de la run (score human_decision 1/0).
+    Thread à part : jamais d'attente côté réponse, jamais d'erreur remontée à approve."""
+    import threading
+
+    def work():
+        try:
+            from ahead import store, tracing
+
+            lf = tracing._client()
+            if lf is None:
+                return
+            df = store._ch_df("SELECT trace_url FROM agent_runs WHERE run_id = {r:String} AND trace_url != '' LIMIT 1",
+                              {"r": run_id})
+            if df.empty:
+                return
+            trace_id = str(df["trace_url"].iloc[0]).rstrip("/").split("/")[-1]
+            lf.create_score(name="human_decision", value=1.0 if status == "approved" else 0.0, trace_id=trace_id,
+                            comment=f"{status} (décision humaine, run {run_id})")
+            lf.flush()
+        except Exception as e:
+            print(f"[approve] Langfuse : décision non envoyée ({e!r})")
+
+    threading.Thread(target=work, daemon=True).start()
 # ---- fin du bloc Orchestrateur ----
 
 if GAME.exists():
