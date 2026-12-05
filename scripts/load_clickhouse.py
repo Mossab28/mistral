@@ -39,7 +39,9 @@ def load() -> None:
     c = pd.read_csv(ROOT / "data" / "candles.csv")
     for col in ("start", "end", "available_at"):
         c[col] = naive(c[col])
-    cl.command(f"TRUNCATE TABLE {db}.candles")
+    # On ne remplace que les titres présents dans candles.csv : les autres (30 entreprises) restent intacts.
+    syms = ", ".join("'" + x.replace("'", "") + "'" for x in sorted(c["symbol"].unique()))
+    cl.command(f"DELETE FROM {db}.candles WHERE symbol IN ({syms})")
     cl.insert_df(f"{db}.candles", c)
     news_path = ROOT / "data" / "news.csv"
     if not news_path.exists():
