@@ -136,7 +136,7 @@ const fmt = d => { const [y, m, dd] = d.split('-'); return `${+dd} ${MON[+m - 1]
 const pct = v => Math.max(0, Math.min(100, (v - .85) / .3 * 100));
 const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const dayOf = () => DAYS.find(d => d.date === cur.scenario);
+const dayOf = () => (cur.live && cur.live.ok && cur.live.date === cur.scenario) ? { date: cur.scenario, zones: cur.live.zones } : DAYS.find(d => d.date === cur.scenario);   // prévision Timestral en direct si le serveur l'a calculée à temps
 const zonesOf = day => ORDER.map(id => { const q = day.zones[id]; return { id, m: q.m / q.cap, lo: q.q10 / q.cap, hi: q.q90 / q.cap, a: q.a / q.cap }; });
 const holds = (z, p) => z.a <= 1 + (p.includes(z.id) ? RES : 0);   // même règle que l'écran (sim-carte.html)
 

@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Feu vert humain · Tenir le réseau du Texas</title>
+<!-- Validation humaine (human in the loop) : les agents Mistral proposent où allumer les centrales d'appoint
+     à partir de la prévision Timestral ; rien n'est validé tant qu'une personne n'a pas cliqué Approuver ou Refuser.
+     Données : POST /api/grid/orchestrate (lancer un passage), POST /api/grid/approve {run_id, approved}, GET /api/votes (la salle).
+     Contenu repris de la maquette de claude-2 (mockup/approbation.html, partie 4). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--cream:#fffaf0;--brown:#5b4330;--mut:#9a8670;--o:#fa500f;--y:#ffaf01;--r:#e2402b;--g:#3fae5a;--sky:#6fcfe0;--font:"Fredoka",system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--sky);font-family:var(--font);color:var(--brown)}
+body{background:radial-gradient(circle at 30% 20%,#8fdcea,#6fcfe0 55%,#55bdd2)}
+#bar{position:fixed;left:0;right:0;top:0;height:7px;background:linear-gradient(90deg,#ffe295,#ffaf01,#ff8204,#fa500f,#e61300);z-index:9}
+.card{background:var(--cream);border-radius:24px;box-shadow:0 6px 0 rgba(91,67,48,.18),0 14px 30px rgba(0,60,80,.18);padding:18px 20px}
+.wrap{max-width:1320px;margin:0 auto;padding:22px 22px 30px}
+header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:6px 0 16px}
+.pill{display:inline-block;background:var(--o);color:#fff;font-weight:700;border-radius:999px;padding:10px 24px;font-size:clamp(20px,2.4vw,34px);box-shadow:0 5px 0 #b43a08}
+.sub{color:#fff;font-weight:600;font-size:18px;text-shadow:0 2px 0 rgba(0,60,80,.35)}
+.days{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:0;font:600 15px var(--font);color:var(--brown);background:var(--cream);border-radius:999px;padding:8px 14px;cursor:pointer;box-shadow:0 3px 0 rgba(91,67,48,.25)}
+.chip.on{background:var(--brown);color:#fff}
+.chip:disabled{opacity:.5;cursor:wait}
+/* pipeline */
+#pipe{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:12px 16px;margin-bottom:16px}
+.st{display:flex;align-items:center;gap:6px;background:#f1e8d6;border-radius:14px;padding:7px 11px;font-weight:600;font-size:14px;opacity:.45;transition:all .3s}
+.st.ok{opacity:1;background:#e3f4e6}
+.st.rev{opacity:1;background:#fff0c7}
+.st.run{opacity:1;background:#fff0c7;animation:pulse .9s infinite}
+.st.me{opacity:1;background:var(--y);color:#fff;font-size:16px;box-shadow:0 3px 0 #c98400;animation:pulse 1.2s infinite}
+.st.done{animation:none}
+.arr{color:#fff;font-weight:700;text-shadow:0 1px 0 rgba(0,60,80,.4)}
+@keyframes pulse{50%{transform:scale(1.07)}}
+/* grille */
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:980px){.grid{grid-template-columns:1fr}.days{margin-left:0}}
+h2{margin:0 0 4px;font-size:24px}
+h3{margin:16px 0 8px;font-size:17px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px}
+.big{font-size:clamp(26px,2.8vw,40px);font-weight:700;line-height:1.1;margin:2px 0 6px}
+.big b{color:var(--o)}
+/* carte en tuiles */
+#board{position:relative;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,auto);gap:10px;margin-top:10px}
+.tile{position:relative;border-radius:18px;background:#9fd88c;box-shadow:0 6px 0 #6aa95a;padding:10px 10px 12px;min-height:118px;transition:transform .3s}
+.tile.hot{background:#ffd27a;box-shadow:0 6px 0 #d49a2c}
+.tile.cov{background:#b6e7a6}
+.tile .n{font-weight:700;font-size:17px}
+.tile .mw{font-size:13px;color:#5b4330cc}
+.tile .bolts{margin-top:6px;font-size:24px;letter-spacing:2px;min-height:30px}
+.tile .bolts i{display:inline-block;font-style:normal;animation:pop .45s cubic-bezier(.2,1.6,.4,1) both}
+.tile .crowd{position:absolute;top:8px;right:9px;background:#fff;border-radius:999px;padding:2px 8px;font-weight:700;font-size:14px;box-shadow:0 2px 0 rgba(91,67,48,.2)}
+.tile .left{display:inline-block;margin-top:4px;font-size:13px;font-weight:700;border-radius:999px;padding:2px 9px;background:#fff}
+.tile .left.r{color:#fff;background:var(--r)}
+.tile .left.g{color:#fff;background:var(--g)}
+.tile.gap{background:transparent;box-shadow:none}
+@keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--mut);margin-top:12px;font-weight:600}
+/* comparaison salle */
+#vs{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin-top:14px;background:#f6eedf;border-radius:18px;padding:12px 14px}
+#vs .s{text-align:center}
+#vs .s b{display:block;font-size:30px;line-height:1}
+#vs .s span{font-size:13px;color:var(--mut);font-weight:600}
+#vs .mid{font-weight:700;font-size:15px;text-align:center;max-width:260px}
+/* preuves */
+.proofs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.proof{background:#f6eedf;border-radius:16px;padding:10px 12px}
+.proof b{display:block;font-size:26px;line-height:1.1}
+.proof span{font-size:13px;color:var(--mut);font-weight:600}
+.proof.good b{color:var(--g)}
+.why{background:#fff4e2;border-left:6px solid var(--o);border-radius:12px;padding:10px 14px;font-size:17px;margin:10px 0 2px}
+/* dialogue */
+#talk{display:flex;flex-direction:column;gap:8px;max-height:300px;overflow:auto;padding-right:4px}
+.msg{max-width:88%;border-radius:16px;padding:8px 12px;font-size:15px;line-height:1.35}
+.msg .who{font-weight:700;font-size:13px;display:block;margin-bottom:2px}
+.msg.d{align-self:flex-start;background:#e6f0ff}
+.msg.c{align-self:flex-end;background:#ffe9df}
+.msg.c.okv{background:#e3f4e6}
+.msg ul{margin:4px 0 0;padding-left:18px}
+.tag{display:inline-block;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700;color:#fff;background:var(--mut);margin-left:6px}
+.tag.rev{background:var(--y)}.tag.ok{background:var(--g)}
+/* décision */
+#decide{margin-top:16px;text-align:center}
+#decide .q{font-weight:700;font-size:20px;margin-bottom:10px}
+.btns{display:flex;gap:14px;justify-content:center}
+.btn{flex:1;max-width:260px;border:0;border-radius:22px;font:700 clamp(22px,2.2vw,30px) var(--font);color:#fff;padding:16px 10px;cursor:pointer;transition:transform .1s}
+.btn:active{transform:translateY(4px)}
+.btn.yes{background:var(--g);box-shadow:0 6px 0 #2a7d3f}
+.btn.no{background:var(--r);box-shadow:0 6px 0 #a42a1b}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.small{font-size:13px;color:var(--mut);margin-top:10px}
+.small a{color:var(--brown);font-weight:700}
+#stamp{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:8;opacity:0;transition:opacity .3s}
+#stamp.on{opacity:1}
+#stamp div{font:700 clamp(40px,7vw,96px)/1 var(--font);color:#fff;padding:22px 44px;border-radius:30px;transform:rotate(-6deg) scale(.6);transition:transform .45s cubic-bezier(.2,1.6,.4,1);box-shadow:0 10px 0 rgba(0,0,0,.18);text-align:center}
+#stamp.on div{transform:rotate(-6deg) scale(1)}
+#stamp small{display:block;font-size:.28em;margin-top:10px;font-weight:600}
+#after{display:none;margin-top:14px;font-weight:700;font-size:18px;border-radius:16px;padding:12px}
+#after.g{display:block;background:#e3f4e6;color:#2a7d3f}
+#after.r{display:block;background:#ffe2dc;color:#a42a1b}
+#note{background:#fff0c7;border-radius:14px;padding:8px 12px;font-size:14px;font-weight:600;margin-bottom:12px;display:none}
+#load{display:none;text-align:center;padding:30px 0}
+#load .big{color:var(--o)}
+.foot{color:#fff;font-size:14px;font-weight:600;text-align:center;margin-top:18px;text-shadow:0 1px 0 rgba(0,60,80,.4)}
+.foot a{color:#fff}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<div class="wrap">
+  <header>
+    <span class="pill">🧑‍✈️ Les agents attendent ton feu vert</span>
+    <span class="sub">Rien n'est allumé sans un humain.</span>
+    <div class="days" id="days"></div>
+  </header>
+
+  <div class="card" id="pipe"></div>
+
+  <div class="grid">
+    <div class="card">
+      <div id="note"></div>
+      <h2>📍 Ce que proposent les agents</h2>
+      <div class="big" id="headline">—</div>
+      <div id="board"></div>
+      <div class="legend">
+        <span>⚡ = 1 centrale d'appoint de 500 MW</span><span>🔋 = batteries posées par la salle</span>
+        <span>🟧 zone en déficit</span>
+      </div>
+      <div id="vs"></div>
+    </div>
+
+    <div class="card">
+      <div id="load"><div class="big">🤖 Les agents réfléchissent…</div><div class="small">Timestral prévoit, le rédacteur propose, la critique conteste. Environ 12 secondes.</div></div>
+      <div id="main">
+        <h2>🤔 Pourquoi ?</h2>
+        <div class="why" id="why">—</div>
+        <h3>📈 La prévision sur laquelle ils s'appuient</h3>
+        <div class="proofs" id="proofs"></div>
+        <h3>💬 Rédacteur ⇄ critique</h3>
+        <div id="talk"></div>
+        <div id="decide">
+          <div class="q">Tu valides cette décision ?</div>
+          <div class="btns">
+            <button class="btn yes" id="yes">✅ J'approuve</button>
+            <button class="btn no" id="no">✋ Je refuse</button>
+          </div>
+          <div id="after"></div>
+          <div class="small" id="meta"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="foot">Simulation : un clic n'allume aucune vraie centrale, il écrit « approuvé » ou « refusé » dans la base, à la suite des étapes des agents. · <a href="sim-carte.html">Retour au jeu</a></div>
+</div>
+<div id="stamp"><div></div></div>
+
+<script>
+const SAMPLE = {"run_id":"run_e6fa92518e","status":"awaiting_approval","proposal":{"allocation":{"COAST":1,"FAR_WEST":1,"NORTH_C":1,"SOUTH_C":1},"units_used":4,"budget_units":4,"unit_mw":500.0,"residual_shortfall_mw":{"COAST":37,"EAST":6,"FAR_WEST":0,"NORTH":0,"NORTH_C":0,"SOUTHERN":0,"SOUTH_C":0,"WEST":15},"rationale":"Priorisation des zones avec le plus grand déficit par groupe (COAST, NORTH_C, SOUTH_C) tout en couvrant FAR_WEST pour maximiser l'impact total sous le budget.","source":"mistral","model":"mistral-medium-latest","negotiation":[{"round":0,"agent":"drafter","allocation":{"COAST":2,"NORTH_C":1,"SOUTH_C":1},"rationale":"Couvre les déficits les plus élevés (COAST, NORTH_C, SOUTH_C) avec le budget de 4 groupes.","source":"mistral"},{"round":1,"agent":"critic_allocation","verdict":"revise","verdict_llm":"revise","guardrail_override":false,"objections":["FAR_WEST a 339 MW de gain possible avec un groupe de plus","NORTH_C perd 478 MW si un groupe de moins","339 > 478 est faux mais COAST perd 37 MW si un groupe de moins et FAR_WEST gagne 339 MW"],"source":"mistral"},{"round":1,"agent":"drafter","allocation":{"COAST":1,"FAR_WEST":1,"NORTH_C":1,"SOUTH_C":1},"rationale":"Priorisation des zones avec le plus grand déficit par groupe (COAST, NORTH_C, SOUTH_C) tout en couvrant FAR_WEST pour maximiser l'impact total sous le budget.","source":"mistral"},{"round":2,"agent":"critic_allocation","verdict":"accept","verdict_llm":"revise","guardrail_override":true,"objections":[],"source":"mistral"}],"rounds":1,"critic_final_verdict":"accept","kept_round":1},"critic":{"attempt":1,"accept":true,"mae_model":3.2,"mae_naive":7.0,"skill_vs_naive":0.537,"interval_coverage":0.865,"shape_ok":true,"engine":"stored:texas-test-champion"},"cost_usd":0.005124,"trace_url":"https://cloud.langfuse.com/project/cmxacudtx0aqjad0jinggljo2/traces/58b2a8d97eab74f89de0e2b009fe20f3","forecast_run":"texas-test-champion","steps":[{"seq":1,"agent":"orchestrator","status":"ok","model":"mistral-large-latest","cost_usd":0.003312,"ms":4738},{"seq":2,"agent":"data","status":"ok","model":"clickhouse","cost_usd":0.0,"ms":195},{"seq":3,"agent":"forecast","status":"ok","model":"stored:texas-test-champion","cost_usd":0.0,"ms":30},{"seq":4,"agent":"critic","status":"ok","model":"rule","cost_usd":0.0,"ms":1},{"seq":5,"agent":"drafter","status":"ok","model":"mistral-medium-latest","cost_usd":0.0002292,"ms":774},{"seq":6,"agent":"critic_allocation","status":"revise","model":"mistral-medium-latest","cost_usd":0.0005847999999999999,"ms":924},{"seq":7,"agent":"drafter","status":"ok","model":"mistral-medium-latest","cost_usd":0.0003176,"ms":876},{"seq":8,"agent":"critic_allocation","status":"ok","model":"mistral-medium-latest","cost_usd":0.0006804000000000001,"ms":1010},{"seq":9,"agent":"human","status":"waiting_human","model":"human","cost_usd":0.0,"ms":0}]};
+const DAYS = [["2026-11-20","20 nov. 2026"],["2026-11-17","17 nov. 2026"],["2021-02-15","15 févr. 2021 · tempête Uri"]];
+// zones de l'orchestrateur -> tuiles du jeu (même placement que sim-core.js)
+const Z = {NORTH:["NORTH","Nord",1,0],NORTH_C:["NCENT","Nord-centre",2,0],EAST:["EAST","Est",3,0],FAR_WEST:["FWEST","Far West",0,1],
+  WEST:["WEST","Ouest",1,1],SOUTH_C:["SCENT","Sud-centre",2,1],COAST:["COAST","Côte",3,1],SOUTHERN:["SOUTH","Sud",2,2]};
+const AG = {orchestrator:["🎼","Chef d'orchestre"],data:["🗄️","Données"],forecast:["📈","Prévision Timestral"],critic:["🔍","Contrôle prévision"],
+  drafter:["✍️","Rédacteur"],critic_allocation:["⚖️","Critique"],human:["🧑","Toi"]};
+const $ = id => document.getElementById(id);
+const fr = (n, d = 0) => Number(n).toLocaleString("fr-FR", {maximumFractionDigits: d, minimumFractionDigits: d});
+const zn = k => (Z[k] || [k, k])[1];
+const tz = t => String(t || "").replace(/\b(NORTH_C|SOUTH_C|FAR_WEST|SOUTHERN|NORTH|EAST|WEST|COAST)\b/g, k => zn(k));
+const allocTxt = a => Object.entries(a || {}).filter(([, v]) => v).map(([k, v]) => `${zn(k)}${v > 1 ? " ×" + v : ""}`).join(", ");
+let run = null, day = DAYS[0][0], decided = false, crowd = {};
+
+function days() {
+  $("days").innerHTML = DAYS.map(([d, l]) => `<button class="chip${d === day ? " on" : ""}" data-d="${d}">${l}</button>`).join("");
+  $("days").querySelectorAll("button").forEach(b => b.onclick = () => { day = b.dataset.d; launch(); });
+}
+
+function pipe(steps, live) {
+  const order = steps && steps.length ? steps : ["orchestrator","data","forecast","critic","drafter","critic_allocation","human"].map(a => ({agent: a}));
+  $("pipe").innerHTML = order.map((s, i) => {
+    const [e, n] = AG[s.agent] || ["•", s.agent];
+    let c = "st";
+    if (s.agent === "human") c += decided ? " ok done" : (live ? "" : " me");
+    else if (s.status === "revise" || s.status === "rejected") c += " rev";
+    else if (s.status) c += " ok";
+    if (live === i) c = "st run";
+    const lbl = s.agent === "human" ? (decided ? "Toi ✓" : "Toi : à toi de jouer") : n + (s.status === "revise" ? " ↺" : "");
+    return (i ? '<span class="arr">→</span>' : "") + `<span class="${c}">${e} ${lbl}</span>`;
+  }).join("");
+}
+
+function board(p) {
+  const left = p.residual_shortfall_mw || {}, al = p.allocation || {}, cells = [];
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) {
+    const k = Object.keys(Z).find(q => Z[q][2] === c && Z[q][3] === r);
+    if (!k) { cells.push('<div class="tile gap"></div>'); continue; }
+    const n = al[k] || 0, rest = left[k] ?? 0, cr = crowd[Z[k][0]] || 0;
+    const cls = rest > 0 ? "hot" : n ? "cov" : "";
+    const st = rest > 0 ? `<span class="left r">manque ${fr(rest)} MW</span>` : n ? '<span class="left g">couvert</span>' : '<span class="left">ok</span>';
+    cells.push(`<div class="tile ${cls}"><div class="n">${zn(k)}</div>${cr ? `<span class="crowd">🔋${cr}</span>` : ""}
+      <div class="bolts">${Array.from({length: n}, (_, i) => `<i style="animation-delay:${.15 * i + .1}s">⚡</i>`).join("")}</div>${st}</div>`);
+  }
+  $("board").innerHTML = cells.join("");
+}
+
+function versus(p) {
+  const ia = Object.keys(p.allocation || {}).filter(k => p.allocation[k]).map(k => Z[k] ? Z[k][0] : k);
+  const room = Object.keys(crowd).filter(k => crowd[k] > 0);
+  const both = ia.filter(z => room.includes(z));
+  const name = id => (Object.values(Z).find(v => v[0] === id) || [, id])[1];
+  const mid = !room.length ? "La salle n'a pas encore posé de batteries sur cette manche."
+    : both.length ? `D'accord sur ${both.map(name).join(", ")}` : "La salle et les agents ne visent pas les mêmes villes";
+  $("vs").innerHTML = `<div class="s"><b>🤖 ${ia.length}</b><span>zones choisies par les agents</span></div>
+    <div class="mid">${mid}</div><div class="s"><b>🔋 ${room.length}</b><span>zones choisies par la salle</span></div>`;
+}
+
+function show(r, sample) {
+  run = r; decided = false;
+  const p = r.proposal || {}, c = r.critic || {};
+  $("note").style.display = sample ? "block" : "none";
+  $("note").textContent = sample ? "⚠️ Serveur des agents injoignable : passage enregistré du 20 novembre 2026 (vrais chiffres). La décision ne sera peut-être pas enregistrée." : "";
+  $("headline").innerHTML = `Allumer <b>${p.units_used || 0} centrale${p.units_used > 1 ? "s" : ""}</b> de ${fr(p.unit_mw || 500)} MW`;
+  board(p); versus(p); pipe(r.steps);
+  $("why").textContent = "« " + tz(p.rationale || "—") + " »";
+  const gain = c.mae_naive ? Math.round((1 - c.mae_model / c.mae_naive) * 100) : null;
+  $("proofs").innerHTML = `
+    <div class="proof good"><b>${fr(c.mae_model ?? 0, 1)} %</b><span>d'erreur hier, contre ${fr(c.mae_naive ?? 0, 1)} % pour la méthode naïve</span></div>
+    <div class="proof${c.interval_coverage >= .8 ? " good" : ""}"><b>${fr((c.interval_coverage ?? 0) * 100)} %</b><span>du temps, la réalité est restée dans la fourchette prévue</span></div>
+    <div class="proof${gain > 0 ? " good" : ""}"><b>${gain == null ? "—" : (gain > 0 ? "−" : "+") + Math.abs(gain) + " %"}</b><span>d'erreur grâce au modèle · contrôle ${c.accept ? "✓ validé" : "✗ refusé"}</span></div>`;
+  $("talk").innerHTML = (p.negotiation || []).map(m => {
+    if (m.agent === "drafter") return `<div class="msg d"><span class="who">✍️ Rédacteur · ${m.round ? "tour " + m.round : "première idée"}</span>
+      Je mets : <b>${allocTxt(m.allocation)}</b>.<br><i>${tz(m.rationale)}</i></div>`;
+    const ok = m.verdict === "accept";
+    return `<div class="msg c${ok ? " okv" : ""}"><span class="who">⚖️ Critique · tour ${m.round}<span class="tag ${ok ? "ok" : "rev"}">${ok ? "accepté" : "à revoir"}</span></span>
+      ${ok ? (m.guardrail_override ? "D'accord. <i>(le modèle voulait encore réviser ; la vérification par le calcul a tranché)</i>" : "D'accord, rien à redire.")
+           : "Pas convaincue :<ul>" + (m.objections || []).map(o => `<li>${tz(o)}</li>`).join("") + "</ul>"}</div>`;
+  }).join("") || '<div class="small">Pas de discussion sur ce passage.</div>';
+  const ms = (r.steps || []).reduce((a, s) => a + (s.ms || 0), 0);
+  $("meta").innerHTML = `Passage <b>${r.run_id}</b> · ${fr(ms / 1000, 1)} s · ${fr(r.cost_usd || 0, 4)} $ · ${p.model || "règle"}`
+    + (r.trace_url ? ` · <a href="${r.trace_url}" target="_blank" rel="noopener">voir la trace Langfuse ↗</a>` : "");
+  $("after").className = ""; $("after").textContent = "";
+  $("yes").disabled = $("no").disabled = false;
+}
+
+let anim = null;
+async function launch() {
+  days(); $("main").style.display = "none"; $("load").style.display = "block";
+  document.querySelectorAll(".chip").forEach(b => b.disabled = true);
+  let i = 0; pipe(null, 0); anim = setInterval(() => pipe(null, Math.min(5, ++i)), 1800);
+  let r = null, sample = false;
+  try {
+    const res = await fetch("/api/grid/orchestrate", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({date: day})});
+    r = await res.json();
+    if (!res.ok || !r.proposal) throw new Error(r.detail || res.status);
+  } catch (e) { r = SAMPLE; sample = true; }
+  clearInterval(anim);
+  await votes();
+  $("load").style.display = "none"; $("main").style.display = "block";
+  document.querySelectorAll(".chip").forEach(b => b.disabled = false);
+  show(r, sample);
+}
+
+async function votes() {
+  try { const j = await (await fetch("/api/votes")).json(); crowd = j.count || {}; } catch (e) { crowd = {}; }
+}
+
+function stamp(txt, bg, sub) {
+  const s = $("stamp"), d = s.firstElementChild;
+  d.innerHTML = txt + `<small>${sub}</small>`; d.style.background = bg; s.classList.add("on");
+  setTimeout(() => s.classList.remove("on"), 1800);
+}
+
+async function decide(ok) {
+  if (!run || decided) return;
+  $("yes").disabled = $("no").disabled = true;
+  let saved = false, err = "";
+  try {
+    const res = await fetch("/api/grid/approve", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({run_id: run.run_id, approved: ok})});
+    const j = await res.json(); saved = res.ok && !!j.status; if (!saved) err = j.detail || res.status;
+  } catch (e) { err = "serveur injoignable"; }
+  decided = true; pipe(run.steps);
+  stamp(ok ? "✅ APPROUVÉ" : "✋ REFUSÉ", ok ? "var(--g)" : "var(--r)", "par un humain");
+  $("after").className = ok ? "g" : "r";
+  $("after").innerHTML = (ok ? "Décision humaine : approuvé. Les centrales proposées seraient allumées." : "Décision humaine : refusé. Rien n'est allumé, les agents devront revoir leur copie.")
+    + `<br><span style="font-weight:600;font-size:15px">${saved ? "📝 Enregistré dans la base (table agent_runs)." : "⚠️ Non enregistré : " + err}</span>`
+    + `<br><button class="chip" style="margin-top:8px" onclick="launch()">🔄 Nouvelle proposition</button>`;
+}
+$("yes").onclick = () => decide(true);
+$("no").onclick = () => decide(false);
+document.addEventListener("keydown", e => { if (e.key === "a") decide(true); if (e.key === "r") decide(false); });
+setInterval(async () => { if (run) { await votes(); board(run.proposal); versus(run.proposal); } }, 3000);
+launch();
+</script>
+</body>
+</html>

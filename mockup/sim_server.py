@@ -5,7 +5,7 @@ Le serveur décide seul du rythme : une manche = 50 s (0-10 s prévision, 10-35 
 puis la journée suivante. Tous les écrans et téléphones suivent la même horloge, quel que soit leur nombre.
 API : GET /api/round · POST /api/vote {client,zone,adj} · GET /api/votes · POST /api/reset · GET /api/grid/* (relais vers $SIM_GRID_URL)
 Tout est en mémoire : un redémarrage remet la salle à zéro."""
-import json, os, sys, threading, time, urllib.request
+import json, os, sys, threading, time, urllib.error, urllib.request
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -92,6 +92,17 @@ class H(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         p = self.path.split("?")[0]
+        if p in ("/api/grid/orchestrate", "/api/grid/approve"):  # écran de validation humaine : relais tel quel
+            n = int(self.headers.get("Content-Length") or 0)
+            raw = self.rfile.read(n) if n else b"{}"
+            try:
+                rq = urllib.request.Request(GRID + p, data=raw, headers={"Content-Type": "application/json"}, method="POST")
+                with urllib.request.urlopen(rq, timeout=25) as r:
+                    return self._json(json.loads(r.read()), r.status)
+            except urllib.error.HTTPError as e:
+                return self._json({"error": "grid", "detail": e.read().decode("utf-8", "replace")[:300]}, e.code)
+            except Exception as e:
+                return self._json({"error": "grid indisponible", "detail": str(e)[:200]}, 502)
         b = self._body()
         with LOCK:
             st = state()
