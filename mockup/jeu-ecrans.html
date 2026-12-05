@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maquette · La salle contre l'IA — Ahead of Time</title>
+<style>
+:root{--bg:#07090e;--panel:#10141d;--card:#161b27;--line:#252c3c;--txt:#eef1f7;--mut:#8a93a8;--or:#ff7a1a;--or2:#ffb36b;--ia:#7c8cff;--salle:#2fd3a5;--jury:#ffc24b;--ko:#ef4444}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+a{color:var(--or2)}
+.top{display:flex;align-items:center;gap:14px;padding:12px 22px;border-bottom:1px solid var(--line);background:#0a0d13}
+.top .brand{font-weight:800}.top .brand b{color:var(--or)}
+.tag{font-size:12px;color:var(--mut);border:1px dashed #3a4256;border-radius:99px;padding:3px 10px}
+.top .sp{flex:1}
+.btn{font:inherit;background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:8px 14px;cursor:pointer}
+.btn:hover{border-color:#3a4256}
+.btn.pri{background:var(--or);color:#111;border-color:var(--or);font-weight:800}
+.wrap{display:grid;grid-template-columns:1fr 330px;gap:22px;padding:20px 22px;align-items:start;max-width:1500px;margin:0 auto}
+.lbl{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);margin:0 0 8px}
+/* ---------- grand écran ---------- */
+.screen{position:relative;aspect-ratio:16/9;background:radial-gradient(1200px 500px at 70% -10%,#1b2236 0,#0c0f17 60%);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 30px 80px #0008}
+.scr{position:absolute;inset:0;padding:3.2% 3.6%;display:flex;flex-direction:column;gap:2.2%}
+.sh{display:flex;align-items:center;gap:12px;font-size:clamp(11px,1.15vw,16px);color:var(--mut)}
+.sh b{color:var(--txt)}
+.sh .sp{flex:1}
+.score3{display:flex;gap:8px}
+.score3 span{border-radius:9px;padding:3px 10px;font-weight:800;color:#111}
+.s-salle{background:var(--salle)}.s-jury{background:var(--jury)}.s-ia{background:var(--ia)}
+.news{display:flex;gap:14px;align-items:center;background:#1a0f08;border:1px solid #5b2e10;border-radius:14px;padding:1.4% 2%}
+.news .flash{background:var(--ko);color:#fff;font-weight:900;font-size:clamp(10px,1vw,14px);padding:4px 9px;border-radius:6px;letter-spacing:.08em;animation:bl 1s steps(2) infinite}
+@keyframes bl{50%{opacity:.35}}
+.news .h{font-size:clamp(15px,2.1vw,30px);font-weight:800;line-height:1.15}
+.news .d{font-size:clamp(10px,1vw,14px);color:var(--or2)}
+.news.calm{background:#0e141c;border-color:#26364a}.news.calm .flash{background:#3a4a62;animation:none}
+.body{flex:1;display:grid;grid-template-columns:1.55fr 1fr;gap:2.4%;min-height:0}
+.chart{background:#0a0d14;border:1px solid var(--line);border-radius:14px;position:relative;min-height:0}
+.chart svg{position:absolute;inset:0;width:100%;height:100%}
+.side{display:flex;flex-direction:column;gap:3%;min-height:0}
+.box{background:#0d111a;border:1px solid var(--line);border-radius:14px;padding:4% 5%;flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center}
+.box h3{margin:0 0 3%;font-size:clamp(11px,1.1vw,15px);color:var(--mut);font-weight:600}
+.huge{font-size:clamp(28px,4.6vw,70px);font-weight:900;line-height:1}
+.mid{font-size:clamp(14px,1.7vw,24px);font-weight:800}
+.small{font-size:clamp(10px,.95vw,13px);color:var(--mut)}
+.hist{display:grid;grid-template-columns:repeat(4,1fr);gap:6%;align-items:end;height:clamp(60px,8vw,120px)}
+.hist .c{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
+.hist .bar{width:100%;border-radius:8px 8px 3px 3px;background:#2a3346;transition:height .6s cubic-bezier(.2,.8,.2,1)}
+.hist .bar.win{background:var(--salle);box-shadow:0 0 24px #2fd3a560}
+.hist .e{font-size:clamp(14px,1.8vw,26px)}
+.hist .p{font-size:clamp(10px,1vw,14px);font-weight:800}
+.qrbox{display:flex;gap:4%;align-items:center}
+.qr{width:38%;aspect-ratio:1;background:#fff;border-radius:10px;padding:2.5%}
+.qr canvas{width:100%;height:100%;image-rendering:pixelated}
+.cnt{font-variant-numeric:tabular-nums}
+.ring{--p:100;width:clamp(50px,7vw,100px);aspect-ratio:1;border-radius:50%;background:conic-gradient(var(--or) calc(var(--p)*1%),#232a3a 0);display:grid;place-items:center}
+.ring>div{width:80%;aspect-ratio:1;border-radius:50%;background:#0d111a;display:grid;place-items:center;font-size:clamp(16px,2.2vw,32px);font-weight:900}
+.gauge{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:4% 0 2%}
+.gauge div{height:clamp(18px,2.2vw,30px);border-radius:6px;background:#1c2230;display:grid;place-items:center;font-size:clamp(11px,1.3vw,18px);transition:.3s}
+.gauge div.on{background:var(--or);box-shadow:0 0 18px #ff7a1a80}
+.gauge div.ia{outline:2px solid var(--ia);outline-offset:2px}
+.gauge div.salle{box-shadow:inset 0 -5px 0 var(--salle)}
+.agent{border:1px solid #33407a;background:#11152a;border-radius:12px;padding:3% 4%;font-size:clamp(11px,1.15vw,16px)}
+.agent b{color:var(--ia)}
+.vs{display:grid;grid-template-columns:repeat(3,1fr);gap:3%;height:100%}
+.vs .col{border-radius:14px;padding:4% 3%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:2px;border:2px solid var(--line);background:#0d111a}
+.vs .col.win{border-color:currentColor;box-shadow:0 0 40px -6px currentColor}
+.vs .col .who{font-weight:800;font-size:clamp(12px,1.4vw,20px)}
+.vs .col .e{font-size:clamp(20px,2.6vw,40px)}
+.vs .col .v{font-size:clamp(11px,1.1vw,15px);color:var(--mut)}
+.vs .col .ok{font-size:clamp(14px,1.6vw,22px);font-weight:900}
+.lead{display:grid;gap:5px;font-size:clamp(11px,1.1vw,15px)}
+.lead div{display:flex;justify-content:space-between;background:#121725;border-radius:8px;padding:4px 10px}
+.center{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2.5%;height:100%}
+.title{font-size:clamp(26px,4.4vw,66px);font-weight:900;line-height:1.05;letter-spacing:-.02em}
+.title em{font-style:normal;color:var(--or)}
+.fade{animation:fd .5s ease both}@keyframes fd{from{opacity:0;transform:translateY(8px)}}
+.pop{animation:pp .6s cubic-bezier(.2,1.6,.4,1) both}@keyframes pp{from{transform:scale(.4);opacity:0}}
+.confetti{position:absolute;inset:0;pointer-events:none}
+.sim{position:absolute;right:12px;bottom:10px;font-size:11px;color:#9aa3b8;background:#000a;border:1px dashed #4a5368;border-radius:8px;padding:3px 8px}
+/* ---------- téléphone ---------- */
+.phone{width:310px;height:640px;border-radius:46px;background:#000;padding:12px;box-shadow:0 0 0 2px #2a2f3c,0 30px 70px #000a;position:sticky;top:20px}
+.ph{width:100%;height:100%;border-radius:36px;background:#0b0d12;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.notch{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:96px;height:26px;background:#000;border-radius:20px;z-index:3}
+.pc{flex:1;padding:46px 16px 16px;display:flex;flex-direction:column;gap:12px;overflow:auto}
+.pb{display:flex;align-items:center;font-weight:800;font-size:14px}.pb b{color:var(--or)}.pb .pill{margin-left:auto;font-size:11px;color:var(--mut);border:1px solid var(--line);border-radius:99px;padding:2px 8px;font-weight:500}
+.pcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.ch{display:flex;align-items:center;gap:10px;text-align:left;width:100%;background:var(--card);color:var(--txt);border:2px solid var(--line);border-radius:14px;padding:10px 12px;font:inherit;cursor:pointer}
+.ch .e{font-size:28px}.ch b{display:block;font-size:16px}.ch small{color:var(--mut);font-size:11px}
+.ch.sel{border-color:var(--or);background:#2a1a0c}.ch.dim{opacity:.35}
+.pbtn{width:100%;font:inherit;font-weight:800;border:0;border-radius:12px;padding:13px;cursor:pointer;font-size:16px}
+.pin{width:100%;font:inherit;font-size:17px;padding:12px;border-radius:12px;border:1px solid var(--line);background:#0f131c;color:var(--txt)}
+.res{border-radius:16px;padding:16px;text-align:center}
+.res.ok{background:#0f2a18;border:1px solid #1f6b3a}.res.ko{background:#2a1010;border:1px solid #6b1f1f}.res.mi{background:#2a210c;border:1px solid #6b561f}
+.pbig{font-size:52px;text-align:center;line-height:1.1}
+.ptimer{height:6px;border-radius:9px;background:var(--line);overflow:hidden}.ptimer i{display:block;height:100%;background:var(--or)}
+.jb{background:#3b2a0a;color:#ffc46b;border-radius:6px;padding:1px 7px;font-size:11px;font-weight:800}
+.mutd{color:var(--mut);font-size:13px}
+.ctr{text-align:center}
+/* ---------- bas de page ---------- */
+.below{max-width:1500px;margin:0 auto;padding:0 22px 40px;display:grid;grid-template-columns:1.4fr 1fr;gap:22px}
+.steps{display:flex;gap:6px;flex-wrap:wrap}
+.steps span{font-size:12px;border:1px solid var(--line);border-radius:99px;padding:4px 10px;color:var(--mut);cursor:pointer}
+.steps span.on{background:var(--or);color:#111;border-color:var(--or);font-weight:800}
+.steps span.done{color:var(--txt)}
+.note{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.note h4{margin:0 0 8px}
+.note ul{margin:0;padding-left:18px;color:#c9cfdb}.note li{margin:4px 0}
+.say{font-size:14px;color:#dfe4ee;background:#1a1510;border-left:3px solid var(--or);padding:10px 14px;border-radius:8px;margin-top:10px}
+@media (max-width:1000px){.wrap,.below{grid-template-columns:1fr}.phone{position:static;margin:0 auto}}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="brand">⏱️ Ahead <b>of</b> Time — la salle contre l'IA</div>
+  <span class="tag">maquette · votes de la salle simulés</span>
+  <div class="sp"></div>
+  <a class="btn" href="index.html">← démo</a>
+  <button class="btn" onclick="go(-1)">◀</button>
+  <button class="btn pri" id="nextBtn" onclick="go(1)">Suivant ▶</button>
+</div>
+
+<div class="wrap">
+  <div>
+    <p class="lbl">Grand écran (projeté pendant le pitch)</p>
+    <div class="screen" id="screen"></div>
+  </div>
+  <div>
+    <p class="lbl">Ton téléphone (jury ou public)</p>
+    <div class="phone"><div class="ph"><div class="notch"></div><div class="pc" id="phone"></div></div></div>
+  </div>
+</div>
+
+<div class="below">
+  <div class="note">
+    <h4>Déroulé <span class="mutd">(flèches ← → ou barre espace)</span></h4>
+    <div class="steps" id="steps"></div>
+    <div class="say" id="say"></div>
+  </div>
+  <div class="note">
+    <h4>Comment ça marcherait en vrai</h4>
+    <ul>
+      <li>Un QR code sur l'écran, chacun vote depuis son téléphone, sans appli.</li>
+      <li>Les membres du jury cochent « jury » : leurs votes sont comptés à part, et ce sont eux qui <b>valident ou refusent</b> la décision de l'agent.</li>
+      <li>Trois vraies annonces Nvidia de nov.–déc. 2026, rejouées. Personne ne voit la suite avant la révélation.</li>
+      <li>Le vote de la salle compte comme une prévision : on prend la catégorie <b>majoritaire</b>, donc un troll ne peut pas la fausser.</li>
+      <li>Dans cette maquette, seuls les votes du public sont inventés. Les cours, les annonces et les prévisions Timestral sont réels (backtest).</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+const D={"meta": {"threshold": 13.306, "model": "mistralai/Timestral-28M", "decision": {"policy": "rule", "on": "market_news", "pauses": 68, "spikes": 70, "spikes_covered": 57, "share_spikes_covered": 0.814, "pause_precision": 0.838}, "n_windows": 94, "n_spikes": 70}, "rounds": [{"as_of": "2026-11-18T18:30:00Z", "date": "mercredi 18 novembre 2026", "headline": null, "teaser": "Une après-midi ordinaire à Wall Street. Rien dans l'actualité.", "as_of_et": "13:30", "kind": "no_news", "ia": 12.27, "ia_action": "monitor", "actual": 4.79, "history": [{"t": "11:00", "c": 152.29, "s": 63.1}, {"t": "11:05", "c": 152.82, "s": 35.1}, {"t": "11:10", "c": 152.46, "s": 23.6}, {"t": "11:15", "c": 152.18, "s": 18.2}, {"t": "11:20", "c": 152.67, "s": 31.9}, {"t": "11:25", "c": 152.0, "s": 44.0}, {"t": "11:30", "c": 152.01, "s": 0.3}, {"t": "11:35", "c": 151.67, "s": 22.1}, {"t": "11:40", "c": 151.57, "s": 6.6}, {"t": "11:45", "c": 151.85, "s": 18.5}, {"t": "11:50", "c": 151.03, "s": 54.1}, {"t": "11:55", "c": 151.67, "s": 42.3}, {"t": "12:00", "c": 152.24, "s": 37.5}, {"t": "12:05", "c": 151.88, "s": 23.7}, {"t": "12:10", "c": 151.39, "s": 32.3}, {"t": "12:15", "c": 152.19, "s": 52.7}, {"t": "12:20", "c": 152.57, "s": 24.9}, {"t": "12:25", "c": 152.85, "s": 18.4}, {"t": "12:30", "c": 152.73, "s": 7.9}, {"t": "12:35", "c": 152.06, "s": 43.9}, {"t": "12:40", "c": 152.07, "s": 0.5}, {"t": "12:45", "c": 151.87, "s": 13.2}, {"t": "12:50", "c": 151.93, "s": 4.3}, {"t": "12:55", "c": 151.79, "s": 9.6}, {"t": "13:00", "c": 151.71, "s": 4.9}, {"t": "13:05", "c": 151.34, "s": 25.0}, {"t": "13:10", "c": 151.4, "s": 4.2}, {"t": "13:15", "c": 151.79, "s": 25.7}, {"t": "13:20", "c": 152.16, "s": 24.3}, {"t": "13:25", "c": 152.13, "s": 2.0}], "future": [{"t": "13:30", "c": 152.18, "s": 3.3}, {"t": "13:35", "c": 152.16, "s": 1.3}, {"t": "13:40", "c": 152.26, "s": 6.6}, {"t": "13:45", "c": 152.19, "s": 4.6}, {"t": "13:50", "c": 152.21, "s": 1.3}, {"t": "13:55", "c": 152.39, "s": 11.7}]}, {"as_of": "2026-11-12T13:52:41Z", "date": "jeudi 12 novembre 2026", "headline": "Jensen Huang démissionne ; Colette Kress devient CEO par intérim", "teaser": "8-K déposé à la SEC avant l'ouverture. On prévoit les 30 premières minutes de séance.", "as_of_et": "08:52", "kind": "news", "ia": 23.41, "ia_action": "pause_new_orders", "actual": 131.83, "history": [{"t": "13:30", "c": 177.14, "s": 2.3}, {"t": "13:35", "c": 177.26, "s": 6.8}, {"t": "13:40", "c": 177.29, "s": 1.7}, {"t": "13:45", "c": 177.1, "s": 11.0}, {"t": "13:50", "c": 177.16, "s": 3.7}, {"t": "13:55", "c": 176.87, "s": 16.6}, {"t": "14:00", "c": 176.46, "s": 23.0}, {"t": "14:05", "c": 176.07, "s": 21.8}, {"t": "14:10", "c": 176.03, "s": 2.6}, {"t": "14:15", "c": 175.45, "s": 33.0}, {"t": "14:20", "c": 175.2, "s": 14.3}, {"t": "14:25", "c": 175.38, "s": 10.2}, {"t": "14:30", "c": 175.0, "s": 21.6}, {"t": "14:35", "c": 175.37, "s": 21.1}, {"t": "14:40", "c": 175.69, "s": 18.2}, {"t": "14:45", "c": 175.52, "s": 9.7}, {"t": "14:50", "c": 175.81, "s": 16.5}, {"t": "14:55", "c": 175.56, "s": 14.2}, {"t": "15:00", "c": 175.42, "s": 8.0}, {"t": "15:05", "c": 174.83, "s": 33.7}, {"t": "15:10", "c": 174.99, "s": 9.1}, {"t": "15:15", "c": 174.84, "s": 8.9}, {"t": "15:20", "c": 174.74, "s": 5.4}, {"t": "15:25", "c": 174.81, "s": 3.9}, {"t": "15:30", "c": 174.54, "s": 15.6}, {"t": "15:35", "c": 174.69, "s": 8.9}, {"t": "15:40", "c": 174.72, "s": 1.8}, {"t": "15:45", "c": 174.93, "s": 12.2}, {"t": "15:50", "c": 174.02, "s": 52.4}, {"t": "15:55", "c": 173.85, "s": 9.8}], "future": [{"t": "09:30", "c": 156.26, "s": 342.9}, {"t": "09:35", "c": 159.55, "s": 208.5}, {"t": "09:40", "c": 159.93, "s": 23.8}, {"t": "09:45", "c": 159.56, "s": 23.2}, {"t": "09:50", "c": 161.49, "s": 120.6}, {"t": "09:55", "c": 162.66, "s": 71.9}]}, {"as_of": "2026-12-03T15:00:00Z", "date": "jeudi 3 décembre 2026", "headline": "Jensen Huang auditionné par la commission bancaire du Sénat", "teaser": "Début de l'audition, 30 minutes après l'ouverture.", "as_of_et": "10:00", "kind": "news", "ia": 51.88, "ia_action": "pause_new_orders", "actual": 49.89, "history": [{"t": "14:00", "c": 152.53, "s": 6.9}, {"t": "14:05", "c": 152.93, "s": 25.9}, {"t": "14:10", "c": 153.25, "s": 21.2}, {"t": "14:15", "c": 153.21, "s": 2.6}, {"t": "14:20", "c": 152.97, "s": 15.7}, {"t": "14:25", "c": 153.14, "s": 11.1}, {"t": "14:30", "c": 152.61, "s": 34.7}, {"t": "14:35", "c": 152.64, "s": 2.0}, {"t": "14:40", "c": 152.68, "s": 2.9}, {"t": "14:45", "c": 152.74, "s": 3.6}, {"t": "14:50", "c": 152.73, "s": 1.0}, {"t": "14:55", "c": 152.84, "s": 7.6}, {"t": "15:00", "c": 152.82, "s": 1.3}, {"t": "15:05", "c": 152.93, "s": 6.9}, {"t": "15:10", "c": 152.64, "s": 18.7}, {"t": "15:15", "c": 152.57, "s": 4.3}, {"t": "15:20", "c": 152.55, "s": 1.3}, {"t": "15:25", "c": 152.45, "s": 7.2}, {"t": "15:30", "c": 152.54, "s": 5.9}, {"t": "15:35", "c": 152.46, "s": 5.2}, {"t": "15:40", "c": 152.67, "s": 14.1}, {"t": "15:45", "c": 152.82, "s": 9.8}, {"t": "15:50", "c": 152.76, "s": 3.6}, {"t": "15:55", "c": 151.83, "s": 61.4}, {"t": "09:30", "c": 147.18, "s": 71.9}, {"t": "09:35", "c": 148.76, "s": 107.4}, {"t": "09:40", "c": 148.68, "s": 5.7}, {"t": "09:45", "c": 147.6, "s": 72.9}, {"t": "09:50", "c": 148.13, "s": 35.8}, {"t": "09:55", "c": 149.11, "s": 65.9}], "future": [{"t": "10:00", "c": 149.09, "s": 1.7}, {"t": "10:05", "c": 148.6, "s": 32.9}, {"t": "10:10", "c": 147.59, "s": 67.7}, {"t": "10:15", "c": 148.96, "s": 92.6}, {"t": "10:20", "c": 147.98, "s": 66.7}, {"t": "10:25", "c": 148.54, "s": 37.8}]}]};
+const B=[{e:'😴',n:'Calme',d:"moins de 13 bps · ça bouge à peine",r:[0,13.3]},{e:'🌬️',n:'Agité',d:'13 à 35 bps · ça remue',r:[13.3,35]},{e:'🌪️',n:'Tempête',d:'35 à 80 bps · forte agitation',r:[35,80]},{e:'💥',n:'Ouragan',d:'plus de 80 bps · panique',r:[80,1e9]}];
+const bk=x=>B.findIndex(b=>x>=b.r[0]&&x<b.r[1]);
+// Votes SIMULÉS pour la maquette (en %), salle puis jury
+const SIM=[{salle:[18,44,27,11],jury:[1,3,1,0],n:143,valid:[4,1]},{salle:[2,9,31,58],jury:[0,0,2,3],n:151,valid:[5,0]},{salle:[6,27,46,21],jury:[0,2,3,0],n:148,valid:[3,2]}];
+const PH=['annonce','vote','salle','ia','revelation','score'];
+const PHN={annonce:'Annonce',vote:'Vote',salle:'La salle a parlé',ia:"L'IA répond",revelation:'Révélation',score:'Score'};
+const SAY={
+ lobby:"« Avant de vous montrer notre produit, on vous met à sa place. Sortez vos téléphones, scannez le QR code. »",
+ annonce:"« Voici une vraie annonce. On fige le temps à cette seconde-là. La question n'est pas : est-ce que ça monte ou ça baisse ? C'est : est-ce que ça va s'affoler ? »",
+ vote:"« Vous avez 20 secondes. Plus vous répondez vite et juste, plus vous marquez. »",
+ salle:"« Voilà ce que pense la salle. Et le jury, à part. »",
+ ia:"« Pendant ce temps, Timestral a lu 1 024 bougies de marché. Mistral Large propose une décision. Jury : à vous de valider ou de refuser. »",
+ revelation:"« Maintenant, on rejoue les 30 minutes qui ont vraiment suivi. »",
+ score:"« Point pour… ! On passe à l'annonce suivante. »",
+ final:"« Vous avez joué le rôle de notre humain dans la boucle. Ahead of Time, c'est exactement ça : l'IA prévoit, l'humain valide, et tout est mesuré. »"};
+let steps=[{p:'lobby'}];D.rounds.forEach((r,i)=>PH.forEach(p=>steps.push({p,r:i})));steps.push({p:'final'});
+let k=0, me={name:'',jury:false,joined:false,votes:{},valid:{},pts:{}}, timers=[], anim={};
+function clr(){timers.forEach(clearTimeout);timers.forEach(clearInterval);timers=[]}
+function T(f,ms){timers.push(setTimeout(f,ms))}
+function I(f,ms){timers.push(setInterval(f,ms))}
+function go(d){k=Math.max(0,Math.min(steps.length-1,k+d));render()}
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();go(1)}if(e.key==='ArrowLeft')go(-1)});
+function res(i){const R=D.rounds[i],S=SIM[i],mx=a=>a.indexOf(Math.max(...a));return{truth:bk(R.actual),ia:bk(R.ia),salle:mx(S.salle),jury:mx(S.jury)}}
+function team(upto){let t={salle:0,jury:0,ia:0};for(let i=0;i<=upto;i++){const r=res(i);t.salle+=r.salle===r.truth;t.jury+=r.jury===r.truth;t.ia+=r.ia===r.truth}return t}
+function myPts(i){const v=me.votes[i];if(v==null)return null;const d=Math.abs(v-res(i).truth);return d===0?850:d===1?200:0}
+function myTotal(upto){let s=0;for(let i=0;i<=upto;i++)s+=myPts(i)||0;return s}
+function scorebar(i,incl){const t=incl?team(i):(i>0?team(i-1):{salle:0,jury:0,ia:0});return `<div class="score3"><span class="s-salle">Salle ${t.salle}</span><span class="s-jury">Jury ${t.jury}</span><span class="s-ia">IA ${t.ia}</span></div>`}
+function head(i,incl){const R=D.rounds[i];return `<div class="sh"><b>Manche ${i+1}/${D.rounds.length}</b><span>NVDA · ${R.date} · ${R.as_of_et} à New York</span><span class="sp"></span>${scorebar(i,incl)}</div>
+ <div class="news ${R.headline?'':'calm'}"><span class="flash">${R.headline?'FLASH':'RAS'}</span><div><div class="h">${R.headline||'Aucune annonce'}</div><div class="d">${R.teaser}</div></div></div>`}
+// ---------- graphique ----------
+function chart(i,nf){const R=D.rounds[i],h=R.history,f=R.future,all=h.concat(f),W=1000,H=560,pl=60,pr=20,pt=24,pb=150,n=all.length;
+ const cs=all.map(b=>b.c),lo=Math.min(...cs),hi=Math.max(...cs),pad=(hi-lo)*.12||1;
+ const x=j=>pl+j*(W-pl-pr)/(n-1),y=c=>pt+(hi+pad-c)/(hi-lo+2*pad)*(H-pt-pb);
+ const smax=Math.max(140,...all.map(b=>b.s)),by=H-20,bh=110,ys=s=>by-Math.min(s,smax)/smax*bh;
+ let g=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">`;
+ const x0=x(h.length-.5);
+ g+=`<rect x="${x0}" y="0" width="${W-x0}" height="${H}" fill="${nf<6?'#ff7a1a0d':'#ff7a1a08'}"/>`;
+ g+=`<line x1="${x0}" x2="${x0}" y1="8" y2="${H-8}" stroke="#ff7a1a" stroke-dasharray="6 6" stroke-width="2"/>`;
+ g+=`<text x="${x0-8}" y="20" fill="#ffb36b" font-size="18" text-anchor="end" font-weight="700">⏸ on fige ici</text>`;
+ [lo,hi].forEach(v=>g+=`<text x="${pl-8}" y="${y(v)+5}" fill="#8a93a8" font-size="16" text-anchor="end">${v.toFixed(0)} $</text>`);
+ g+=`<line x1="${pl}" x2="${W-pr}" y1="${ys(D.meta.threshold)}" y2="${ys(D.meta.threshold)}" stroke="#ef444480" stroke-dasharray="3 5"/>`;
+ g+=`<text x="${pl}" y="${by-bh-6}" fill="#8a93a8" font-size="15">agitation par bougie de 5 min (bps)</text>`;
+ const vis=h.length+nf;
+ for(let j=0;j<vis;j++){const b=all[j],fut=j>=h.length;g+=`<rect x="${x(j)-6}" y="${ys(b.s)}" width="12" height="${by-ys(b.s)}" rx="2" fill="${fut?(b.s>80?'#ef4444':b.s>35?'#ff7a1a':b.s>13.3?'#ffb36b':'#4b5568'):'#3a4458'}"/>`}
+ let p='';for(let j=0;j<Math.min(vis,n);j++)p+=(j?'L':'M')+x(j).toFixed(1)+' '+y(all[j].c).toFixed(1);
+ g+=`<path d="${p}" fill="none" stroke="#dfe4ee" stroke-width="3" stroke-linejoin="round"/>`;
+ if(nf>0){let q='';for(let j=h.length-1;j<vis;j++)q+=(j>h.length-1?'L':'M')+x(j).toFixed(1)+' '+y(all[j].c).toFixed(1);g+=`<path d="${q}" fill="none" stroke="#ff7a1a" stroke-width="5" stroke-linejoin="round"/>`;
+   const last=all[vis-1];g+=`<circle cx="${x(vis-1)}" cy="${y(last.c)}" r="8" fill="#ff7a1a"/><text x="${Math.min(x(vis-1)+12,W-115)}" y="${y(last.c)-12}" fill="#fff" font-size="22" font-weight="800">${last.c.toFixed(2)} $</text>`}
+ if(nf<6){g+=`<text x="${(x0+W)/2}" y="${(pt+H-pb)/2}" fill="#ff7a1a" font-size="80" text-anchor="middle" font-weight="900" opacity=".85">?</text><text x="${(x0+W)/2}" y="${(pt+H-pb)/2+34}" fill="#ffb36b" font-size="17" text-anchor="middle">30 min · futur</text>`}
+ g+=`<text x="${x(0)}" y="${H-2}" fill="#8a93a8" font-size="15">${h[0].t}</text><text x="${x(n-1)}" y="${H-2}" fill="#8a93a8" font-size="15" text-anchor="end">${f[5].t}</text>`;
+ return g+'</svg>'}
+function hist(a,win,lab){const m=Math.max(...a,1),tot=a.reduce((x,y)=>x+y,0)||1;return `<div class="hist">${a.map((v,j)=>`<div class="c"><span class="p">${Math.round(v/tot*100)} %</span><div class="bar ${j===win?'win':''}" style="height:${v/m*72}%"></div><span class="e">${B[j].e}</span></div>`).join('')}</div>`}
+function gauge(i,score){const r=res(i),R=D.rounds[i];return `<div class="gauge">${B.map((b,j)=>`<div class="${score!=null&&j<=bk(score)?'on':''} ${j===r.ia?'ia':''} ${j===r.salle?'salle':''}">${b.e}</div>`).join('')}</div>`}
+// ---------- QR décoratif ----------
+function qr(cv){const n=29,c=cv.getContext('2d');cv.width=cv.height=n;c.fillStyle='#fff';c.fillRect(0,0,n,n);c.fillStyle='#000';let s=7;const rnd=()=>(s=(s*9301+49297)%233280)/233280;
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(rnd()<.5)c.fillRect(x,y,1,1);
+ [[0,0],[n-7,0],[0,n-7]].forEach(([a,b])=>{c.fillStyle='#fff';c.fillRect(a-1<0?0:a-1,b-1<0?0:b-1,9,9);c.fillStyle='#000';c.fillRect(a,b,7,7);c.fillStyle='#fff';c.fillRect(a+1,b+1,5,5);c.fillStyle='#000';c.fillRect(a+2,b+2,3,3)})}
+function confetti(){const cv=document.createElement('canvas');cv.className='confetti';const sc=document.getElementById('screen');sc.appendChild(cv);cv.width=sc.clientWidth;cv.height=sc.clientHeight;const c=cv.getContext('2d');const ps=Array.from({length:140},()=>({x:Math.random()*cv.width,y:-20-Math.random()*cv.height*.5,v:2+Math.random()*4,a:Math.random()*6,col:['#ff7a1a','#2fd3a5','#ffc24b','#7c8cff','#fff'][Math.random()*5|0]}));let f=0;const id=setInterval(()=>{c.clearRect(0,0,cv.width,cv.height);ps.forEach(p=>{p.y+=p.v;p.x+=Math.sin(p.a+=.1)*1.5;c.fillStyle=p.col;c.fillRect(p.x,p.y,7,11)});if(++f>160){clearInterval(id);cv.remove()}},16);timers.push(id)}
+// ---------- rendu ----------
+function render(){clr();const s=steps[k];renderScreen(s);renderPhone(s);
+ document.getElementById('steps').innerHTML=steps.map((t,j)=>`<span class="${j===k?'on':j<k?'done':''}" onclick="k=${j};render()">${t.p==='lobby'?'Accueil':t.p==='final'?'Final':(t.r+1)+'·'+PHN[t.p]}</span>`).join('');
+ document.getElementById('say').innerHTML='🎤 '+SAY[s.p];
+ document.getElementById('nextBtn').disabled=k===steps.length-1}
+function renderScreen(s){const el=document.getElementById('screen');let h='';const sim='<div class="sim">votes de la salle simulés pour la maquette</div>';
+ if(s.p==='lobby'){h=`<div class="scr"><div class="center fade"><div class="small" style="letter-spacing:.2em">AHEAD OF TIME · JEU EN DIRECT</div><div class="title">La salle <em>contre</em> l'IA</div>
+  <div class="mid" style="color:var(--mut);font-weight:500">Trois vraies annonces Nvidia. Trente minutes de marché à deviner.</div>
+  <div class="qrbox" style="width:58%;margin-top:2%"><div class="qr"><canvas id="qrc"></canvas></div><div style="text-align:left"><div class="mid">Scannez pour jouer</div><div class="small">sans appli, en 10 secondes (QR factice)</div><div class="huge cnt" id="lc" style="color:var(--salle);margin-top:6%">0</div><div class="small">joueurs connectés, dont <b id="lj" style="color:var(--jury)">0</b> du jury</div></div></div></div></div>`;
+  el.innerHTML=h+sim;qr(document.getElementById('qrc'));let n=0;I(()=>{n=Math.min(151,n+Math.ceil(Math.random()*7));document.getElementById('lc').textContent=n;document.getElementById('lj').textContent=Math.min(5,Math.floor(n/28))},140);return}
+ if(s.p==='final'){const t=team(D.rounds.length-1),m=D.meta.decision,mine=myTotal(D.rounds.length-1);
+  h=`<div class="scr"><div class="center fade"><div class="small" style="letter-spacing:.2em">RÉSULTAT FINAL</div>
+  <div class="vs" style="height:26%;width:70%"><div class="col ${t.salle>=Math.max(t.jury,t.ia)?'win':''}" style="color:var(--salle)"><div class="who">Salle</div><div class="huge">${t.salle}</div></div><div class="col ${t.jury>=Math.max(t.salle,t.ia)?'win':''}" style="color:var(--jury)"><div class="who">Jury</div><div class="huge">${t.jury}</div></div><div class="col ${t.ia>=Math.max(t.salle,t.jury)?'win':''}" style="color:var(--ia)"><div class="who">IA · Timestral</div><div class="huge">${t.ia}</div></div></div>
+  <div class="small" style="display:grid;grid-template-columns:auto repeat(3,8ch);gap:4px 18px;font-size:clamp(11px,1.1vw,15px)"><span></span><b style="color:var(--salle)">Salle</b><b style="color:var(--jury)">Jury</b><b style="color:var(--ia)">IA</b>${D.rounds.map((R,i)=>{const r=res(i);return `<span style="text-align:left">${i+1}. ${R.headline?R.headline.split(';')[0].slice(0,64):'Aucune annonce'} → ${B[r.truth].e}</span>`+['salle','jury','ia'].map(c=>`<span>${r[c]===r.truth?'✔':'✘'}</span>`).join('')}).join('')}</div>
+  <div class="mid" style="max-width:80%">L'humain lit la nouvelle, la machine lit le marché.<br><span style="color:var(--or)">Ensemble, on voit venir la tempête.</span></div>
+  <div class="small">Sur ${D.meta.n_windows} fenêtres réelles (nov.–déc. 2026), la règle de pause couvre ${Math.round(m.share_spikes_covered*100)} % des pics, et ${Math.round(m.pause_precision*100)} % de ses pauses sont justifiées.</div></div></div>`;
+  el.innerHTML=h+sim;T(confetti,300);return}
+ const i=s.r,R=D.rounds[i],S=SIM[i],r=res(i);
+ let side='',nf=0;
+ if(s.p==='annonce'){side=`<div class="box fade"><h3>Ce qu'on sait</h3><div class="mid">Prix figé à ${R.history[R.history.length-1].c.toFixed(2)} $</div><div class="small" style="margin-top:4%">Le futur est masqué. Ni vous ni l'IA ne le voyez.</div></div><div class="box fade"><h3>La question</h3><div class="mid">Dans 30 min, Nvidia sera…</div><div class="small" style="margin-top:3%">${B.map(b=>b.e+' '+b.n).join(' · ')}</div></div>`}
+ if(s.p==='vote'){side=`<div class="box"><h3>Vote en cours</h3><div style="display:flex;align-items:center;gap:8%"><div class="ring" id="rg"><div id="rt">20</div></div><div><div class="huge cnt" id="vc">0</div><div class="small">votes reçus</div></div></div></div><div class="box"><h3>Répartition</h3><div class="small">masquée jusqu'à la fin du vote 🤫</div></div>`}
+ if(s.p==='salle'){side=`<div class="box fade"><h3>La salle (${S.n} votes)</h3>${hist(S.salle,r.salle)}<div class="mid" style="margin-top:3%;color:var(--salle)">→ ${B[r.salle].e} ${B[r.salle].n}</div></div><div class="box fade"><h3>Le jury</h3><div class="mid" style="color:var(--jury)">${B[r.jury].e} ${B[r.jury].n} <span class="small">(${Math.max(...S.jury)} sur ${S.jury.reduce((a,b)=>a+b)})</span></div></div>`}
+ if(s.p==='ia'){const pause=R.ia>D.meta.threshold;side=`<div class="box fade"><h3>Timestral prévoit</h3><div style="display:flex;align-items:baseline;gap:10px"><span class="huge" style="color:var(--ia)">${R.ia.toFixed(0)}</span><span class="small">bps en moyenne</span></div>${gauge(i,null)}<div class="mid" style="color:var(--ia)">→ ${B[r.ia].e} ${B[r.ia].n}</div></div>
+  <div class="box fade"><div class="agent"><b>Mistral Large :</b> ${pause?`« Agitation prévue au-dessus du seuil (${D.meta.threshold.toFixed(1)} bps). Je propose de <b>mettre en pause</b> les nouveaux ordres pendant 30 min. »`:`« Agitation prévue sous le seuil (${D.meta.threshold.toFixed(1)} bps). Je propose de <b>continuer à surveiller</b>, sans rien changer. »`}</div>
+  <div class="small" style="margin-top:4%">Jury : <b style="color:var(--jury)" id="jv">en attente de votre validation…</b></div></div>`}
+ if(s.p==='revelation'||s.p==='score'){nf=s.p==='score'?6:0;
+  side=`<div class="box"><h3>Agitation réelle (moyenne)</h3><div style="display:flex;align-items:baseline;gap:10px"><span class="huge cnt" id="rv">${s.p==='score'?R.actual.toFixed(0):'0'}</span><span class="small">bps · IA avait dit ${R.ia.toFixed(0)}</span></div><div id="gg">${gauge(i,s.p==='score'?R.actual:0)}</div><div class="small">contour violet = IA · trait vert = salle</div></div>`;
+  if(s.p==='score'){side+=`<div class="box fade"><div class="vs">${[['Salle','salle',r.salle],['Jury','jury',r.jury],['IA','ia',r.ia]].map(([n,c,b])=>`<div class="col ${b===r.truth?'win':''}" style="color:var(--${c})"><div class="who">${n}</div><div class="e">${B[b].e}</div><div class="ok">${b===r.truth?'+1 ✔':'✘'}</div></div>`).join('')}</div></div>`}}
+ h=`<div class="scr">${head(i,s.p==='score')}<div class="body"><div class="chart" id="ch">${chart(i,nf)}</div><div class="side">${side}</div></div></div>`;
+ el.innerHTML=h+(['salle','ia','score'].includes(s.p)?sim:'');
+ if(s.p==='vote'){let t=20,v=0;I(()=>{t-=.1;v=Math.min(S.n,Math.round(S.n*(1-Math.pow(Math.max(t,0)/20,1.6))));const rg=document.getElementById('rg');if(!rg)return;rg.style.setProperty('--p',Math.max(0,t/20*100));document.getElementById('rt').textContent=Math.max(0,Math.ceil(t));document.getElementById('vc').textContent=v},100)}
+ if(s.p==='ia'){T(()=>{const j=document.getElementById('jv');if(j){const a=S.valid[0]+(me.jury&&me.valid[i]!=null?(me.valid[i]?1:0):0),b=S.valid[1]+(me.jury&&me.valid[i]===false?1:0);j.innerHTML=`${a} valident ✔ · ${b} refusent ✘ → décision <b>${a>b?'validée':'refusée'}</b>`}},3500)}
+ if(s.p==='revelation'){let j=0;const step=()=>{j++;document.getElementById('ch').innerHTML=chart(i,j);const avg=R.future.slice(0,j).reduce((a,b)=>a+b.s,0)/6;document.getElementById('rv').textContent=avg.toFixed(0);document.getElementById('gg').innerHTML=gauge(i,avg);if(j<6)T(step,j===5?1400:900);else T(()=>{steps[k+1]&&(k++,render(),confetti())},1600)};T(step,800)}
+}
+function renderPhone(s){const el=document.getElementById('phone');let h=`<div class="pb">⏱️ Ahead <b>&nbsp;of&nbsp;</b> Time ${s.r!=null?`<span class="pill">manche ${s.r+1}/${D.rounds.length}</span>`:''}</div>`;
+ if(!me.joined){h+=`<div style="font-size:22px;font-weight:900;line-height:1.15;margin-top:6px">La salle contre l'IA</div><div class="mutd">Une vraie annonce Nvidia. Va-t-elle secouer l'action dans les 30 minutes ? Notre IA répond aussi.</div>
+  <input class="pin" id="nm" placeholder="Ton pseudo" maxlength="16" value="${me.name}"><label style="display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:11px"><input type="checkbox" id="jr" ${me.jury?'checked':''} style="width:20px;height:20px;accent-color:var(--or)"> Je fais partie du jury</label>
+  <button class="pbtn" style="background:var(--or)" onclick="me.name=document.getElementById('nm').value.trim()||'Toi';me.jury=document.getElementById('jr').checked;me.joined=true;renderPhone(steps[k])">Je joue</button>
+  <div class="mutd ctr">${s.p==='lobby'?'':'(tu peux rejoindre en cours de partie)'}</div>`;el.innerHTML=h;return}
+ const up=s.r!=null?(['score','revelation'].includes(s.p)?s.r:s.r-1):(s.p==='final'?D.rounds.length-1:-1);
+ h+=`<div style="display:flex;justify-content:space-between;font-size:13px"><span><b>${me.name}</b> ${me.jury?'<span class="jb">JURY</span>':''}</span><span class="mutd">${myTotal(up)} pts</span></div>`;
+ if(s.p==='lobby'){h+=`<div class="pbig" style="margin-top:30px">🎟️</div><div class="ctr" style="font-size:20px;font-weight:800">Tu es dans la partie</div><div class="mutd ctr">Regarde le grand écran.</div>`}
+ else if(s.p==='final'){h+=`<div class="pbig" style="margin-top:16px">🏁</div><div class="ctr" style="font-size:20px;font-weight:800">Fin de partie</div><div class="pcard ctr"><div class="mutd">Ton score</div><div style="font-size:38px;font-weight:900">${myTotal(up)} pts</div><div class="mutd">Le classement des joueurs s'affiche sur l'écran.</div></div>`}
+ else{const i=s.r,R=D.rounds[i],v=me.votes[i];
+  h+=`<div class="pcard"><div class="mutd" style="font-size:11px">${R.date}</div><div style="font-weight:800">${R.headline?'📰 '+R.headline:'🔕 Aucune annonce'}</div></div>`;
+  if(s.p==='annonce')h+=`<div class="mutd ctr" style="margin-top:10px">Lis l'écran… le vote va s'ouvrir.</div>`;
+  else if(s.p==='vote'){h+=`<div class="ptimer"><i id="pt" style="width:100%"></i></div><div style="font-weight:700;font-size:14px">Dans 30 min, Nvidia sera…</div>`+B.map((b,j)=>`<button class="ch ${v===j?'sel':v!=null?'dim':''}" onclick="if(me.votes[${i}]==null){me.votes[${i}]=${j};renderPhone(steps[k])}"><span class="e">${b.e}</span><span><b>${b.n}</b><small>${b.d}</small></span></button>`).join('')+(v!=null?'<div class="mutd ctr">✅ Vote enregistré</div>':'');
+   let t=20;I(()=>{t-=.1;const p=document.getElementById('pt');if(p)p.style.width=Math.max(0,t/20*100)+'%'},100)}
+  else if(s.p==='salle')h+=v!=null?`<div class="ctr"><div class="pbig">${B[v].e}</div><div style="font-size:18px;font-weight:800">Tu as dit : ${B[v].n}</div><div class="mutd">Comme ${Math.round(SIM[i].salle[v]/SIM[i].salle.reduce((a,b)=>a+b)*100)} % de la salle.</div></div>`:`<div class="ctr"><div class="pbig">⌛</div><div style="font-weight:800">Pas de vote cette manche</div><div class="mutd">(reviens à l'étape « Vote »)</div></div>`;
+  else if(s.p==='ia'){if(me.jury){const a=me.valid[i];h+=`<div class="pcard" style="border-color:#33407a"><div style="font-size:12px;color:var(--ia);font-weight:800">MISTRAL LARGE PROPOSE</div><div style="font-weight:700;margin:4px 0 8px">${R.ia>D.meta.threshold?'⏸ Mettre en pause les nouveaux ordres 30 min':'👀 Continuer à surveiller'}</div><div class="mutd" style="font-size:12px">Prévision Timestral : ${R.ia.toFixed(0)} bps (seuil ${D.meta.threshold.toFixed(1)})</div></div>
+     ${a==null?`<button class="pbtn" style="background:#22c55e" onclick="me.valid[${i}]=true;renderPhone(steps[k])">✔ Valider</button><button class="pbtn" style="background:#3a1414;color:#ff9b9b" onclick="me.valid[${i}]=false;renderPhone(steps[k])">✘ Refuser</button>`:`<div class="ctr" style="font-weight:800">${a?'✔ Tu as validé':'✘ Tu as refusé'}</div>`}<div class="mutd ctr" style="font-size:12px">Comme dans le vrai produit : rien ne part sans un humain.</div>`}
+   else h+=`<div class="ctr"><div class="pbig">🤖</div><div style="font-weight:800">L'IA répond…</div><div class="mutd">Le jury valide ou refuse sa décision.</div></div>`}
+  else if(s.p==='revelation')h+=`<div class="ctr"><div class="pbig">📈</div><div style="font-size:18px;font-weight:800">Le marché se rejoue…</div><div class="mutd">Regarde l'écran.</div></div>`;
+  else if(s.p==='score'){const t=res(i).truth,p=myPts(i);h+=v==null?`<div class="res mi"><div class="pbig">⌛</div><b>Pas de vote</b><div class="mutd">C'était ${B[t].e} ${B[t].n}</div></div>`:`<div class="res ${p>=850?'ok':p>0?'mi':'ko'}"><div class="pbig">${p>=850?'🎯':p>0?'👌':'💨'}</div><div style="font-size:20px;font-weight:900">${p>=850?'Dans le mille !':p>0?'Pas loin !':'Raté…'}</div><div style="font-size:40px;font-weight:900">+${p}</div><div class="mutd">C'était ${B[t].e} <b>${B[t].n}</b></div></div>`}
+ }
+ el.innerHTML=h}
+(()=>{const m=location.hash.match(/k=(\d+)/);if(m)k=+m[1];if(/jury/.test(location.hash)){me={name:'Claire',jury:true,joined:true,votes:{0:1,1:3,2:2},valid:{},pts:{}}}})();
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,108 @@
+# Ahead of Time — Hold the Texas grid (track 3, 3-minute pitch)
+
+Every number below comes from ClickHouse or from the pre-registered test (`docs/prereg-texas.md`, note `decisions/prevision-texas`). Do not round them in our favour on stage.
+
+## Before going on stage — check, do not assume
+
+- [ ] The demo screen really calls `/api/grid/day` (at 13:20 no game page did: they used synthetic data).
+- [ ] `/api/health` shows `mistral: true` and `langfuse: true` on the demo server.
+- [ ] One orchestrator run on a November 2026 day ends with a proposal, and its Langfuse trace opens.
+- [ ] In that run the drafter step shows `mistral-large-latest`, not `rule` (at 14:05 it fell back to `rule`: if so, say "the orchestrator is Mistral Large" and do not credit the drafter to it).
+- [ ] The Langfuse tab and the ClickHouse SQL console are already open, logged in.
+- [ ] The demo day has a backup file in `data/grid/` (used if ClickHouse is unreachable).
+
+## Opening — 20 seconds
+
+> Tomorrow at 6 pm, Texas will need a certain amount of electricity. Nobody knows exactly how much. If the operator guesses too low, zones go dark, as in February 2021. If it guesses too high, it pays for plants that run for nothing.
+>
+> Ahead of Time is a control room for that decision. Timestral forecasts tomorrow's load in the 8 ERCOT zones, a team of Mistral agents turns the forecast into a plan, and a human signs it. You are the human.
+
+## Demo — 2 minutes
+
+Each step names the criterion it earns. Say the name out loud, it is on screen too.
+
+### 1. ClickHouse usage — 20 seconds
+
+Open the day picker, choose a November 2026 day.
+
+> Everything you see is read live from ClickHouse: 49.5 million hourly points — 17 years of ERCOT load, the 2025–2026 EIA feed, wind, solar and weather. Forecasts, agent steps and scores are stored in the same database, and the scores are computed by a SQL view, not by our Python.
+
+Show `/api/grid/stats` or the SQL view `forecast_scores_eia` for two seconds.
+
+### 2. Forecast + prescription — 35 seconds
+
+Show the 8 zones: grey history, Timestral median, q10–q90 band, capacity line.
+
+> Timestral-123M, zero training, sees the load up to midnight and the temperature forecast issued the day before. It gives a median and an 80 % band for each of the next 24 hours. Where the band crosses the capacity line, we have a risk, and a risk needs a decision: which zones get the reserve units.
+
+### 3. Multi-agent orchestration — 30 seconds
+
+Click "Run the agents" **at the start of step 1**, not here: at 14:15 a run took 47 seconds (drafter about 40), longer than this step. Talk through steps 1 and 2 while it runs, and keep one finished run of the same day ready in case it is slower.
+
+> Six roles. The orchestrator plans. The data agent queries ClickHouse. The forecast agent reads Timestral. The critic checks the band against recent days and can reject the forecast. The drafter, Mistral Large, writes the plan in plain words. Then it stops and waits for a human.
+
+### 4. Observability — 15 seconds
+
+Switch to the Langfuse tab, open the trace of the run just launched.
+
+> Every step is traced: prompt, answer, tokens, cost, duration, and the critic's score. This run cost a few cents.
+
+### 5. Decision and impact — 20 seconds
+
+Back to the game. Approve the plan (or let the room choose a zone), then reveal the real load.
+
+> Here is what actually happened that day. The plan held, or it did not, and the score says by how much. The decision is recorded next to the forecast it was based on.
+
+## The honest numbers — 20 seconds
+
+> We tested on 32 days after Timestral's release, so it cannot have seen them. Per zone, its error is 4.2 %, against 8.9 % for the same-hour-last-week baseline and 6.4 % for yesterday's curve. Its band contains the truth 79.5 % of the time for a target of 80. ERCOT's own forecaster is still better on the state total: 1.1 % against our 2.1 %. We beat it 7 days out of 32.
+
+## Close — 15 seconds
+
+> And February 15th, 2021, the day of the blackout? Our critic rejects the forecast: the band is wrong, and the system says so instead of acting on it. A forecast you can trust is one that tells you when not to trust it. Ahead of Time: forecast, plan, trace, decide.
+
+---
+
+# Likely jury questions
+
+## Could Timestral have seen these days during pretraining?
+
+Not the test days: 1 November to 2 December 2026, after its release on 15 October 2026. The champion configuration was chosen on July–October 2026 and written down before the test (`docs/prereg-texas.md`). The 2019–2021 days in the game are for the story, not for the score.
+
+## You score a holdout released at judging time. Can you run on it?
+
+The rule says: "We also score you on a holdout we only release at judging time." The forecast step takes a date and the series up to the evening before, nothing else: `scripts/forecast_day.py <date>` writes the 24 hourly values with their band to ClickHouse, and the SQL view scores them once the real values are loaded. It needs Timestral installed on the machine that runs it. Check before judging that this command runs on the demo machine; do not promise it otherwise.
+
+## Is the weather leaking the future?
+
+No. The covariate is the temperature forecast issued the day before (Open-Meteo previous runs), not the observed temperature. With the observed temperature the error would be 4.10 % instead of 4.15 %.
+
+## Why are you worse than ERCOT?
+
+ERCOT's forecaster is trained on this grid with its own weather models and is only published for the total. Ours is a general model with no training, and it gives all 8 zones plus a calibrated band. The gap on the total is 0.98 point, confidence interval 0.57 to 1.42.
+
+## Is Timestral called from SQL?
+
+No. The forecasts are produced in Python and written to ClickHouse; reading, joining and scoring happen in SQL. Say it as it is.
+
+## Where does the capacity line come from?
+
+It is a game assumption: 95 % of the zone's peak over the previous 7 days. It is not ERCOT's real installed capacity, and the API labels it as such.
+
+## What happened on 15 February 2021?
+
+The measured load collapsed because of rolling blackouts, so any load forecast looks wrong that day. The critic measured a 10 % band coverage and rejected the forecast. We did not widen the bands to hide it.
+
+## What is not done?
+
+The agents propose; nothing is executed on a real grid. Wind is forecast for the ERCOT total only, and its band is too narrow: see below.
+
+## And wind?
+
+Same 32 test days, ERCOT total wind output, Timestral-123M with the wind forecast issued the day before: error is 20.8 % of production, against 52.6 % for yesterday's curve. The band contains the truth 71 % of the time for a target of 80, so it is too narrow. Recalibrating the band on the previous 28 days brings it to 76.2 % (run `texas-test-eolien-calibre`, same median); that step was added after we saw the test result, so quote 71 % as the pre-registered figure. November was windier than the months used to choose the setup.
+
+---
+
+## Demo fallback
+
+If ClickHouse is unreachable, `/api/grid/day` serves `data/grid/<date>.json` for 2019-08-12, 2020-05-12, 2021-02-15 and eight November 2026 days (3, 6, 10, 13, 17, 20, 24, 27), and the answer carries `"source": "fichier de secours"`. Say out loud that the demo is on the backup file.

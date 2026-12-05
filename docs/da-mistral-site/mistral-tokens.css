@@ -1,0 +1,63 @@
+/* Tokens relevés sur https://mistral.ai/fr le 5 déc. 2026 (CSS public du site, build Astro + Tailwind v4).
+   À coller en tête d'une page de démo. Les polices ALTMistral sont propriétaires : ne pas les copier,
+   utiliser Inter (libre) comme remplaçant, et Space Mono / DM Mono (libres, Google Fonts) pour le mono. */
+:root {
+  /* Fonds */
+  --m-bg:            #fafaf4; /* cream-50 : fond clair principal */
+  --m-bg-2:          #f2f1e8; /* cream-100 : panneau latéral, bandeaux */
+  --m-bg-dark:       #101013; /* steel-950 : sections sombres, bouton principal */
+  --m-bg-dark-2:     #1a1a1e; /* steel-900 */
+  --m-bg-dark-3:     #27272b; /* steel-800 */
+  --m-navy:          #151524; /* navy-950 : « noir Mistral » */
+
+  /* Texte */
+  --m-text:          #101013; /* sur fond clair */
+  --m-text-invert:   #fafaf4; /* sur fond sombre */
+  --m-text-muted:    #6d6d78; /* steel-500 */
+  --m-text-faint:    #a1a1aa; /* steel-400 */
+
+  /* Bordures (fines, 1 px, partout : grille visible) */
+  --m-border:        #e4e3de;
+  --m-border-dark:   #474754;
+
+  /* Dégradé de marque (logo pixel « M », du haut vers le bas) */
+  --m-yellow:        #ffaf01;
+  --m-amber:         #ff8204;
+  --m-orange:        #fa500f;
+  --m-red:           #e61300;
+  --m-crimson:       #c4001d;
+  --m-brand-gradient: linear-gradient(180deg, #ffd800 0%, #ffaf01 20%, #ff8204 40%, #fa500f 60%, #e61300 80%, #c4001d 100%);
+
+  /* Accents secondaires */
+  --m-blue:          #0082e6; /* grands aplats (page Studio) */
+  --m-blue-dark:     #044298;
+  --m-green:         #3aa475; /* succès */
+  --m-lavender:      #b442d7;
+
+  /* États */
+  --m-success-bg:    #ddf8ee; --m-success: #318e68;
+  --m-warning-bg:    #fff4d2; --m-warning: #a77201;
+  --m-danger-bg:     #ffe0de; --m-danger:  #ad0e00;
+  --m-info-bg:       #e0efff; --m-info:    #0262bf;
+
+  /* Typo */
+  --m-font-display:  "ALTMistral", "Inter", system-ui, sans-serif;
+  --m-font-body:     "Inter", system-ui, sans-serif;
+  --m-font-mono:     "Space Mono", "DM Mono", ui-monospace, monospace; /* labels en MAJUSCULES */
+
+  /* Rayons : très peu arrondis */
+  --m-radius-sm: .25rem; --m-radius-md: .375rem; --m-radius-lg: .5rem;
+
+  /* Animations d'entrée des blocs pixel du logo */
+  --m-ease-in: .7s ease-out both;
+}
+
+/* Exemples de composants dans l'esprit du site */
+.m-btn        { font: 500 14px/1 var(--m-font-body); height: 40px; padding: 0 14px; border-radius: var(--m-radius-md);
+                background: var(--m-bg-dark); color: var(--m-text-invert); border: 0; display: inline-flex; align-items: center; gap: 8px; }
+.m-btn:hover  { background: var(--m-bg-dark-3); }
+.m-btn-ghost  { background: #07070b0d; color: var(--m-text); }
+.m-label      { font: 400 11px/1.2 var(--m-font-mono); text-transform: uppercase; letter-spacing: .04em; color: var(--m-text-muted); }
+.m-h1         { font: 500 clamp(40px, 6vw, 88px)/1.02 var(--m-font-display); letter-spacing: -.03em; color: var(--m-text); }
+.m-card       { background: var(--m-bg); border: 1px solid var(--m-border); border-radius: 0; padding: 24px; }
+.m-grid-lines { background: var(--m-bg); border-left: 1px solid var(--m-border); border-right: 1px solid var(--m-border); }

@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Ahead of Time — point-in-time NVDA volatility forecasting and human-approved simulated risk decisions.">
+  <title>Ahead of Time — NVDA risk rehearsal</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to demo</a>
+  <div class="page-glow" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="#main" aria-label="Ahead of Time home"><span class="brand-mark" aria-hidden="true">A/</span><span>AHEAD <strong>OF TIME</strong></span></a>
+    <div class="topbar-right">
+      <span id="mock-badge" class="tag tag-warning" hidden>MOCK DATA</span>
+      <span class="integrity"><span class="status-dot"></span> POINT-IN-TIME</span>
+      <span class="tag">NVDA · 5 MIN</span>
+    </div>
+  </header>
+
+  <main id="main" class="shell">
+    <section class="hero" aria-labelledby="hero-title">
+      <div><p class="eyebrow">MISTRAL × CLICKHOUSE · RISK REHEARSAL</p><h1 id="hero-title">Freeze the moment.<br><span>See what comes next.</span></h1></div>
+      <div class="hero-copy">
+        <p>Replay an NVIDIA announcement with only the information public at that second. Forecast 30 minutes of volatility, approve a simulated risk action, then reveal the outcome.</p>
+        <div class="hero-tags" aria-label="Demo properties"><span>6 × 5 min horizon</span><span>Human in the loop</span><span>Every run traced</span></div>
+      </div>
+    </section>
+
+    <div id="system-health" class="system-health" aria-label="Backend services" aria-live="polite">
+      <span class="health-label">LIVE SYSTEM</span>
+      <span id="health-data" class="health-badge is-pending"><i></i>Checking data…</span>
+      <span id="health-forecast" class="health-badge is-pending"><i></i>Checking forecast…</span>
+      <span id="health-mistral" class="health-badge is-pending"><i></i>Checking agent…</span>
+      <span id="health-langfuse" class="health-badge is-pending"><i></i>Checking traces…</span>
+    </div>
+
+    <nav class="stepper" aria-label="Demo flow">
+      <a id="step-freeze" href="#scenario" class="step is-active"><span>01</span><strong>Freeze</strong><small>Set the clock</small></a>
+      <a id="step-forecast" href="#forecast" class="step"><span>02</span><strong>Forecast</strong><small>Next 30 minutes</small></a>
+      <a id="step-reveal" href="#reveal" class="step"><span>03</span><strong>Reveal</strong><small>Face the outcome</small></a>
+      <a id="step-backtest" href="#backtest" class="step"><span>04</span><strong>Validate</strong><small>Held-out backtest</small></a>
+    </nav>
+
+    <div id="global-error" class="alert alert-error" role="alert" hidden>
+      <div><strong>Something went wrong</strong><p id="global-error-text"></p></div>
+      <button id="dismiss-error" class="icon-button" type="button" aria-label="Dismiss error">×</button>
+    </div>
+
+    <section id="scenario" class="panel scenario-panel" aria-labelledby="scenario-title">
+      <div class="section-heading">
+        <div class="section-number">01</div>
+        <div><p class="eyebrow">THE INFORMATION BARRIER</p><h2 id="scenario-title">Choose a public announcement</h2></div>
+        <span class="lock-chip"><span aria-hidden="true">⌁</span> Clock frozen</span>
+      </div>
+      <div class="scenario-grid">
+        <div class="scenario-picker">
+          <label for="scenario-select">Scenario</label>
+          <div class="select-wrap"><select id="scenario-select" disabled><option>Loading scenarios…</option></select></div>
+          <div class="cutoff-card"><span class="cutoff-icon" aria-hidden="true">◷</span><div><small>CLICKHOUSE DATA CUTOFF</small><strong id="cutoff-ny">—</strong><span id="cutoff-paris">—</span></div></div>
+          <p id="history-summary" class="data-summary" aria-live="polite">Waiting for the point-in-time snapshot…</p>
+        </div>
+        <article class="announcement" aria-labelledby="announcement-title">
+          <div class="announcement-topline"><span id="announcement-category" class="tag">ANNOUNCEMENT</span><span id="announcement-symbol" class="symbol">NVDA</span></div>
+          <h3 id="announcement-title">Loading the announcement…</h3>
+          <p id="announcement-text" class="announcement-text"></p>
+          <div class="publication-grid">
+            <div><small>PUBLIC · NEW YORK</small><strong id="published-ny">—</strong></div>
+            <div><small>PUBLIC · PARIS</small><strong id="published-paris">—</strong></div>
+          </div>
+          <a id="announcement-source" class="source-link" href="#" target="_blank" rel="noopener noreferrer" hidden><span>View primary source</span><span aria-hidden="true">↗</span></a>
+        </article>
+      </div>
+    </section>
+
+    <section class="charts-grid" aria-label="Point-in-time market data">
+      <article class="panel chart-panel">
+        <div class="chart-heading">
+          <div><p class="eyebrow">MARKET HISTORY</p><h2>NVDA price</h2></div>
+          <div class="chart-legend" aria-label="Price legend"><span><i class="legend-candle"></i> Observed</span><span id="future-price-legend" class="future-legend" hidden><i class="legend-candle future"></i> Revealed</span></div>
+        </div>
+        <div class="chart-wrap price-wrap"><canvas id="price-chart" role="img" aria-label="NVDA five-minute candles, ending at the announcement cutoff"></canvas><div id="price-empty" class="chart-empty">Loading price history…</div></div>
+        <div class="chart-footer"><span>USD · 5-minute OHLC</span><span id="price-range">—</span></div>
+      </article>
+      <article class="panel chart-panel">
+        <div class="chart-heading"><div><p class="eyebrow">ABSOLUTE LOG RETURN</p><h2>Volatility <span class="unit">/ bps</span></h2></div><span id="volatility-state" class="tag">OBSERVED ONLY</span></div>
+        <div class="chart-wrap volatility-wrap"><canvas id="volatility-chart" role="img" aria-label="Observed volatility and, after a forecast, the next 30-minute prediction interval"></canvas><div id="volatility-empty" class="chart-empty">Loading volatility history…</div></div>
+        <div class="chart-footer"><span>| log return | · basis points</span><span>No actuals before reveal</span></div>
+      </article>
+    </section>
+
+    <section id="forecast" class="panel forecast-panel" aria-labelledby="forecast-heading">
+      <div class="section-heading">
+        <div class="section-number">02</div><div><p class="eyebrow">THE NEXT SIX CANDLES</p><h2 id="forecast-heading">Forecast the next 30 minutes</h2></div><span class="model-chip">TIMESTRAL</span>
+      </div>
+      <div class="forecast-grid">
+        <div class="forecast-controls">
+          <fieldset id="mode-fieldset">
+            <legend>Forecast condition</legend>
+            <label class="mode-option"><input type="radio" name="mode" value="baseline"><span class="mode-check" aria-hidden="true"></span><span><strong>Persistence</strong><small>Baseline · last observed regime</small></span><span class="mode-index">A</span></label>
+            <label class="mode-option"><input type="radio" name="mode" value="market"><span class="mode-check" aria-hidden="true"></span><span><strong>Timestral · market</strong><small>Price and volatility history only</small></span><span class="mode-index">B</span></label>
+            <label class="mode-option"><input type="radio" name="mode" value="market_news" checked><span class="mode-check" aria-hidden="true"></span><span><strong>Timestral · market + news</strong><small>Adds only news public at cutoff</small></span><span class="mode-index">C</span></label>
+          </fieldset>
+          <button id="forecast-button" class="button button-primary button-large" type="button" disabled><span>Forecast next 30 min</span><span aria-hidden="true">→</span></button>
+          <p class="control-note"><span aria-hidden="true">▣</span> The API cannot return actuals until a forecast run exists.</p>
+        </div>
+        <div id="forecast-placeholder" class="forecast-placeholder"><span class="placeholder-orbit" aria-hidden="true"></span><h3>Your forecast will appear here</h3><p>Median, q10–q90 interval and spike score.<br>No future observations are used.</p></div>
+        <div id="forecast-loading" class="forecast-placeholder forecast-loading" role="status" aria-live="polite" hidden>
+          <span class="placeholder-orbit" aria-hidden="true"></span>
+          <h3 id="forecast-loading-title">Timestral computing…</h3>
+          <p>Six 5-minute steps · CPU inference can take 20–30 seconds.<br>No future observations are being loaded.</p>
+          <code id="forecast-elapsed">0.0 s</code>
+        </div>
+        <div id="forecast-result" class="forecast-result" hidden>
+          <div class="score-row">
+            <div class="score-block"><small>30-MIN VOLATILITY SCORE</small><div><strong id="forecast-score">—</strong><span>bps</span></div><p>Mean of six forecast medians</p></div>
+            <div class="threshold-block"><small>SPIKE THRESHOLD</small><strong id="forecast-threshold">—</strong><span>dev q0.80</span></div>
+            <div id="spike-badge" class="spike-badge">—</div>
+          </div>
+          <div class="run-meta">
+            <div><small>RUN ID</small><code id="run-id" title="">—</code></div>
+            <div><small>COMPUTE</small><strong id="run-duration">—</strong></div>
+            <div><small>MODEL</small><strong id="run-model">—</strong></div>
+            <a id="trace-link" class="trace-link" href="#" target="_blank" rel="noopener noreferrer" hidden>Open Langfuse trace <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
+      </div>
+
+      <article id="decision-card" class="decision-card" aria-labelledby="decision-heading" hidden>
+        <div class="agent-icon" aria-hidden="true">M×</div>
+        <div class="decision-main">
+          <div class="decision-topline"><div><p class="eyebrow">MISTRAL LARGE 4 · SIMULATED RISK AGENT</p><h3 id="decision-heading">Proposed action</h3></div><span id="decision-status" class="status-badge">PENDING</span></div>
+          <div class="decision-action-row"><strong id="decision-action">—</strong><span id="decision-duration">—</span><span id="decision-confidence">—</span></div>
+          <p id="decision-rationale" class="decision-rationale"></p>
+          <p class="human-note"><span aria-hidden="true">◇</span> Proposal only. No action is executed; human validation is required.</p>
+        </div>
+        <div class="decision-actions"><button id="approve-button" class="button button-approve" type="button">Approve <span aria-hidden="true">✓</span></button><button id="reject-button" class="button button-reject" type="button">Reject <span aria-hidden="true">×</span></button><small id="decision-source">—</small></div>
+      </article>
+    </section>
+
+    <section id="reveal" class="panel reveal-panel" aria-labelledby="reveal-heading">
+      <div class="section-heading"><div class="section-number">03</div><div><p class="eyebrow">LIFT THE INFORMATION BARRIER</p><h2 id="reveal-heading">Reveal what actually happened</h2></div><span id="reveal-lock" class="lock-chip">Locked until forecast</span></div>
+      <div class="reveal-layout">
+        <div class="reveal-copy"><p>Fetch the six realized volatility values and future NVDA candles, then compare the forecast with reality.</p><p class="control-note">This is the first request that can return post-cutoff observations.</p><button id="reveal-button" class="button button-secondary button-large" type="button" disabled><span>Reveal actual</span><span aria-hidden="true">↗</span></button></div>
+        <div id="verdict-placeholder" class="verdict-placeholder"><span aria-hidden="true">?</span><p>The outcome stays hidden<br>until you ask for it.</p></div>
+        <div id="verdict" class="verdict" hidden aria-live="polite"><p class="eyebrow">FORECAST VERDICT</p><h3 id="verdict-title">—</h3><p id="verdict-description">—</p><div class="verdict-metrics"><div><small>PREDICTED</small><strong id="verdict-predicted">—</strong></div><div><small>ACTUAL</small><strong id="verdict-actual">—</strong></div><div><small>ACTUAL SCORE</small><strong id="verdict-score">—</strong></div></div></div>
+      </div>
+    </section>
+
+    <section id="backtest" class="panel backtest-panel" aria-labelledby="backtest-heading">
+      <div class="section-heading"><div class="section-number">04</div><div><p class="eyebrow">NOT JUST ONE GOOD DEMO</p><h2 id="backtest-heading">Held-out backtest</h2></div><button id="backtest-button" class="button button-ghost" type="button">Load backtest <span aria-hidden="true">↓</span></button></div>
+      <p class="backtest-intro">Persistence vs Timestral on market data vs Timestral with point-in-time news. Lower MAE is better; coverage measures realized values inside q10–q90.</p>
+      <div id="backtest-content" hidden>
+        <div class="backtest-meta"><div><small>TEST PERIOD</small><strong id="backtest-period">—</strong></div><div><small>WINDOWS</small><strong id="backtest-windows">—</strong></div><div><small>AGENT PAUSES</small><strong id="backtest-pauses">—</strong></div><div><small>SPIKES COVERED</small><strong id="backtest-covered">—</strong></div></div>
+        <div class="backtest-regime" aria-label="Spike threshold and regime caveat">
+          <div><small>DEV SPIKE THRESHOLD</small><strong id="backtest-threshold">—</strong></div>
+          <div><small>REALIZED SPIKES IN TEST</small><strong id="backtest-spike-share">—</strong></div>
+          <p id="backtest-regime-note">The September–October development threshold is low for November’s crisis regime. Interpret the realized spike share and alert trade-off in that context.</p>
+        </div>
+        <div id="backtest-slices" class="backtest-slices" role="group" aria-label="Backtest window subset" hidden>
+          <button type="button" data-kind="all" class="is-active" aria-pressed="true">All windows</button>
+          <button type="button" data-kind="news" aria-pressed="false">News</button>
+          <button type="button" data-kind="no_news" aria-pressed="false">No news</button>
+        </div>
+        <p id="backtest-slice-note" class="backtest-slice-note" aria-live="polite"></p>
+        <div id="backtest-comparisons" class="backtest-comparisons" aria-label="Paired model comparisons" hidden>
+          <div class="comparison-heading"><h3>Paired MAE differences</h3><span>Negative = first condition better · bootstrap 95% CI</span></div>
+          <div id="backtest-comparison-list"></div>
+        </div>
+        <div class="backtest-grid">
+          <div class="table-wrap"><table><caption class="sr-only">Backtest metrics for the three forecast conditions</caption><thead><tr><th scope="col">Condition</th><th scope="col">MAE ↓</th><th scope="col">Hits</th><th scope="col">Missed</th><th scope="col">False alarms</th><th scope="col">q10–q90 coverage</th></tr></thead><tbody id="backtest-body"></tbody></table><p id="backtest-generated" class="generated-at">—</p></div>
+          <div class="backtest-chart-wrap"><h3>Forecast error by condition</h3><div class="backtest-canvas"><canvas id="backtest-chart" role="img" aria-label="Bar chart comparing mean absolute error across forecast conditions"></canvas></div><span>MAE · bps · lower is better</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer shell"><div><strong>AHEAD OF TIME</strong><span>Point-in-time intelligence for volatile moments.</span></div><p>Simulated risk decisions only · Not investment advice.</p></footer>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <noscript><div class="noscript">This demo requires JavaScript. No future market data is embedded in this page.</div></noscript>
+</body>
+</html>

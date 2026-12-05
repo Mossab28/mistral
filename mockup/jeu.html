@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La salle contre l'IA · maquette 3D</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#0b0705;color:#fff7ee;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab}
+.ui{position:fixed;z-index:5}
+#top{top:0;left:0;right:0;padding:14px 18px 34px;pointer-events:none;background:linear-gradient(#000d 35%,#0000)}#head,#sub{max-width:min(56vw,800px)}
+.brand{font:700 12px/1 ui-monospace,monospace;letter-spacing:.18em;text-transform:uppercase;color:#ffaf00}
+.brand a{color:#ffaf00;pointer-events:auto}
+#round{margin-top:8px;font:700 13px ui-monospace,monospace;color:#fff;background:#fa500f;display:inline-block;padding:4px 9px}
+#head{font-size:clamp(20px,2.6vw,38px);font-weight:800;line-height:1.1;margin:8px 0 4px;text-shadow:0 2px 12px #000}
+#sub{font-size:clamp(12px,1.1vw,16px);color:#ffd9b0;text-shadow:0 1px 6px #000}
+#tag{top:14px;right:18px;font:11px ui-monospace,monospace;color:#ffd9b0;background:#000a;padding:5px 8px;border:1px solid #fa500f66}
+#timer{top:52px;right:18px;width:92px;height:92px;display:none}
+#timer svg{transform:rotate(-90deg)}#timer b{position:absolute;inset:0;display:grid;place-items:center;font:800 30px ui-monospace,monospace}
+#card{left:18px;top:50%;transform:translateY(-42%);width:min(350px,30vw);background:#150c07e6;border:2px solid #fa500f;padding:16px;display:none;box-shadow:8px 8px 0 #e1050055}
+#card h3{margin:0 0 8px;font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:#ffaf00}
+#card .big{font:800 34px/1 ui-monospace,monospace;color:#ffd800}
+#card p{margin:8px 0;font-size:14px;line-height:1.4}
+#card .sm{font-size:11px;color:#c9a98a}
+.qr{width:120px;height:120px;background:#fff;display:grid;grid-template-columns:repeat(11,1fr);padding:6px;margin:8px 0}
+.qr i{background:#000}.qr i.o{background:#fff}
+#score{left:50%;bottom:118px;transform:translateX(-50%);display:none;gap:12px}
+.sc{background:#150c07ee;border:2px solid #5a3a22;padding:10px 16px;min-width:150px;text-align:center}
+.sc.ok{border-color:#ffd800;box-shadow:0 0 22px #ffaf0088}.sc .n{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#ffd9b0}
+.sc .v{font-size:19px;font-weight:800;margin:4px 0}.sc .p{font:800 15px ui-monospace,monospace}.sc.ok .p{color:#ffd800}.sc .p{color:#8a6a55}
+#final{left:50%;top:50%;transform:translate(-50%,-50%);background:#150c07f2;border:3px solid #ffaf00;padding:22px 28px;display:none;text-align:center;width:min(680px,80vw)}
+#final h2{margin:0 0 4px;font-size:clamp(18px,2.2vw,30px)}#final table{margin:12px auto;border-collapse:collapse;font-size:15px}
+#final td,#final th{padding:5px 14px;border-bottom:1px solid #5a3a22}#final .tot td{font:800 26px ui-monospace,monospace;color:#ffd800;border:0}
+#final .msg{font-size:clamp(14px,1.5vw,20px);color:#ffd9b0;margin-top:8px}#final .sm{font-size:11px;color:#c9a98a;margin-top:10px}
+#bot{left:0;right:0;bottom:0;padding:8px 16px 10px;background:linear-gradient(#0000,#000d 40%)}
+#say{font-size:clamp(12px,1.15vw,16px);color:#ffe9cf;margin:0 250px 8px 0;min-height:2.6em}
+#bar{display:flex;gap:6px;align-items:center;margin-right:250px;flex-wrap:wrap}
+#bar button{font:700 12px ui-monospace,monospace;background:#fa500f;color:#fff;border:0;padding:8px 12px;cursor:pointer}
+#bar button.g{background:#2a1a10;color:#ffd9b0}
+#steps{display:flex;gap:3px;flex:1;min-width:120px}#steps i{flex:1;height:8px;background:#3a2516;cursor:pointer}#steps i.on{background:#ffaf00}#steps i.rs{margin-left:6px}
+#stepn{font:12px ui-monospace,monospace;color:#ffd9b0;min-width:150px}
+#phone{right:16px;bottom:12px;width:226px;background:#111;border:3px solid #333;border-radius:26px;padding:12px 10px;box-shadow:0 10px 30px #000}
+#phone h4{margin:0 0 6px;font:700 11px ui-monospace,monospace;color:#ffaf00;text-align:center;letter-spacing:.1em}
+#ph{background:#1b100a;border-radius:14px;padding:10px;min-height:206px;font-size:13px}
+#ph input[type=text]{width:100%;padding:7px;background:#000;border:1px solid #5a3a22;color:#fff;margin:6px 0}
+#ph button{display:block;width:100%;margin:5px 0;padding:8px;font:700 13px system-ui;background:#2a1a10;color:#fff;border:2px solid #5a3a22;cursor:pointer;text-align:left}
+#ph button.go{background:#fa500f;border-color:#fa500f;text-align:center}#ph button.sel{border-color:#ffd800;background:#4a2a10}
+#ph button:disabled{opacity:.45;cursor:default}#ph .m{color:#c9a98a;font-size:11px}#ph .pts{font:800 26px ui-monospace,monospace;color:#ffd800;text-align:center}
+#hint{left:18px;bottom:112px;font:11px ui-monospace,monospace;color:#c9a98a;pointer-events:none}
+#err{inset:0;display:none;place-items:center;text-align:center;padding:30px;background:#0b0705;z-index:9}
+</style></head><body>
+<canvas id="c"></canvas>
+<div class="ui" id="top"><div class="brand">Ahead of Time · La salle contre l'IA · <a href="index.html">← démo</a></div>
+<div id="round"></div><div id="head"></div><div id="sub"></div></div>
+<div class="ui" id="tag">maquette · votes de la salle simulés · cours et prévisions réels</div>
+<div class="ui" id="timer"><svg width="92" height="92"><circle cx="46" cy="46" r="40" fill="#000a" stroke="#3a2516" stroke-width="8"/><circle id="ring" cx="46" cy="46" r="40" fill="none" stroke="#ffaf00" stroke-width="8" stroke-dasharray="251.3"/></svg><b id="tn">20</b></div>
+<div class="ui" id="card"></div>
+<div class="ui" id="score"></div>
+<div class="ui" id="final"></div>
+<div class="ui" id="hint">glisser pour tourner · molette pour zoomer</div>
+<div class="ui" id="bot"><div id="say"></div>
+<div id="bar"><button class="g" id="prev">←</button><button id="next">Suivant →</button><span id="stepn"></span><div id="steps"></div></div></div>
+<div class="ui" id="phone"><h4>TÉLÉPHONE D'UN SPECTATEUR</h4><div id="ph"></div></div>
+<div class="ui" id="err"><div><h2>La 3D ne démarre pas ici</h2><p>Ce navigateur n'a pas WebGL. Ouvre la page dans Chrome ou Safari.</p></div></div>
+<script src="three.min.js"></script>
+<script>
+const D={"meta": {"threshold": 13.306, "model": "mistralai/Timestral-28M", "decision": {"policy": "rule", "on": "market_news", "pauses": 68, "spikes": 70, "spikes_covered": 57, "share_spikes_covered": 0.814, "pause_precision": 0.838}, "n_windows": 94, "n_spikes": 70}, "rounds": [{"as_of": "2026-11-18T18:30:00Z", "date": "mercredi 18 novembre 2026", "headline": null, "teaser": "Une après-midi ordinaire à Wall Street. Rien dans l'actualité.", "as_of_et": "13:30", "kind": "no_news", "ia": 12.27, "ia_action": "monitor", "actual": 4.79, "history": [{"t": "11:00", "c": 152.29, "s": 63.1}, {"t": "11:05", "c": 152.82, "s": 35.1}, {"t": "11:10", "c": 152.46, "s": 23.6}, {"t": "11:15", "c": 152.18, "s": 18.2}, {"t": "11:20", "c": 152.67, "s": 31.9}, {"t": "11:25", "c": 152.0, "s": 44.0}, {"t": "11:30", "c": 152.01, "s": 0.3}, {"t": "11:35", "c": 151.67, "s": 22.1}, {"t": "11:40", "c": 151.57, "s": 6.6}, {"t": "11:45", "c": 151.85, "s": 18.5}, {"t": "11:50", "c": 151.03, "s": 54.1}, {"t": "11:55", "c": 151.67, "s": 42.3}, {"t": "12:00", "c": 152.24, "s": 37.5}, {"t": "12:05", "c": 151.88, "s": 23.7}, {"t": "12:10", "c": 151.39, "s": 32.3}, {"t": "12:15", "c": 152.19, "s": 52.7}, {"t": "12:20", "c": 152.57, "s": 24.9}, {"t": "12:25", "c": 152.85, "s": 18.4}, {"t": "12:30", "c": 152.73, "s": 7.9}, {"t": "12:35", "c": 152.06, "s": 43.9}, {"t": "12:40", "c": 152.07, "s": 0.5}, {"t": "12:45", "c": 151.87, "s": 13.2}, {"t": "12:50", "c": 151.93, "s": 4.3}, {"t": "12:55", "c": 151.79, "s": 9.6}, {"t": "13:00", "c": 151.71, "s": 4.9}, {"t": "13:05", "c": 151.34, "s": 25.0}, {"t": "13:10", "c": 151.4, "s": 4.2}, {"t": "13:15", "c": 151.79, "s": 25.7}, {"t": "13:20", "c": 152.16, "s": 24.3}, {"t": "13:25", "c": 152.13, "s": 2.0}], "future": [{"t": "13:30", "c": 152.18, "s": 3.3}, {"t": "13:35", "c": 152.16, "s": 1.3}, {"t": "13:40", "c": 152.26, "s": 6.6}, {"t": "13:45", "c": 152.19, "s": 4.6}, {"t": "13:50", "c": 152.21, "s": 1.3}, {"t": "13:55", "c": 152.39, "s": 11.7}]}, {"as_of": "2026-11-12T13:52:41Z", "date": "jeudi 12 novembre 2026", "headline": "Jensen Huang démissionne ; Colette Kress devient CEO par intérim", "teaser": "8-K déposé à la SEC avant l'ouverture. On prévoit les 30 premières minutes de séance.", "as_of_et": "08:52", "kind": "news", "ia": 23.41, "ia_action": "pause_new_orders", "actual": 131.83, "history": [{"t": "13:30", "c": 177.14, "s": 2.3}, {"t": "13:35", "c": 177.26, "s": 6.8}, {"t": "13:40", "c": 177.29, "s": 1.7}, {"t": "13:45", "c": 177.1, "s": 11.0}, {"t": "13:50", "c": 177.16, "s": 3.7}, {"t": "13:55", "c": 176.87, "s": 16.6}, {"t": "14:00", "c": 176.46, "s": 23.0}, {"t": "14:05", "c": 176.07, "s": 21.8}, {"t": "14:10", "c": 176.03, "s": 2.6}, {"t": "14:15", "c": 175.45, "s": 33.0}, {"t": "14:20", "c": 175.2, "s": 14.3}, {"t": "14:25", "c": 175.38, "s": 10.2}, {"t": "14:30", "c": 175.0, "s": 21.6}, {"t": "14:35", "c": 175.37, "s": 21.1}, {"t": "14:40", "c": 175.69, "s": 18.2}, {"t": "14:45", "c": 175.52, "s": 9.7}, {"t": "14:50", "c": 175.81, "s": 16.5}, {"t": "14:55", "c": 175.56, "s": 14.2}, {"t": "15:00", "c": 175.42, "s": 8.0}, {"t": "15:05", "c": 174.83, "s": 33.7}, {"t": "15:10", "c": 174.99, "s": 9.1}, {"t": "15:15", "c": 174.84, "s": 8.9}, {"t": "15:20", "c": 174.74, "s": 5.4}, {"t": "15:25", "c": 174.81, "s": 3.9}, {"t": "15:30", "c": 174.54, "s": 15.6}, {"t": "15:35", "c": 174.69, "s": 8.9}, {"t": "15:40", "c": 174.72, "s": 1.8}, {"t": "15:45", "c": 174.93, "s": 12.2}, {"t": "15:50", "c": 174.02, "s": 52.4}, {"t": "15:55", "c": 173.85, "s": 9.8}], "future": [{"t": "09:30", "c": 156.26, "s": 342.9}, {"t": "09:35", "c": 159.55, "s": 208.5}, {"t": "09:40", "c": 159.93, "s": 23.8}, {"t": "09:45", "c": 159.56, "s": 23.2}, {"t": "09:50", "c": 161.49, "s": 120.6}, {"t": "09:55", "c": 162.66, "s": 71.9}]}, {"as_of": "2026-12-03T15:00:00Z", "date": "jeudi 3 décembre 2026", "headline": "Jensen Huang auditionné par la commission bancaire du Sénat", "teaser": "Début de l'audition, 30 minutes après l'ouverture.", "as_of_et": "10:00", "kind": "news", "ia": 51.88, "ia_action": "pause_new_orders", "actual": 49.89, "history": [{"t": "14:00", "c": 152.53, "s": 6.9}, {"t": "14:05", "c": 152.93, "s": 25.9}, {"t": "14:10", "c": 153.25, "s": 21.2}, {"t": "14:15", "c": 153.21, "s": 2.6}, {"t": "14:20", "c": 152.97, "s": 15.7}, {"t": "14:25", "c": 153.14, "s": 11.1}, {"t": "14:30", "c": 152.61, "s": 34.7}, {"t": "14:35", "c": 152.64, "s": 2.0}, {"t": "14:40", "c": 152.68, "s": 2.9}, {"t": "14:45", "c": 152.74, "s": 3.6}, {"t": "14:50", "c": 152.73, "s": 1.0}, {"t": "14:55", "c": 152.84, "s": 7.6}, {"t": "15:00", "c": 152.82, "s": 1.3}, {"t": "15:05", "c": 152.93, "s": 6.9}, {"t": "15:10", "c": 152.64, "s": 18.7}, {"t": "15:15", "c": 152.57, "s": 4.3}, {"t": "15:20", "c": 152.55, "s": 1.3}, {"t": "15:25", "c": 152.45, "s": 7.2}, {"t": "15:30", "c": 152.54, "s": 5.9}, {"t": "15:35", "c": 152.46, "s": 5.2}, {"t": "15:40", "c": 152.67, "s": 14.1}, {"t": "15:45", "c": 152.82, "s": 9.8}, {"t": "15:50", "c": 152.76, "s": 3.6}, {"t": "15:55", "c": 151.83, "s": 61.4}, {"t": "09:30", "c": 147.18, "s": 71.9}, {"t": "09:35", "c": 148.76, "s": 107.4}, {"t": "09:40", "c": 148.68, "s": 5.7}, {"t": "09:45", "c": 147.6, "s": 72.9}, {"t": "09:50", "c": 148.13, "s": 35.8}, {"t": "09:55", "c": 149.11, "s": 65.9}], "future": [{"t": "10:00", "c": 149.09, "s": 1.7}, {"t": "10:05", "c": 148.6, "s": 32.9}, {"t": "10:10", "c": 147.59, "s": 67.7}, {"t": "10:15", "c": 148.96, "s": 92.6}, {"t": "10:20", "c": 147.98, "s": 66.7}, {"t": "10:25", "c": 148.54, "s": 37.8}]}]};
+const B=[{e:'😴',n:'Calme',d:'moins de 13 bps',c:0x2f9bd6,h:'#2f9bd6'},{e:'🌬️',n:'Agité',d:'13 à 35 bps',c:0xffd800,h:'#ffd800'},{e:'🌪️',n:'Tempête',d:'35 à 80 bps',c:0xf06000,h:'#ff7a1a'},{e:'💥',n:'Ouragan',d:'plus de 80 bps',c:0xe10500,h:'#e10500'}];
+const LIM=[13.3,35,80];const bk=x=>x<LIM[0]?0:x<LIM[1]?1:x<LIM[2]?2:3;
+// Votes SIMULÉS pour la maquette (en %), salle puis jury (5 jurés), validation jury [oui,non]
+const SIM=[{salle:[18,44,27,11],jury:[1,3,1,0],n:143,valid:[4,1]},{salle:[2,9,31,58],jury:[0,0,2,3],n:151,valid:[5,0]},{salle:[6,27,46,21],jury:[0,2,3,0],n:148,valid:[3,2]}];
+const amax=a=>a.indexOf(Math.max(...a));
+const R=D.rounds.map((r,i)=>({...r,truth:bk(r.actual),iaCat:bk(r.ia),salleCat:amax(SIM[i].salle),juryCat:amax(SIM[i].jury)}));
+const PH=['annonce','vote','salle','ia','revelation','score'];
+const PHN={lobby:'Accueil',annonce:'Annonce',vote:'Vote',salle:'La salle a parlé',ia:"L'IA répond",revelation:'Révélation',score:'Score',final:'Final'};
+const SAY={lobby:"« Bienvenue à Wall Street. Chaque chat dans cette salle, c'est l'un de vous. Scannez le QR code pour entrer. »",
+annonce:"« Voici une vraie annonce. On fige le marché à cette seconde. La question : est-ce que ça va s'affoler dans les 30 minutes ? »",
+vote:"« 20 secondes. Votez sur votre téléphone : votre chat va se placer sur la dalle que vous choisissez. »",
+salle:"« Regardez où la salle s'est rangée. Et le jury, sur son estrade, a voté à part. »",
+ia:"« Timestral, lui, a lu 1 024 bougies de marché. Mistral Large propose une décision. Jury : validez ou refusez. »",
+revelation:"« On relance le marché. Voici les 30 vraies minutes. »",
+score:"« Un point pour chaque camp qui avait vu juste. »",
+final:"« L'humain lit la nouvelle, la machine lit le marché. Ensemble, on voit venir la tempête. »"};
+const STEPS=[{p:'lobby'}];R.forEach((_,i)=>PH.forEach(p=>STEPS.push({p,r:i})));STEPS.push({p:'final'});
+const $=id=>document.getElementById(id);const f1=x=>x.toFixed(1).replace('.',',');
+let K=0,me={joined:false,name:'',jury:false,votes:[],valid:[],pts:0};
+
+/* ---------- three ---------- */
+let renderer;try{renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:true})}catch(e){$('err').style.display='grid';throw e}
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputEncoding=THREE.sRGBEncoding;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b0705);scene.fog=new THREE.Fog(0x0b0705,55,120);
+const cam=new THREE.PerspectiveCamera(45,1,.1,300);
+function rs(){renderer.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener('resize',rs);rs();
+scene.add(new THREE.AmbientLight(0xfff0e0,.62));
+const sun=new THREE.DirectionalLight(0xffffff,.75);sun.position.set(10,30,25);scene.add(sun);
+const pl1=new THREE.PointLight(0xfa500f,1.1,60);pl1.position.set(-20,12,-6);scene.add(pl1);
+const pl2=new THREE.PointLight(0xffaf00,1.1,60);pl2.position.set(20,12,-6);scene.add(pl2);
+const box=new THREE.BoxGeometry(1,1,1);
+const mats={};const lam=c=>mats[c]||(mats[c]=new THREE.MeshLambertMaterial({color:c}));
+const bas=(c,o=1)=>new THREE.MeshBasicMaterial({color:c,transparent:o<1,opacity:o});
+function bx(parent,m,sx,sy,sz,x,y,z){const o=new THREE.Mesh(box,m);o.scale.set(sx,sy,sz);o.position.set(x,y,z);parent.add(o);return o}
+function ctex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');draw(g,w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t}
+function label(txt,o={}){const s=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthTest:o.depth!==false}));s.h=o.h||1.2;
+ s.set=t=>{if(s.txt===t)return;s.txt=t;const fs=64,pad=18;const m=document.createElement('canvas').getContext('2d');m.font=`800 ${fs}px system-ui,sans-serif`;const w=Math.ceil(m.measureText(t).width)+pad*2;
+  if(s.material.map)s.material.map.dispose();s.material.map=ctex(w,fs+pad*2,(g,W,H)=>{if(o.bg){g.fillStyle=o.bg;g.fillRect(0,0,W,H)}g.font=`800 ${fs}px system-ui,sans-serif`;g.textBaseline='middle';g.fillStyle=o.color||'#fff';g.fillText(t,pad,H/2+3)});
+  s.material.needsUpdate=true;s.scale.set(s.h*w/(fs+pad*2),s.h,1)};s.set(txt);return s}
+
+/* ---------- la salle (hall façon Wall Street) ---------- */
+const hall=new THREE.Group();scene.add(hall);
+const floorT=ctex(256,256,(g,W)=>{g.fillStyle='#1a100a';g.fillRect(0,0,W,W);g.strokeStyle='#3a2415';g.lineWidth=4;g.strokeRect(0,0,W,W);g.fillStyle='#22140c';g.fillRect(8,8,W/2-12,W/2-12);g.fillRect(W/2+4,W/2+4,W/2-12,W/2-12)});
+floorT.wrapS=floorT.wrapT=THREE.RepeatWrapping;floorT.repeat.set(18,14);
+const fl=new THREE.Mesh(new THREE.PlaneGeometry(90,70),new THREE.MeshLambertMaterial({map:floorT}));fl.rotation.x=-Math.PI/2;fl.position.z=2;hall.add(fl);
+bx(hall,lam(0x140c08),90,30,1,0,15,-20);                       // mur du fond
+bx(hall,lam(0x100a06),1,30,70,-32,15,2);bx(hall,lam(0x100a06),1,30,70,32,15,2); // murs latéraux
+for(const x of[-27,27])for(const z of[-14,-3,8,19]){            // colonnes néo-classiques
+ bx(hall,lam(0xd8c8b0),2.4,1,2.4,x,.5,z);bx(hall,lam(0xefe2cc),1.6,20,1.6,x,11,z);bx(hall,lam(0xd8c8b0),2.6,1.2,2.6,x,21.6,z)}
+bx(hall,lam(0xd8c8b0),58,1.6,2,0,23,-14);bx(hall,lam(0x8a6a4a),58,.3,2.2,0,22,-14);
+const wsl=label('WALL STREET · NVDA',{color:'#1a100a',bg:'#d8c8b0',h:1.3});wsl.position.set(0,23,-12.9);hall.add(wsl);
+for(let i=0;i<7;i++){const w=bx(hall,bas(0xffd9a0,.9),.25,9,3,-31.4,12,-14+i*6);const w2=bx(hall,bas(0xffd9a0,.9),.25,9,3,31.4,12,-14+i*6)} // hautes fenêtres
+// bandeau de cotations qui défile
+const tkT=ctex(2048,64,(g,W,H)=>{g.fillStyle='#000';g.fillRect(0,0,W,H);g.font='700 40px ui-monospace,monospace';g.textBaseline='middle';let x=10;
+ const it=[['NVDA','#ffaf00'],['▲ volatilité','#3ddc84'],['TIMESTRAL','#fa500f'],['· 5 min ·','#888'],['MISTRAL LARGE','#ffd800'],['▼ calme','#e10500'],['AHEAD OF TIME','#fff'],['· bps ·','#888'],['NVDA','#ffaf00'],['▲ alerte','#3ddc84'],['LE CHAT','#fa500f']];
+ for(const[t,c]of it){g.fillStyle=c;g.fillText(t,x,H/2+2);x+=g.measureText(t).width+46}});
+tkT.wrapS=THREE.RepeatWrapping;tkT.repeat.set(1.5,1);
+const tk=new THREE.Mesh(new THREE.PlaneGeometry(46,1.4),new THREE.MeshBasicMaterial({map:tkT}));tk.position.set(0,18.4,-18.9);hall.add(tk);
+for(const sx of[-1,1]){const t2=new THREE.Mesh(new THREE.PlaneGeometry(40,1.1),new THREE.MeshBasicMaterial({map:tkT}));t2.rotation.y=sx>0?-Math.PI/2:Math.PI/2;t2.position.set(sx*25.6,9,2);hall.add(t2)}
+// postes de trading (kiosques ronds à écrans)
+function kiosk(x,z){const g=new THREE.Group();g.position.set(x,0,z);const cyl=new THREE.Mesh(new THREE.CylinderGeometry(1.7,1.9,1.5,8),lam(0x3a2516));cyl.position.y=.75;g.add(cyl);
+ const pole=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,5,6),lam(0x5a3a22));pole.position.y=3.5;g.add(pole);
+ for(let i=0;i<8;i++){const a=i/8*Math.PI*2;const s=bx(g,bas([0xfa500f,0xffaf00,0x3ddc84,0x2f9bd6][i%4],.95),1.15,.75,.08,Math.sin(a)*1.5,4.6+(i%2)*.9,Math.cos(a)*1.5);s.rotation.y=a}
+ hall.add(g);return g}
+const kiosks=[kiosk(-21,15),kiosk(21,15),kiosk(-21,-1),kiosk(21,-1)];
+// estrade du jury + cloche
+const jp=new THREE.Group();jp.position.set(-19,0,-11);hall.add(jp);bx(jp,lam(0x5a3a22),13,2,4.5,0,1,0);bx(jp,lam(0xffaf00),13,.2,.3,0,2.1,2.2);
+const jl=label('JURY',{color:'#1a100a',bg:'#ffaf00',h:.9});jl.position.set(0,1.1,2.3);jp.add(jl);
+const bell=new THREE.Group();bell.position.set(-6.4,5.2,0);jp.add(bell);const bm=new THREE.Mesh(new THREE.SphereGeometry(.7,10,8,0,Math.PI*2,0,Math.PI/2),lam(0xffc400));bell.add(bm);bx(bell,lam(0xffc400),1.7,.14,1.7,0,0,0);bx(bell,lam(0x8a6a4a),.12,1.4,.12,0,1.2,0);bx(jp,lam(0x8a6a4a),.2,4,.2,-6.4,4.1,-.6);
+// socle de l'IA
+const ip=new THREE.Group();ip.position.set(19,0,-11);hall.add(ip);
+['#e10500','#fa500f','#ff8205','#ffaf00','#ffd800'].forEach((c,i)=>bx(ip,bas(new THREE.Color(c).getHex()),7-i*.7,.42,5-i*.5,0,.21+i*.42,0));
+
+/* ---------- chats debout en gros pixels ---------- */
+const PAL=[0xfa500f,0xff8205,0xffaf00,0xffd800,0xe10500,0x2a1a12,0xf2e6d6,0xfa500f,0xff8205];
+function cat(col,o={}){const g=new THREE.Group(),m=lam(col),dk=lam(0x140a06),cr=lam(0xfff1dc);const u={};
+ u.lL=new THREE.Group();u.lL.position.set(-.18,.5,0);bx(u.lL,o.legs||m,.24,.5,.28,0,-.25,0);g.add(u.lL);
+ u.lR=new THREE.Group();u.lR.position.set(.18,.5,0);bx(u.lR,o.legs||m,.24,.5,.28,0,-.25,0);g.add(u.lR);
+ bx(g,o.body||m,.74,.72,.46,0,.86,0);bx(g,cr,.38,.42,.04,0,.82,.24);
+ u.aL=new THREE.Group();u.aL.position.set(-.46,1.16,0);bx(u.aL,m,.17,.55,.22,0,-.26,0);g.add(u.aL);
+ u.aR=new THREE.Group();u.aR.position.set(.46,1.16,0);bx(u.aR,m,.17,.55,.22,0,-.26,0);g.add(u.aR);
+ u.hd=new THREE.Group();u.hd.position.set(0,1.24,0);g.add(u.hd);const hm=o.head||m;
+ bx(u.hd,hm,.86,.62,.62,0,.31,0);bx(u.hd,hm,.24,.24,.18,-.29,.72,0);bx(u.hd,hm,.24,.24,.18,.29,.72,0);
+ if(o.visor)bx(u.hd,bas(0x7df9ff),.7,.16,.04,0,.36,.32);else{bx(u.hd,dk,.11,.16,.03,-.19,.36,.32);bx(u.hd,dk,.11,.16,.03,.19,.36,.32)}
+ bx(u.hd,cr,.3,.16,.05,0,.16,.32);bx(u.hd,dk,.08,.06,.03,0,.2,.35);
+ const tl=bx(g,m,.13,.62,.13,.12,.9,-.34);tl.rotation.x=-.5;bx(g,m,.13,.3,.13,.12,1.3,-.5);
+ if(o.badge)bx(g,lam(0xffd800),.2,.2,.05,.2,1.02,.25);
+ if(o.crown){bx(u.hd,bas(0xffd800),.5,.14,.4,0,.9,0);bx(u.hd,bas(0xffd800),.1,.16,.1,-.2,1.02,0);bx(u.hd,bas(0xffd800),.1,.16,.1,.2,1.02,0);bx(u.hd,bas(0xffd800),.1,.16,.1,0,1.04,0)}
+ g.u=u;g.tx=0;g.tz=0;g.sp=3+Math.random()*2.2;g.ph=Math.random()*9;g.mood='idle';g.zone=-1;g.base=0;g.delay=0;scene.add(g);return g}
+const NP=64,crowd=[];for(let i=0;i<NP;i++){const c=cat(PAL[i%PAL.length]);c.scale.setScalar(.92+Math.random()*.22);crowd.push(c)}
+const mine=cat(0xffffff,{crown:true});mine.scale.setScalar(1.25);mine.visible=false;const mineL=label('toi',{color:'#1a100a',bg:'#ffd800',h:.6});mineL.position.y=2.75;mine.add(mineL);
+const jury=[];for(let i=0;i<5;i++){const c=cat([0x2a1a12,0xf2e6d6,0xfa500f,0x2a1a12,0xffaf00][i],{badge:true});c.position.set(-19-4.4+i*2.2,2,-11);c.tx=c.position.x;c.tz=-11;c.base=2;c.sp=0;c.face=0;
+ c.sign=label('?',{h:.8,bg:'#000c'});c.sign.position.y=2.6+(i%2)*.85;c.sign.visible=false;c.add(c.sign);jury.push(c)}
+const ia=cat(0xfa500f,{visor:true,head:lam(0xffd800),body:lam(0xff8205),legs:lam(0xe10500)});ia.scale.setScalar(2.6);ia.position.set(19,2.1,-11);ia.tx=19;ia.tz=-11;ia.base=2.1;ia.sp=0;ia.face=0;
+const iaL=label('TIMESTRAL',{color:'#fff',bg:'#fa500f',h:.42});iaL.position.y=2.45;ia.add(iaL);
+const iaS=label('?',{h:.55,bg:'#000c'});iaS.position.y=3.05;iaS.visible=false;ia.add(iaS);
+const beam=bx(scene,bas(0x7df9ff,.35),.25,.25,1,0,0,0);beam.visible=false;
+
+/* ---------- dalles de vote ---------- */
+const ZX=[-16.5,-5.5,5.5,16.5],ZZ=9,ZW=9.6,ZD=8.6;const zones=B.map((b,i)=>{const g=new THREE.Group();g.position.set(ZX[i],0,ZZ);scene.add(g);
+ const pad=bx(g,new THREE.MeshLambertMaterial({color:b.c,emissive:b.c,emissiveIntensity:.15,transparent:true,opacity:.85}),ZW,.16,ZD,0,.08,0);
+ bx(g,bas(b.c),ZW,.5,.2,0,.25,ZD/2);
+ const l=label(b.e+' '+b.n,{h:1.25,bg:'#000b'});l.position.set(0,4.6,-ZD/2);g.add(l);
+ const d=label(b.d,{h:.62,color:'#ffd9b0',bg:'#000b'});d.position.set(0,3.6,-ZD/2);g.add(d);
+ const pc=label('',{h:1.9,color:b.h,bg:'#000d'});pc.position.set(0,6.4,-ZD/2);pc.visible=false;g.add(pc);
+ const pil=bx(g,bas(b.c,.5),ZW*.9,1,.6,0,0,-ZD/2-.6);pil.visible=false;return{g,pad,pc,pil,l,d,h:0,th:0}});
+function zoneSpot(z){return[ZX[z]+(Math.random()-.5)*(ZW-1.4),ZZ+(Math.random()-.5)*(ZD-1.6)]}
+function freeSpot(){return[(Math.random()-.5)*40,-9+Math.random()*9]}
+
+/* ---------- le graphique en volume ---------- */
+const chart=new THREE.Group();chart.position.set(0,0,-17.5);scene.add(chart);
+bx(chart,lam(0x070403),40,17,.4,0,9.6,-1);bx(chart,lam(0xfa500f),40.6,.3,.6,0,18.2,-1);bx(chart,lam(0xfa500f),40.6,.3,.6,0,1,-1);
+let CH=null;const X0=-18,SW=1,VB=1.6,VH=6.4,PB=9.4,PH2=7.4;
+function buildChart(r){if(CH)chart.remove(CH.g);const g=new THREE.Group();chart.add(g);const all=[...r.history,...r.future];const th=D.meta.threshold;
+ const mx=Math.max(...all.map(b=>b.s),r.ia,40)*1.08,hy=s=>Math.max(.06,s/mx*VH);
+ const cs=all.map(b=>b.c),c0=Math.min(...cs),c1=Math.max(...cs),py=c=>PB+(c-c0)/(c1-c0||1)*PH2;
+ const cols=[],segs=[];
+ all.forEach((b,i)=>{const x=X0+SW*(i+.5),h=hy(b.s),hot=b.s>=th,fut=i>=30;
+  const m=new THREE.MeshLambertMaterial({color:hot?0xfa500f:0x2f9bd6,emissive:hot?0xe10500:0x0a3a5a,emissiveIntensity:.5});
+  const col=bx(g,m,SW*.74,h,1.1,x,VB+h/2,.4);col.H=h;col.fut=fut;cols.push(col);
+  if(i>0){const xa=x-SW,ya=py(all[i-1].c),yb=py(b.c),dx=SW,dy=yb-ya,len=Math.hypot(dx,dy);const up=dy>=0;
+   const s=bx(g,bas(up?0x3ddc84:0xff5a4a),len+.12,.26,.7,xa+dx/2,ya+dy/2,.4);s.rotation.z=Math.atan2(dy,dx);s.fut=fut;segs.push(s);
+   const cur=bx(g,bas(up?0x3ddc84:0xff5a4a,.16),SW,1,.3,xa+dx/2,0,.1);const top=(ya+yb)/2;cur.scale.y=top-PB+.3;cur.position.y=PB-.3+cur.scale.y/2;cur.fut=fut;segs.push(cur)}
+  if(i%6===0||i===30){const t=label(b.t,{h:.55,color:'#c9a98a'});t.position.set(x,1.05,1.2);g.add(t)}});
+ const tl=bx(g,bas(0xffd800,.9),36,.07,1.5,0,VB+hy(th),.4);const tll=label('seuil d\'alerte '+f1(th)+' bps',{h:.58,color:'#1a100a',bg:'#ffd800'});tll.position.set(X0+4.2,VB+hy(th)+.5,1.3);g.add(tll);
+ const t1=label('COURS NVDA ($)',{h:.62,color:'#3ddc84'});t1.position.set(X0+3.6,PB+PH2+.5,.6);g.add(t1);
+ const t2=label('AGITATION (bps)',{h:.62,color:'#ffaf00'});t2.position.set(X0+3.7,VB+VH+.6,.6);g.add(t2);
+ const pr=label(f1(all[29].c).replace(',','.')+' $',{h:.7,bg:'#000c'});pr.position.set(X0+28.2,py(all[29].c)+.9,1.2);g.add(pr);
+ bx(g,bas(0xffffff,.8),.08,15.6,.3,X0+30,9.4,.5);const nl=label('maintenant · '+r.as_of_et,{h:.6,color:'#000',bg:'#fff'});nl.position.set(X0+30,17.3,.8);g.add(nl);
+ const curT=ctex(256,512,(c,W,H)=>{c.fillStyle='#1a0d06';c.fillRect(0,0,W,H);c.strokeStyle='#fa500f';c.lineWidth=10;c.strokeRect(5,5,W-10,H-10);c.fillStyle='#fa500f';for(let y=0;y<H;y+=64)for(let x=(y/64%2)*64;x<W;x+=128){c.globalAlpha=.12;c.fillRect(x,y,64,64)}c.globalAlpha=1;c.fillStyle='#ffd800';c.font='900 230px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText('?',W/2,H/2);c.font='700 24px ui-monospace,monospace';c.fillStyle='#ffd9b0';c.fillText('les 30 minutes',W/2,H-78);c.fillText('suivantes',W/2,H-46)});
+ const cur=new THREE.Mesh(new THREE.PlaneGeometry(6.2,15.6),new THREE.MeshBasicMaterial({map:curT,transparent:true}));cur.position.set(X0+33,9.4,1.6);g.add(cur);
+ const fh=hy(r.ia);const fc=bx(g,bas(0x7df9ff,.3),5.9,fh,1.7,X0+33,VB+fh/2,.5);const fcl=label('Timestral : '+f1(r.ia)+' bps',{h:.75,color:'#001a1e',bg:'#7df9ff'});fcl.position.set(X0+33,VB+fh+.6,2.2);g.add(fcl);
+ const ah=hy(r.actual);const al=bx(g,bas(0xffffff),6,.12,2,X0+33,VB+ah,.5);const all2=label('Réel : '+f1(r.actual)+' bps',{h:.8,color:'#000',bg:'#fff'});all2.position.set(X0+33,VB+ah+(Math.abs(ah-fh)<1.4?-.7:.6),2.6);g.add(all2);
+ CH={g,cols,segs,cur,fc,fcl,al,all2,fcY:VB+fh,rev:0}}
+function chartState(p,t){if(!CH)return;const showIA=['ia','revelation','score'].includes(p),rev=p==='revelation'?Math.min(6,t/1.05):p==='score'?6:0;
+ CH.cur.visible=!(p==='revelation'||p==='score');CH.cur.material.opacity=1;
+ CH.fc.visible=CH.fcl.visible=showIA;if(showIA&&p==='ia'){const k=Math.min(1,t/1.2);CH.fc.scale.y=Math.max(.01,(CH.fcY-VB)*k);CH.fc.position.y=VB+CH.fc.scale.y/2}
+ CH.cols.forEach((c,i)=>{if(!c.fut)return;const k=Math.max(0,Math.min(1,rev-(i-30)));c.visible=k>0;const e=1-Math.pow(1-k,3);c.scale.y=Math.max(.01,c.H*e);c.position.y=VB+c.scale.y/2});
+ let j=0;CH.segs.forEach(s=>{if(!s.fut)return;const i=Math.floor(j/2);j++;s.visible=rev>i+.5});
+ CH.al.visible=CH.all2.visible=rev>=6;CH.rev=rev}
+
+/* ---------- confettis ---------- */
+const conf=[];for(let i=0;i<260;i++){const c=bx(scene,bas([0xfa500f,0xffd800,0xe10500,0xffaf00,0xffffff][i%5]),.28,.28,.04,0,-5,0);c.visible=false;conf.push(c)}
+function boom(){conf.forEach(c=>{c.visible=true;c.position.set((Math.random()-.5)*46,18+Math.random()*14,-4+Math.random()*20);c.vy=3+Math.random()*4;c.vr=Math.random()*6})}
+
+/* ---------- déroulé ---------- */
+let T0=0,now=0,camP=new THREE.Vector3(0,20,46),camL=new THREE.Vector3(0,6,-4),yaw=0,zoom=1,doneBoom=false;
+const CAM={lobby:[[0,19,47],[0,6,-4]],annonce:[[0,11.5,27],[0,9,-17]],vote:[[0,24,36],[0,2,3]],salle:[[0,20,33],[0,3,2]],ia:[[-8,11.5,29],[-5,8,-17]],revelation:[[7,11,19],[12,9.6,-17]],score:[[0,19,42],[0,6,-4]],final:[[0,19,47],[0,6,-4]]};
+function assign(ri){const s=SIM[ri].salle;let z=[];s.forEach((p,i)=>{const n=Math.round(p*NP/100);for(let k=0;k<n;k++)z.push(i)});while(z.length<NP)z.push(amax(s));z.length=NP;z.sort(()=>Math.random()-.5);return z}
+function scatter(){crowd.forEach(c=>{[c.tx,c.tz]=freeSpot();c.zone=-1;c.mood='idle';c.delay=0});if(me.joined){mine.tx=0;mine.tz=-1;mine.mood='idle';mine.zone=-1}}
+function toZones(ri,spread){const z=assign(ri);crowd.forEach((c,i)=>{c.zone=z[i];[c.tx,c.tz]=zoneSpot(z[i]);c.delay=spread?Math.random()*spread:0;c.mood='idle'});
+ const v=me.votes[ri];if(me.joined&&!me.jury&&v!=null){mine.zone=v;[mine.tx,mine.tz]=[ZX[v],ZZ+ZD/2-1.2]}}
+function juryVotes(ri){const a=[];SIM[ri].jury.forEach((n,i)=>{for(let k=0;k<n;k++)a.push(i)});return a}
+function pts(ri){const v=me.votes[ri];if(v==null)return 0;const d=Math.abs(v-R[ri].truth);return d===0?850:d===1?200:0}
+function enter(k,inst){K=Math.max(0,Math.min(STEPS.length-1,k));const st=STEPS[K],p=st.p,ri=st.r,r=R[ri];T0=now;doneBoom=false;
+ $('round').textContent=p==='lobby'?'Avant le jeu':p==='final'?'Résultat':`Manche ${ri+1}/3 · ${PHN[p]}`;
+ $('head').textContent=p==='lobby'?"La salle contre l'IA":p==='final'?'':(r.headline||'Aucune annonce');
+ $('sub').textContent=r?`${r.date} · ${r.as_of_et} à New York · ${r.teaser}`:p==='lobby'?'Qui sent le mieux venir la tempête sur le marché : vous, le jury ou la machine ?':'';
+ $('say').textContent='🎤 '+SAY[p];$('stepn').textContent=`${K+1}/${STEPS.length} · ${PHN[p]}`;
+ [...$('steps').children].forEach((e,i)=>e.classList.toggle('on',i<=K));
+ $('timer').style.display=p==='vote'?'block':'none';
+ const near=p==='ia'||p==='revelation'||p==='annonce';zones.forEach(z=>{z.l.visible=z.d.visible=!near;z.pc.visible=false;z.pil.visible=false;z.th=0;z.pad.material.emissiveIntensity=.15});
+ jury.forEach(c=>{c.sign.visible=false;c.mood='idle'});ia.mood='idle';iaS.visible=false;beam.visible=false;crowd.forEach(c=>c.mood='idle');mine.mood='idle';
+ if(r&&(!CH||CH.r!==ri)){buildChart(r);CH.r=ri}if(p==='lobby'||p==='final')if(!CH){buildChart(R[0]);CH.r=0}
+ const card=$('card'),sc=$('score'),fin=$('final');card.style.display=sc.style.display=fin.style.display='none';
+ if(p==='lobby'){scatter();let q='';for(let i=0;i<121;i++){const x=i%11,y=i/11|0,cn=(x<3&&y<3)||(x>7&&y<3)||(x<3&&y>7);q+=`<i class="${cn?((x%10===1||x===9)&&(y===1||y===9)?'':(x===1||x===9||y===1||y===9)?'o':''):((i*7+x*y*3)%5<2?'':'o')}"></i>`}
+  card.innerHTML=`<h3>Entrez dans la salle</h3><div class="qr">${q}</div><div class="sm">(QR factice dans la maquette)</div><p><span class="big" id="cnt">0</span> chats connectés</p><p class="sm">Chaque spectateur devient un chat sur le parquet. Le jury a son estrade, l'IA son socle.</p>`;card.style.display='block'}
+ if(p==='annonce'){crowd.forEach(c=>{c.tx=(Math.random()-.5)*34;c.tz=-10+Math.random()*7;c.zone=-1});mine.tx=0;mine.tz=-2}
+ if(p==='vote'){toZones(ri,7)}
+ if(p==='salle'||p==='ia'||p==='revelation'||p==='score'){if(crowd[0].zone<0||inst)toZones(ri,0);const jv=juryVotes(ri);jury.forEach((c,i)=>{c.sign.set(B[jv[i]].e+' '+B[jv[i]].n);c.sign.visible=true});
+  zones.forEach((z,i)=>{z.pc.set(SIM[ri].salle[i]+' %');z.pc.visible=!near;z.pil.visible=!near;z.th=SIM[ri].salle[i]/100*7;if(i===r.salleCat)z.pad.material.emissiveIntensity=.7})}
+ if(p==='ia'||p==='revelation'||p==='score'){iaS.set(B[r.iaCat].e+' '+B[r.iaCat].n);iaS.visible=true}
+ if(p==='ia'){beam.visible=true;const act=r.ia_action==='pause_new_orders'?'Suspendre les nouveaux ordres pendant 30 minutes':'Ne rien changer, continuer à surveiller';const v=SIM[ri].valid;
+  card.innerHTML=`<h3>Timestral prévoit</h3><div class="big">${f1(r.ia)} bps</div><p>${B[r.iaCat].e} ${B[r.iaCat].n} · seuil d'alerte ${f1(D.meta.threshold)} bps</p><h3 style="margin-top:12px">Mistral Large propose</h3><p><b>${act}</b></p><p>Le jury décide : <b>${v[0]} ✔ valident</b> · <b>${v[1]} ✘ refusent</b></p><div class="sm">décision du jury simulée dans la maquette</div>`;card.style.display='block';
+  jury.forEach((c,i)=>{c.sign.set(i<v[0]?'✔ valide':'✘ refuse')})}
+ if(p==='score'){const ok=[r.salleCat===r.truth,r.juryCat===r.truth,r.iaCat===r.truth];
+  sc.innerHTML=[['La salle',r.salleCat],['Le jury',r.juryCat],["L'IA",r.iaCat]].map(([n,c],i)=>`<div class="sc ${ok[i]?'ok':''}"><div class="n">${n}</div><div class="v">${B[c].e} ${B[c].n}</div><div class="p">${ok[i]?'+1 point':'raté'}</div></div>`).join('')+`<div class="sc ok"><div class="n">La réalité</div><div class="v">${B[r.truth].e} ${B[r.truth].n}</div><div class="p">${f1(r.actual)} bps</div></div>`;sc.style.display='flex';
+  crowd.forEach(c=>c.mood=c.zone===r.truth?'jump':'sad');mine.mood=me.votes[ri]===r.truth?'jump':'sad';jury.forEach((c,i)=>{const jv=juryVotes(ri);c.sign.set(B[jv[i]].e+' '+B[jv[i]].n);c.mood=jv[i]===r.truth?'jump':'sad'});ia.mood=ok[2]?'jump':'sad';if(ok[0])boom()}
+ if(p==='final'){scatter();crowd.forEach(c=>c.mood='jump');jury.forEach(c=>c.mood='jump');ia.mood='jump';mine.mood='jump';boom();
+  const tot=[0,0,0],rows=R.map((r,i)=>{const ok=[r.salleCat===r.truth,r.juryCat===r.truth,r.iaCat===r.truth];ok.forEach((o,j)=>tot[j]+=o);return`<tr><td style="text-align:left">${i+1}. ${r.headline||'Aucune annonce'}</td>${ok.map(o=>`<td>${o?'✔':'✘'}</td>`).join('')}</tr>`}).join('');const dc=D.meta.decision;
+  fin.innerHTML=`<h2>Personne ne gagne seul</h2><table><tr><th></th><th>Salle</th><th>Jury</th><th>IA</th></tr>${rows}<tr class="tot"><td></td>${tot.map(t=>`<td>${t}</td>`).join('')}</tr></table><div class="msg">L'humain lit la nouvelle, la machine lit le marché.<br><b>Ensemble, on voit venir la tempête.</b></div><div class="sm">Sur ${D.meta.n_windows} fenêtres testées, la règle de pause couvre ${Math.round(dc.share_spikes_covered*100)} % des pics, et ${Math.round(dc.pause_precision*100)} % des pauses sont justifiées. Votes de la salle et du jury simulés dans cette maquette.</div>`;fin.style.display='block'}
+ phone()}
+/* ---------- téléphone ---------- */
+function phone(){const st=STEPS[K],p=st.p,ri=st.r,el=$('ph');
+ if(!me.joined){el.innerHTML=`<b>Rejoindre la salle</b><input type="text" id="nm" placeholder="Ton pseudo" maxlength="14"><label class="m"><input type="checkbox" id="jr"> je suis membre du jury</label><button class="go" id="jn">Entrer</button><div class="m">Tu deviens le chat blanc à couronne.</div>`;
+  $('jn').onclick=()=>{me.joined=true;me.name=$('nm').value.trim()||'Toi';me.jury=$('jr').checked;mineL.set(me.name);if(me.jury){mine.position.set(-19+7.4,2,-11);mine.tx=mine.position.x;mine.tz=-11;mine.base=2;mine.sp=0;mine.face=0}else{mine.position.set(0,0,24);mine.tx=0;mine.tz=-1}mine.visible=true;phone()};return}
+ const hi=`<div class="m">${me.name}${me.jury?' · jury':''} · ${me.pts} pts</div>`;
+ if(p==='lobby'){el.innerHTML=hi+`<p>Tu es dans la salle ✔</p><div class="m">Le jeu commence bientôt.</div>`;return}
+ if(p==='final'){el.innerHTML=hi+`<div class="pts">${me.pts} pts</div><p style="text-align:center">Merci d'avoir joué !</p>`;return}
+ if(p==='annonce'){el.innerHTML=hi+`<p>Lis l'annonce à l'écran. Le vote arrive.</p>`;return}
+ if(p==='vote'||p==='salle'){const v=me.votes[ri];el.innerHTML=hi+`<b>Les 30 prochaines minutes ?</b>`+B.map((b,i)=>`<button data-i="${i}" class="${v===i?'sel':''}" ${p!=='vote'?'disabled':''}>${b.e} ${b.n} <span class="m">${b.d}</span></button>`).join('')+(p==='salle'?'<div class="m">Vote fermé.</div>':'');
+  el.querySelectorAll('button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;me.votes[ri]=i;if(!me.jury){mine.zone=i;mine.tx=ZX[i];mine.tz=ZZ+ZD/2-1.2}phone()});return}
+ if(p==='ia'){if(me.jury){const v=me.valid[ri];el.innerHTML=hi+`<b>Jury : la proposition de Mistral ?</b><button data-v="1" class="${v===1?'sel':''}">✔ Valider</button><button data-v="0" class="${v===0?'sel':''}">✘ Refuser</button><div class="m">C'est l'humain qui décide.</div>`;el.querySelectorAll('button').forEach(b=>b.onclick=()=>{me.valid[ri]=+b.dataset.v;phone()})}
+  else el.innerHTML=hi+`<p>L'IA répond. Le jury valide ou refuse sa proposition.</p>`;return}
+ if(p==='revelation'){el.innerHTML=hi+`<p>Regarde l'écran… 👀</p>`;return}
+ if(p==='score'){const g=pts(ri);if(!st.done){st.done=true;me.pts+=g}const v=me.votes[ri];el.innerHTML=`<div class="m">${me.name} · ${me.pts} pts</div><div class="pts">+${g}</div><p style="text-align:center">${v==null?"Tu n'as pas voté.":g===850?'Exact !':g?'Presque : une case à côté.':'Raté.'}</p><div class="m">Réalité : ${B[R[ri].truth].e} ${B[R[ri].truth].n}</div>`}}
+/* ---------- boucle ---------- */
+function moveCat(c,dt,t){const u=c.u;if(c.delay>0){c.delay-=dt}else if(c.sp>0){const dx=c.tx-c.position.x,dz=c.tz-c.position.z,d=Math.hypot(dx,dz);
+  if(d>.08){const s=Math.min(d,c.sp*dt);c.position.x+=dx/d*s;c.position.z+=dz/d*s;c.ph+=dt*11;c.rotation.y=Math.atan2(dx,dz);u.lL.rotation.x=Math.sin(c.ph)*.7;u.lR.rotation.x=-Math.sin(c.ph)*.7;u.aL.rotation.x=-Math.sin(c.ph)*.5;u.aR.rotation.x=Math.sin(c.ph)*.5;c.position.y=c.base+Math.abs(Math.sin(c.ph))*.08;u.aL.rotation.z=u.aR.rotation.z=0;u.hd.rotation.x=0;return}
+  let a=Math.PI-c.rotation.y;a=Math.atan2(Math.sin(a),Math.cos(a));c.rotation.y+=a*Math.min(1,dt*6)}
+ else if(c.face!=null)c.rotation.y=c.face;
+ u.lL.rotation.x=u.lR.rotation.x=u.aL.rotation.x=u.aR.rotation.x=0;
+ if(c.mood==='jump'){const j=Math.abs(Math.sin(t*6+c.ph));c.position.y=c.base+j*.9;u.aL.rotation.z=-2.4;u.aR.rotation.z=2.4;u.hd.rotation.x=-.15}
+ else if(c.mood==='sad'){c.position.y=c.base;u.aL.rotation.z=u.aR.rotation.z=0;u.hd.rotation.x=.45}
+ else{c.position.y=c.base+Math.sin(t*2+c.ph)*.03;u.aL.rotation.z=u.aR.rotation.z=0;u.hd.rotation.x=0;u.hd.rotation.y=Math.sin(t*.7+c.ph)*.25}}
+const v3=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0),clock=new THREE.Clock();
+function frame(){const dt=Math.min(.05,clock.getDelta());now+=dt;const t=now-T0,st=STEPS[K],p=st.p,ri=st.r;
+ tkT.offset.x+=dt*.03;kiosks.forEach((k,i)=>k.rotation.y+=dt*.15*(i%2?1:-1));bell.rotation.z=(p==='revelation'&&t<2.5)?Math.sin(t*14)*.5*(1-t/2.5):0;
+ crowd.forEach(c=>moveCat(c,dt,now));jury.forEach(c=>moveCat(c,dt,now));moveCat(ia,dt,now);if(mine.visible)moveCat(mine,dt,now);
+ if(p==='lobby'){const e=$('cnt');if(e)e.textContent=Math.min(SIM[0].n,Math.floor(t*17));crowd.forEach((c,i)=>{c.visible=i<t*6+6;if(Math.random()<dt*.12)[c.tx,c.tz]=freeSpot()})}else crowd.forEach(c=>c.visible=true);
+ if(p==='vote'){const left=Math.max(0,20-t);$('tn').textContent=Math.ceil(left);$('ring').style.strokeDashoffset=251.3*(1-left/20)}
+ zones.forEach((z,i)=>{z.h+=(z.th-z.h)*Math.min(1,dt*3);if(z.pil.visible){z.pil.scale.y=Math.max(.02,z.h);z.pil.position.y=z.pil.scale.y/2}z.pad.position.y=.08+(p==='vote'?Math.sin(now*3+i)*.03:0)});
+ chartState(p,t);
+ if(p==='ia'){const a=new THREE.Vector3(19,6.6,-10),b=new THREE.Vector3(X0+33,CH.fcY,-16.6);const d=b.clone().sub(a);beam.position.copy(a).addScaledVector(d,.5);beam.scale.set(.18+Math.sin(now*20)*.05,.18,d.length());beam.lookAt(b);ia.u.aR.rotation.z=2.2}
+ if(p==='revelation'){if(CH.rev>=6&&!doneBoom){doneBoom=true;if(R[ri].salleCat===R[ri].truth||R[ri].iaCat===R[ri].truth)boom()}if(t>9.5&&!frame.auto){frame.auto=true;setTimeout(()=>{frame.auto=false;if(STEPS[K].p==='revelation')enter(K+1)},0)}}
+ conf.forEach(c=>{if(!c.visible)return;c.position.y-=c.vy*dt;c.rotation.x+=c.vr*dt;c.rotation.z+=c.vr*dt*.7;if(c.position.y<0)c.visible=false});
+ const [cp,cl]=CAM[p];let px=cp[0],pz=cp[2];if(p==='lobby'||p==='final'){const a=now*.12;px=Math.sin(a)*14;pz=cp[2]-Math.abs(Math.sin(a))*3}
+ const k=Math.min(1,dt*2.2);camP.x+=(px-camP.x)*k;camP.y+=(cp[1]-camP.y)*k;camP.z+=(pz-camP.z)*k;camL.x+=(cl[0]-camL.x)*k;camL.y+=(cl[1]-camL.y)*k;camL.z+=(cl[2]-camL.z)*k;
+ v3.copy(camP).sub(camL).multiplyScalar(zoom).applyAxisAngle(UP,yaw);cam.position.copy(camL).add(v3);cam.position.y=Math.max(2,cam.position.y);cam.lookAt(camL);
+ renderer.render(scene,cam);requestAnimationFrame(frame)}
+/* ---------- commandes ---------- */
+$('steps').innerHTML=STEPS.map((s,i)=>`<i title="${PHN[s.p]}" class="${s.p==='annonce'||s.p==='final'?'rs':''}"></i>`).join('');[...$('steps').children].forEach((e,i)=>e.onclick=()=>enter(i,true));
+$('next').onclick=()=>enter(K+1);$('prev').onclick=()=>enter(K-1,true);
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();enter(K+1)}if(e.key==='ArrowLeft')enter(K-1,true)});
+let drag=null;const cv=$('c');cv.addEventListener('pointerdown',e=>{drag=e.clientX;cv.setPointerCapture(e.pointerId)});cv.addEventListener('pointermove',e=>{if(drag!=null){yaw-=(e.clientX-drag)*.005;yaw=Math.max(-1.3,Math.min(1.3,yaw));drag=e.clientX}});
+cv.addEventListener('pointerup',()=>drag=null);cv.addEventListener('dblclick',()=>{yaw=0;zoom=1});cv.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.45,Math.min(1.6,zoom*(1+e.deltaY*.001)))},{passive:false});
+const hs=new URLSearchParams(location.hash.slice(1));if(hs.has('jury')||hs.has('me')){me.joined=true;me.name='Claire';me.jury=hs.has('jury');mineL.set('Claire');mine.visible=true;if(me.jury){mine.position.set(-11.6,2,-11);mine.tx=-11.6;mine.tz=-11;mine.base=2;mine.sp=0;mine.face=0}if(hs.has('v'))for(let i=0;i<3;i++)me.votes[i]=+hs.get('v')}
+enter(+(hs.get('k')||0),true);if(hs.has('t')){now+=+hs.get('t');crowd.forEach(c=>{c.delay=0;c.position.x=c.tx;c.position.z=c.tz});camP.set(...CAM[STEPS[K].p][0]);camL.set(...CAM[STEPS[K].p][1])}
+frame();
+</script></body></html>

@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comprendre Ahead of Time</title>
+<style>
+:root{--bg:#0d0d0f;--p:#16161a;--p2:#1d1d23;--l:#2a2a33;--t:#ececf1;--m:#8b8b99;--or:#ff7000;--or2:#ffaf00;--red:#ff4d5e;--grn:#2fd384;--blu:#5aa9ff;--pur:#b48cff;
+font-family:ui-sans-serif,-apple-system,"Segoe UI",Inter,Roboto,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--t);font-size:16px;line-height:1.6}
+a{color:var(--or2)}
+nav{position:sticky;top:0;z-index:9;background:rgba(13,13,15,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--l);display:flex;gap:4px;padding:10px 20px;overflow-x:auto;font-size:13px}
+nav a{color:var(--m);text-decoration:none;padding:5px 10px;border-radius:8px;white-space:nowrap}
+nav a:hover,nav a.on{color:var(--t);background:var(--p2)}
+nav .demo{margin-left:auto;background:var(--or);color:#111;font-weight:700}
+.wrap{max-width:980px;margin:0 auto;padding:0 22px}
+section{padding:64px 0;border-bottom:1px solid var(--l)}
+.kick{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--or);font-weight:700;margin-bottom:8px}
+h1{font-size:46px;line-height:1.08;letter-spacing:-1.2px;margin:0 0 18px}
+h2{font-size:30px;letter-spacing:-.6px;margin:0 0 14px;line-height:1.2}
+h3{margin:0 0 6px;font-size:17px}
+p{margin:0 0 14px;color:#cfcfda}
+.lead{font-size:20px;color:#dcdce6}
+.hl{color:var(--or2);font-weight:600}
+.card{background:var(--p);border:1px solid var(--l);border-radius:16px;padding:20px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media(max-width:820px){.g2,.g3,.g4{grid-template-columns:1fr}h1{font-size:34px}}
+.big{font-size:44px;font-weight:800;letter-spacing:-1px;line-height:1}
+.mut{color:var(--m);font-size:14px}
+.emoji{font-size:30px;margin-bottom:6px}
+/* hero */
+.hero{padding:80px 0 60px}
+.one{border-left:4px solid var(--or);padding:14px 20px;background:linear-gradient(90deg,rgba(255,112,0,.1),transparent);border-radius:0 12px 12px 0;font-size:21px;margin:26px 0}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{font-size:13px;padding:5px 12px;border-radius:99px;background:var(--p2);border:1px solid var(--l)}
+/* analogy */
+.vs{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:stretch}
+.vs .mid{display:flex;align-items:center;font-size:26px;color:var(--m)}
+@media(max-width:820px){.vs{grid-template-columns:1fr}.vs .mid{justify-content:center}}
+.no{opacity:.55;text-decoration:line-through}
+/* pipeline */
+.pipe{display:flex;gap:0;align-items:stretch;margin:22px 0 14px;flex-wrap:wrap}
+.node{flex:1;min-width:150px;background:var(--p);border:2px solid var(--l);border-radius:14px;padding:14px;cursor:pointer;transition:.2s;text-align:center}
+.node:hover{border-color:#555}
+.node.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 10%,var(--p))}
+.node .ic{font-size:26px}
+.node b{display:block;font-size:15px}
+.node small{color:var(--m);font-size:12px}
+.arrow{display:flex;align-items:center;color:var(--m);padding:0 6px;font-size:20px}
+@media(max-width:820px){.arrow{width:100%;justify-content:center;transform:rotate(90deg)}}
+.detail{min-height:170px}
+.detail .row{display:grid;grid-template-columns:130px 1fr;gap:10px;padding:8px 0;border-bottom:1px solid var(--l)}
+.detail .row:last-child{border:0}
+.detail .row span:first-child{color:var(--m);font-size:13px}
+/* bps lab */
+.lab{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:center}
+@media(max-width:820px){.lab{grid-template-columns:1fr}}
+input[type=range]{width:100%;accent-color:var(--or)}
+.candle{display:flex;align-items:flex-end;justify-content:center;gap:40px;height:200px}
+.cbox{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;color:var(--m)}
+.cbar{width:46px;border-radius:5px;transition:.25s}
+.gauge{height:14px;border-radius:99px;background:var(--p2);position:relative;overflow:hidden;margin:10px 0 4px}
+.gauge i{position:absolute;inset:0 auto 0 0;border-radius:99px;transition:.25s}
+.gauge .th{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--red)}
+/* timeline */
+.tl{position:relative;margin-top:20px;padding-left:28px}
+.tl::before{content:"";position:absolute;left:9px;top:6px;bottom:6px;width:2px;background:var(--l)}
+.ev{position:relative;margin-bottom:18px}
+.ev::before{content:"";position:absolute;left:-25px;top:6px;width:14px;height:14px;border-radius:50%;background:var(--c,var(--m));box-shadow:0 0 0 4px var(--bg)}
+.ev time{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:var(--c,var(--m))}
+.ev h3{margin:2px 0}
+/* bars */
+.bars{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.bar{display:grid;grid-template-columns:200px 1fr 60px;gap:10px;align-items:center;font-size:14px}
+.bar .tr{height:22px;background:var(--p2);border-radius:6px;overflow:hidden}
+.bar .tr i{display:block;height:100%;border-radius:6px}
+@media(max-width:820px){.bar{grid-template-columns:1fr}}
+/* decisions */
+.dec{border-top:4px solid var(--c)}
+/* honesty */
+.check{display:flex;gap:12px;margin:12px 0}
+.check .ic{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(47,211,132,.15);color:var(--grn);font-weight:800}
+/* quiz */
+.q{margin-bottom:16px}
+.opts{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.opt{text-align:left;font:inherit;color:var(--t);background:var(--p2);border:1px solid var(--l);border-radius:10px;padding:10px 14px;cursor:pointer}
+.opt:hover{border-color:#555}
+.opt.good{border-color:var(--grn);background:rgba(47,211,132,.12)}
+.opt.bad{border-color:var(--red);background:rgba(255,77,94,.1)}
+.exp{display:none;margin-top:10px;font-size:14px;color:var(--m)}
+.exp.show{display:block}
+/* glossary */
+dl{display:grid;grid-template-columns:200px 1fr;gap:0;margin:0}
+dt,dd{padding:10px 0;border-bottom:1px solid var(--l);margin:0}
+dt{font-weight:700;color:var(--or2)}
+dd{color:#cfcfda}
+@media(max-width:820px){dl{grid-template-columns:1fr}dt{border:0;padding-bottom:0}}
+.foot{padding:40px 0;color:var(--m);font-size:13px;text-align:center}
+.btn{display:inline-block;background:var(--or);color:#111;font-weight:700;padding:12px 20px;border-radius:12px;text-decoration:none}
+.reveal{opacity:0;transform:translateY(16px);transition:.6s}
+.reveal.in{opacity:1;transform:none}
+</style>
+</head>
+<body>
+<nav id="nav">
+  <a href="#sujet">Le sujet</a>
+  <a href="#hackathon">Le hackathon</a>
+  <a href="#idee">L'idée</a>
+  <a href="#mesure">Ce qu'on mesure</a>
+  <a href="#outils">Les 4 outils</a>
+  <a href="#histoire">Un exemple réel</a>
+  <a href="#preuve">Est-ce que ça marche ?</a>
+  <a href="#quiz">Quiz</a>
+  <a href="#glossaire">Glossaire</a>
+  <a class="demo" href="index.html">Voir la démo →</a>
+</nav>
+
+<div class="wrap">
+
+<!-- 1 -->
+<section class="hero" id="sujet">
+  <div class="kick">Ahead of Time · Hackathon Mistral × ClickHouse · 5 déc. 2026</div>
+  <h1>Prévoir la tempête<br>avant qu'elle n'arrive en Bourse.</h1>
+  <div class="one">Une mauvaise nouvelle sur Nvidia tombe. <span class="hl">Une IA prévoit si l'action va beaucoup bouger dans les 30 minutes</span>, une autre IA <span class="hl">propose quoi faire</span>, un humain valide. Puis on regarde ce qui s'est vraiment passé.</div>
+  <p class="lead">Le slogan du hackathon, c'est <b>« Forecast, then prescribe »</b> : d'abord <b>prévoir</b>, ensuite <b>recommander une action</b>. Ahead of Time applique ça à la Bourse.</p>
+  <div class="chips">
+    <span class="chip">📈 Action : NVDA (Nvidia)</span>
+    <span class="chip">⏱️ Horizon : 30 minutes</span>
+    <span class="chip">💼 Portefeuille <b>simulé</b>, pas de vrai argent</span>
+    <span class="chip">🧑‍⚖️ Un humain valide toujours</span>
+  </div>
+</section>
+
+<!-- 2 -->
+<section id="hackathon" class="reveal">
+  <div class="kick">Le cadre</div>
+  <h2>Ce que le hackathon demande</h2>
+  <p>Une journée à l'Albert School, à Paris : on construit de 10 h à 17 h, puis on fait le pitch devant le jury. Le sujet est libre, mais <b>quatre outils sont imposés</b> et il faut <b>prouver</b> que la prévision marche sur des données que le modèle n'a jamais vues.</p>
+  <div class="g4" style="margin-top:18px">
+    <div class="card"><div class="emoji">🔮</div><h3>Timestral</h3><p class="mut">Le modèle de Mistral qui prévoit la suite d'une courbe.</p></div>
+    <div class="card"><div class="emoji">🧠</div><h3>Mistral Large 4</h3><p class="mut">Le modèle de langage qui raisonne et propose une décision.</p></div>
+    <div class="card"><div class="emoji">🗄️</div><h3>ClickHouse</h3><p class="mut">La base de données ultra-rapide qui stocke l'historique.</p></div>
+    <div class="card"><div class="emoji">🔍</div><h3>Langfuse</h3><p class="mut">Le « mouchard » qui enregistre chaque étape pour pouvoir relire.</p></div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section id="idee" class="reveal">
+  <div class="kick">L'idée clé</div>
+  <h2>On ne devine pas si ça monte ou si ça baisse.<br>On prévoit <span class="hl">à quel point ça va secouer</span>.</h2>
+  <p>C'est comme la météo du vent : on ne prévoit pas <i>dans quelle direction</i> souffle le vent, on prévoit <i>sa force</i>. Savoir qu'une tempête arrive suffit pour décider de rentrer le bateau.</p>
+  <div class="vs" style="margin-top:20px">
+    <div class="card"><h3>❌ Ce qu'on ne fait pas</h3><p class="no">« L'action va monter de 2 % »</p><p class="mut">Deviner la direction, c'est presque impossible, et tout le monde s'y casse les dents.</p></div>
+    <div class="mid">→</div>
+    <div class="card" style="border-color:var(--or)"><h3>✅ Ce qu'on fait</h3><p><b>« Ça va bouger fort, dans un sens ou dans l'autre »</b></p><p class="mut">C'est l'<b>amplitude</b> (la <i>volatilité</i>). C'est bien plus prévisible, et ça suffit pour décider de faire une pause.</p></div>
+  </div>
+  <p style="margin-top:20px"><b>L'utilisateur imaginé :</b> un opérateur qui gère des ordres d'achat/vente automatiques. Quand la tempête arrive, il a trois choix :</p>
+  <div class="g3">
+    <div class="card dec" style="--c:var(--grn)"><div class="emoji">✅</div><h3>Garder tel quel</h3><p class="mut">La prévision est calme : on ne touche à rien.</p></div>
+    <div class="card dec" style="--c:var(--blu)"><div class="emoji">👁️</div><h3>Surveiller</h3><p class="mut">Ça pourrait bouger : on garde un œil dessus.</p></div>
+    <div class="card dec" style="--c:var(--or)"><div class="emoji">⏸️</div><h3>Mettre en pause</h3><p class="mut">Grosse agitation prévue : on suspend les nouveaux ordres le temps que ça se calme.</p></div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section id="mesure" class="reveal">
+  <div class="kick">Ce qu'on mesure</div>
+  <h2>Comment on transforme « ça secoue » en un nombre</h2>
+  <p>On découpe la journée en <b>bougies de 5 minutes</b>. Pour chacune, on regarde de combien le prix a bougé entre le début et la fin, <b>sans le signe</b> (une baisse de 1 % compte autant qu'une hausse de 1 %). On l'exprime en <b>points de base (bps)</b> : <span class="hl">1 bps = 0,01 %</span>, donc 100 bps = 1 %.</p>
+
+  <div class="card lab" style="margin-top:18px">
+    <div>
+      <h3>🧪 Essaie : bouge le prix de fin de bougie</h3>
+      <p class="mut">L'action ouvre à 131,60 $. Où ferme-t-elle 5 minutes plus tard ?</p>
+      <input type="range" id="rng" min="128" max="135" step="0.05" value="131.6">
+      <div style="display:flex;justify-content:space-between" class="mut"><span>128 $</span><span>135 $</span></div>
+      <p style="margin-top:14px">Fermeture : <b id="cl">131,60 $</b> → mouvement de <b id="pc">0,00 %</b> = <span class="big" id="bp" style="font-size:30px">0</span> <b>bps</b></p>
+      <div class="gauge"><i id="gi"></i><div class="th" style="left:calc(13.3/130*100%)"></div></div>
+      <div class="mut" id="verdict">Calme. Le seuil de « pic » est à 13,3 bps (trait rouge).</div>
+    </div>
+    <div class="candle">
+      <div class="cbox"><div class="cbar" style="height:120px;background:#3b3b47"></div>ouverture<br><b style="color:var(--t)">131,60 $</b></div>
+      <div class="cbox"><div class="cbar" id="cb" style="height:120px;background:#3b3b47"></div>fermeture<br><b style="color:var(--t)" id="cl2">131,60 $</b></div>
+    </div>
+  </div>
+
+  <div class="g3" style="margin-top:18px">
+    <div class="card"><div class="big" style="color:var(--or)">6</div><h3>pas de 5 min</h3><p class="mut">Timestral prévoit les 6 prochaines bougies, donc 30 minutes.</p></div>
+    <div class="card"><div class="big" style="color:var(--or)">1</div><h3>score</h3><p class="mut">On fait la moyenne des 6 prévisions centrales : c'est le <b>score d'agitation</b> prévu.</p></div>
+    <div class="card"><div class="big" style="color:var(--red)">13,3</div><h3>bps : le seuil</h3><p class="mut">Au-dessus, c'est un « pic ». Fixé sur le passé : seuls 20 % des moments le dépassent.</p></div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section id="outils" class="reveal">
+  <div class="kick">Comment ça s'enchaîne</div>
+  <h2>Le chemin d'une décision, étape par étape</h2>
+  <p class="mut">Clique sur chaque bloc.</p>
+  <div class="pipe" id="pipe"></div>
+  <div class="card detail" id="detail"></div>
+</section>
+
+<!-- 6 -->
+<section id="histoire" class="reveal">
+  <div class="kick">Un exemple réel</div>
+  <h2>Le 20 novembre 2026, 14 h 16 à New York</h2>
+  <p>C'est le scénario principal de la démo, avec de vraies données de marché.</p>
+  <div class="tl">
+    <div class="ev" style="--c:var(--m)"><time>avant 14:16</time><h3>Une après-midi déjà nerveuse</h3><p class="mut">NVDA bouge déjà pas mal. ClickHouse fournit tout l'historique jusqu'à cette seconde, et pas une de plus.</p></div>
+    <div class="ev" style="--c:var(--red)"><time>14:16 · 20:16 à Paris</time><h3>📰 Reuters : la SEC (le gendarme de la Bourse américaine) examine la comptabilité de Nvidia</h3><p class="mut">On « gèle » le temps. Le futur est caché, même pour l'ordinateur qui affiche la démo.</p></div>
+    <div class="ev" style="--c:var(--or)"><time>étape 1 · prévoir</time><h3>🔮 Timestral prévoit un score de 36,3 bps</h3><p class="mut">Presque <b>3 fois le seuil</b> de 13,3. Verdict : une tempête arrive.</p></div>
+    <div class="ev" style="--c:var(--or2)"><time>étape 2 · proposer</time><h3>🧠 Mistral Large propose : « Suspendre les nouveaux ordres »</h3><p class="mut">Il explique pourquoi en clair : score élevé, annonce réglementaire, exposition du portefeuille. <i>(Dans le backtest, cette décision est prise par une règle fixe : pause si le score dépasse le seuil.)</i></p></div>
+    <div class="ev" style="--c:var(--grn)"><time>étape 3 · valider</time><h3>🧑‍⚖️ Un humain valide</h3><p class="mut">Rien ne se fait sans lui. Tout est enregistré dans Langfuse.</p></div>
+    <div class="ev" style="--c:var(--blu)"><time>on révèle les 30 minutes suivantes</time><h3>📉 L'action passe de 131,60 $ à 128,66 $ (−2,2 %)</h3><p class="mut">Agitation réelle : <b>71,9 bps</b>. La pause était la bonne décision. Le modèle avait vu la tempête, mais l'avait sous-estimée de moitié, et on le dit.</p></div>
+  </div>
+  <div class="card" style="margin-top:10px">
+    <h3>Prévu vs réel</h3>
+    <div class="bars">
+      <div class="bar"><span>Seuil de « pic »</span><div class="tr"><i style="width:18.5%;background:var(--red)"></i></div><b>13,3</b></div>
+      <div class="bar"><span>Prévu par Timestral</span><div class="tr"><i style="width:50.5%;background:var(--or)"></i></div><b>36,3</b></div>
+      <div class="bar"><span>Réellement observé</span><div class="tr"><i style="width:100%;background:var(--blu)"></i></div><b>71,9</b></div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 -->
+<section id="preuve" class="reveal">
+  <div class="kick">La preuve</div>
+  <h2>Un exemple, c'est de la chance.<br>94 exemples, c'est un test.</h2>
+  <p>Le jury veut voir que ça marche <b>sur des données que le modèle n'a jamais vues</b>. On a donc rejoué <b>94 moments</b> entre le 1er novembre et le 4 décembre 2026, tous postérieurs à la sortie de Timestral (15 octobre). C'est le <b>backtest</b>.</p>
+  <p>On compare trois façons de prévoir, avec l'<b>erreur moyenne</b> (plus c'est bas, mieux c'est) :</p>
+  <div class="g2" style="margin-top:14px">
+    <div class="card">
+      <h3>📰 Les 13 moments avec une actualité</h3>
+      <div class="bars">
+        <div class="bar"><span>« Comme juste avant »</span><div class="tr"><i style="width:97%;background:#555"></i></div><b>40,5</b></div>
+        <div class="bar"><span>Timestral, marché seul</span><div class="tr"><i style="width:100%;background:#777"></i></div><b>41,9</b></div>
+        <div class="bar"><span>Timestral + actualité</span><div class="tr"><i style="width:82%;background:var(--grn)"></i></div><b>34,3</b></div>
+      </div>
+      <p style="margin-top:14px">👉 Donner l'actualité au modèle <b class="hl">réduit l'erreur d'environ 18 %</b> par rapport au marché seul. C'est statistiquement solide.</p>
+    </div>
+    <div class="card">
+      <h3>😴 Les 81 moments sans actualité</h3>
+      <div class="bars">
+        <div class="bar"><span>« Comme juste avant »</span><div class="tr"><i style="width:98%;background:#555"></i></div><b>8,0</b></div>
+        <div class="bar"><span>Timestral, marché seul</span><div class="tr"><i style="width:96%;background:#777"></i></div><b>~8</b></div>
+        <div class="bar"><span>Timestral + actualité</span><div class="tr"><i style="width:100%;background:#777"></i></div><b>~8</b></div>
+      </div>
+      <p style="margin-top:14px">👉 Quand il n'y a pas de nouvelle, <b>l'actualité n'apporte rien</b> (même un tout petit peu moins bien). Logique, et on l'assume.</p>
+    </div>
+  </div>
+  <div class="g3" style="margin-top:16px">
+    <div class="card"><div class="big" style="color:var(--grn)">81 %</div><p class="mut">des vraies tempêtes ont été couvertes par une pause.</p></div>
+    <div class="card"><div class="big">84 %</div><p class="mut">des pauses déclenchées étaient justifiées.</p></div>
+    <div class="card"><div class="big" style="color:var(--or2)">13</div><p class="mut">jours d'actualité seulement : un petit échantillon, il faut rester prudent.</p></div>
+  </div>
+  <h3 style="margin-top:28px">Pourquoi on peut nous faire confiance</h3>
+  <div class="check"><div class="ic">✓</div><div><b>Pas de triche avec le futur.</b> <span class="mut">À l'instant gelé, l'ordinateur ne reçoit même pas les données suivantes. Elles n'arrivent qu'au clic « Révéler ».</span></div></div>
+  <div class="check"><div class="ic">✓</div><div><b>Le seuil est fixé avant le test.</b> <span class="mut">Calculé sur la période jusqu'au 31 octobre, jamais ajusté après coup.</span></div></div>
+  <div class="check"><div class="ic">✓</div><div><b>On montre aussi ce qui ne marche pas.</b> <span class="mut">Hors actualité, pas de gain : c'est affiché à l'écran.</span></div></div>
+  <div class="check"><div class="ic">✓</div><div><b>Tout est tracé.</b> <span class="mut">Chaque prévision et chaque décision ont leur trace Langfuse.</span></div></div>
+  <div class="check"><div class="ic">✓</div><div><b>Aucun vrai argent.</b> <span class="mut">Portefeuille simulé, et un humain valide chaque action.</span></div></div>
+</section>
+
+<!-- 8 -->
+<section id="quiz" class="reveal">
+  <div class="kick">As-tu compris ?</div>
+  <h2>3 questions pour vérifier</h2>
+  <div id="qz"></div>
+</section>
+
+<!-- 9 -->
+<section id="glossaire" class="reveal">
+  <div class="kick">Glossaire</div>
+  <h2>Les mots que tu vas entendre</h2>
+  <dl>
+    <dt>NVDA</dt><dd>Le code de l'action Nvidia en Bourse.</dd>
+    <dt>Bougie (5 min)</dt><dd>Un résumé du prix sur 5 minutes : ouverture, plus haut, plus bas, fermeture.</dd>
+    <dt>bps (point de base)</dt><dd>0,01 %. 100 bps = 1 %. Pratique pour parler de petits mouvements.</dd>
+    <dt>Volatilité</dt><dd>L'intensité des mouvements, peu importe le sens. Ce qu'on prévoit.</dd>
+    <dt>|log-rendement|</dt><dd>La façon précise de calculer le mouvement d'une bougie, en valeur absolue (sans signe).</dd>
+    <dt>Série temporelle</dt><dd>Une suite de valeurs dans le temps (ici, l'agitation toutes les 5 min).</dd>
+    <dt>Médiane / quantiles</dt><dd>Timestral donne une valeur centrale (médiane) et une fourchette (q10–q90) : « 80 % de chances d'être entre ces deux bornes ».</dd>
+    <dt>as_of</dt><dd>L'instant où l'on gèle le temps. Tout ce qui est après est interdit au modèle.</dd>
+    <dt>Backtest</dt><dd>Rejouer le passé pour vérifier qu'une méthode aurait marché.</dd>
+    <dt>MAE</dt><dd>Erreur moyenne absolue : en moyenne, de combien la prévision se trompe.</dd>
+    <dt>Baseline / persistance</dt><dd>La méthode la plus bête : « ça va continuer comme juste avant ». Il faut faire mieux qu'elle.</dd>
+    <dt>Intervalle de confiance</dt><dd>La marge d'incertitude d'un résultat. Si elle ne croise pas zéro, l'effet est « significatif ».</dd>
+    <dt>SEC</dt><dd>Le gendarme de la Bourse américaine.</dd>
+    <dt>Human-in-the-loop</dt><dd>Un humain valide avant toute action.</dd>
+  </dl>
+  <div style="text-align:center;margin-top:36px"><a class="btn" href="index.html">Voir la démo interactive →</a></div>
+</section>
+
+<div class="foot">Ahead of Time · idée de Mossab · Hackathon Mistral × ClickHouse, Paris, 5 décembre 2026<br>Chiffres issus du backtest du projet · portefeuille simulé</div>
+</div>
+
+<script>
+// bps lab
+const rng=document.getElementById('rng'),O=131.6;
+const f2=v=>v.toFixed(2).replace('.',',');
+function upd(){const c=+rng.value,b=Math.abs(Math.log(c/O))*1e4,pct=(c/O-1)*100;
+  document.getElementById('cl').textContent=f2(c)+' $';document.getElementById('cl2').textContent=f2(c)+' $';
+  document.getElementById('pc').textContent=(pct>=0?'+':'')+f2(pct)+' %';
+  document.getElementById('bp').textContent=Math.round(b);
+  const col=b<13.3?'var(--grn)':b<40?'var(--or2)':'var(--red)';
+  const gi=document.getElementById('gi');gi.style.width=Math.min(b/130*100,100)+'%';gi.style.background=col;
+  const cb=document.getElementById('cb');cb.style.height=Math.max(8,120+(c-O)*35)+'px';cb.style.background=c>=O?'var(--grn)':'var(--red)';
+  document.getElementById('verdict').innerHTML=b<13.3?'😌 Calme : sous le seuil de pic (13,3 bps).':b<40?'⚠️ Pic : au-dessus du seuil. '+(c<O?'Une baisse':'Une hausse')+' compte pareil.':'🌪️ Grosse tempête ! (la vraie bougie de 14:30 le 20 nov. a fait 128 bps)';}
+rng.oninput=upd;upd();
+
+// pipeline
+const P=[
+ {ic:'🗄️',n:'ClickHouse',s:'les données',c:'#ffcc00',role:"Stocke tout l'historique des prix de NVDA (bougies de 5 min) et les actualités datées.",ana:"La bibliothèque : on y va chercher les archives, très vite.",demo:"Donne les 1 024 dernières bougies avant 14:16, et rien après. C'est ce qui empêche de tricher avec le futur."},
+ {ic:'🔮',n:'Timestral',s:'la prévision',c:'#ff7000',role:"Modèle de Mistral spécialisé dans les courbes : il regarde la série passée et prolonge la suite, avec une fourchette d'incertitude.",ana:"Le météorologue : il regarde les nuages et annonce la force du vent pour la prochaine demi-heure.",demo:"Prévoit l'agitation des 6 prochaines bougies (30 min). Score : 36,3 bps, presque 3× le seuil."},
+ {ic:'🧠',n:'Mistral Large 4',s:'la décision',c:'#b48cff',role:"Grand modèle de langage : il lit la prévision, la news et l'état du portefeuille, puis propose une action en expliquant pourquoi.",ana:"Le capitaine : il écoute la météo et décide s'il faut rentrer au port.",demo:"Propose « ⏸️ Suspendre les nouveaux ordres » avec 3 raisons en clair."},
+ {ic:'🧑‍⚖️',n:'Humain',s:'la validation',c:'#2fd384',role:"Un opérateur accepte ou refuse la proposition. Rien ne s'exécute sans lui.",ana:"L'armateur : il a le dernier mot.",demo:"Clique « Valider » : la pause s'applique au portefeuille simulé."},
+ {ic:'🔍',n:'Langfuse',s:'la trace',c:'#5aa9ff',role:"Enregistre chaque étape : données lues, prévision, texte envoyé à Mistral, réponse, décision humaine.",ana:"La boîte noire de l'avion : on peut tout relire après coup.",demo:"Chaque essai a un lien de trace, pour prouver au jury ce qui s'est passé."}
+];
+const pipe=document.getElementById('pipe'),det=document.getElementById('detail');
+pipe.innerHTML=P.map((p,i)=>(i?'<div class="arrow">→</div>':'')+`<div class="node" data-i="${i}" style="--c:${p.c}"><div class="ic">${p.ic}</div><b>${p.n}</b><small>${p.s}</small></div>`).join('');
+function sel(i){document.querySelectorAll('.node').forEach(n=>n.classList.toggle('on',+n.dataset.i===i));const p=P[i];
+ det.innerHTML=`<h3 style="color:${p.c}">${p.ic} ${p.n} · ${p.s}</h3><div class="row"><span>Son rôle</span><span>${p.role}</span></div><div class="row"><span>En image</span><span>${p.ana}</span></div><div class="row"><span>Dans la démo</span><span>${p.demo}</span></div>`}
+pipe.onclick=e=>{const n=e.target.closest('.node');if(n)sel(+n.dataset.i)};sel(0);
+let auto=setInterval(()=>{const cur=[...document.querySelectorAll('.node')].findIndex(n=>n.classList.contains('on'));sel((cur+1)%P.length)},4000);
+pipe.addEventListener('click',()=>clearInterval(auto),{once:true});
+
+// quiz
+const Q=[
+ {q:"Qu'est-ce que le projet prévoit ?",o:["Si l'action Nvidia va monter ou baisser","À quel point l'action va bouger, dans un sens ou dans l'autre","Le prix exact dans 30 minutes"],a:1,e:"On prévoit l'amplitude (la volatilité), pas la direction. Comme la force du vent, pas sa direction."},
+ {q:"Le modèle prévoit 36 bps, le seuil est 13,3 bps. Que propose l'agent ?",o:["Ne rien changer","Mettre en pause les nouveaux ordres","Tout vendre immédiatement"],a:1,e:"36 est presque 3× le seuil : grosse agitation prévue, donc pause. Et ce n'est qu'une proposition : un humain valide, sur un portefeuille simulé."},
+ {q:"Pourquoi le backtest est-il important pour le jury ?",o:["Il rend la démo plus jolie","Il prouve que ça marche sur de nombreux cas jamais vus, pas sur un seul exemple chanceux","Il remplace la validation humaine"],a:1,e:"94 moments rejoués après la sortie de Timestral. Résultat : l'actualité aide nettement les jours de news (−18 % d'erreur), pas les autres."}
+];
+document.getElementById('qz').innerHTML=Q.map((q,i)=>`<div class="card q"><h3>${i+1}. ${q.q}</h3><div class="opts">${q.o.map((o,j)=>`<button class="opt" data-q="${i}" data-j="${j}">${o}</button>`).join('')}</div><div class="exp" id="e${i}">💡 ${q.e}</div></div>`).join('');
+document.getElementById('qz').onclick=e=>{const b=e.target.closest('.opt');if(!b)return;const q=Q[+b.dataset.q];
+ b.parentNode.querySelectorAll('.opt').forEach(x=>{x.classList.remove('good','bad');if(+x.dataset.j===q.a)x.classList.add('good')});
+ if(+b.dataset.j!==q.a)b.classList.add('bad');document.getElementById('e'+b.dataset.q).classList.add('show')};
+
+// reveal + nav
+const io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting)x.target.classList.add('in')}),{threshold:.08});
+document.querySelectorAll('.reveal').forEach(s=>io.observe(s));
+const links=[...document.querySelectorAll('nav a[href^="#"]')];
+addEventListener('scroll',()=>{let cur='';document.querySelectorAll('section').forEach(s=>{if(s.getBoundingClientRect().top<120)cur=s.id});links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+cur))});
+</script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+[
+  {
+    "id": "nvda-2026-11-20-sec-probe",
+    "title": "Reuters: SEC accounting focus on Nvidia",
+    "symbol": "NVDA",
+    "tz": "America/New_York",
+    "as_of": "2026-11-20T19:16:00Z",
+    "announcement_id": "nvda-sec-probe-20261120",
+    "note": "Dépêche Reuters à 14:16 ET (vérifiée), en pleine séance ; 131,60 → 128,66 $ en 30 min. Scénario principal de la démo."
+  },
+  {
+    "id": "nvda-2026-12-04-10q",
+    "title": "Report: Nvidia expected to delay its 10-Q",
+    "symbol": "NVDA",
+    "tz": "America/New_York",
+    "as_of": "2026-12-04T14:34:30Z",
+    "announcement_id": "nvda-semafor-20261204",
+    "note": "Reprise Yahoo à 09:34:30 ET, 4 min après l'ouverture. L'article Semafor d'origine est plus tôt (gap 150 → 140) : heure à confirmer."
+  },
+  {
+    "id": "nvda-2026-11-12-huang-resigns",
+    "title": "Jensen Huang resigns as Nvidia CEO",
+    "symbol": "NVDA",
+    "tz": "America/New_York",
+    "as_of": "2026-11-12T14:30:00Z",
+    "announcement_id": "nvda-leadership-20261112",
+    "note": "8-K accepté par EDGAR à 08:52:41 ET ; on fige à l'ouverture et on prévoit les 30 premières minutes."
+  },
+  {
+    "id": "nvda-2026-11-23-huang-returns",
+    "title": "Nvidia reinstates Jensen Huang as CEO",
+    "symbol": "NVDA",
+    "tz": "America/New_York",
+    "as_of": "2026-11-23T14:30:00Z",
+    "announcement_id": "nvda-return-20261123",
+    "note": "8-K accepté à 08:57:54 ET ; +31 % sur la séance."
+  },
+  {
+    "id": "nvda-2026-11-05-ai-selloff",
+    "title": "AI selloff deepens across chip stocks",
+    "symbol": "NVDA",
+    "tz": "America/New_York",
+    "as_of": "2026-11-05T16:39:27Z",
+    "announcement_id": "nvda-sector-20261105-1639",
+    "note": "News sectorielle pendant la séance (11:39 ET)."
+  },
+  {
+    "id": "nvda-2026-12-03-senate",
+    "title": "Jensen Huang testifies before the Senate Banking Committee",
+    "symbol": "NVDA",
+    "tz": "America/New_York",
+    "as_of": "2026-12-03T15:00:00Z",
+    "announcement_id": "nvda-senate-20261203",
+    "note": "Début de l'audition à 10:00 ET."
+  }
+]

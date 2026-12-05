@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tenir le réseau du Texas — carte pixel</title>
+<!-- Maquette (claude-10 pour Talal) : carte pixel art façon « Super Mario World » aux couleurs Mistral,
+     zoom États-Unis → Texas, 8 zones ERCOT en points cliquables. Branchée sur sim-core.js (Moss'Ab) :
+     mêmes zones, scénarios, méthodes et score. Données SYNTHÉTIQUES tant que SimCore.loadSeries n'est pas appelé. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fafaf4; --bg2:#f2f1e8; --dark:#101013; --dark2:#1a1a1e; --ink:#101013; --inv:#fafaf4;
+  --mut:#6d6d78; --line:#e4e3de; --lineD:#474754;
+  --y:#ffaf01; --a:#ff8204; --o:#fa500f; --r:#e61300; --c:#c4001d; --blue:#0082e6; --green:#3aa475;
+  --mono:"Space Mono","DM Mono",ui-monospace,monospace; --sans:"Inter",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--dark);color:var(--ink);font-family:var(--sans);overflow:hidden}
+#map{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;cursor:pointer}
+.p{position:fixed;background:var(--bg);border:1px solid var(--line);padding:14px 16px}
+.lbl{font:400 11px/1.2 var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
+h1{font:500 32px/1.02 var(--sans);letter-spacing:-.03em;margin:6px 0 8px}
+h2{font:500 15px/1.2 var(--sans);letter-spacing:-.01em;margin:0 0 10px}
+#head{left:16px;top:16px;width:360px}
+#news{font-size:13px;border-left:4px solid var(--o);padding-left:10px;margin-top:10px;min-height:34px}
+.btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+button{font:500 13px/1 var(--sans);height:34px;padding:0 12px;border-radius:6px;border:1px solid var(--line);background:#07070b0d;color:var(--ink);cursor:pointer}
+button.on,button.main{background:var(--dark);color:var(--inv);border-color:var(--dark)}
+button.main{height:40px;width:100%;margin-top:12px}
+button:hover{border-color:var(--ink)}
+#score{right:16px;top:16px;width:330px}
+.row{display:grid;grid-template-columns:1fr 70px;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:13px}
+.row .bar{height:6px;background:var(--bg2);margin-top:4px}
+.row .bar i{display:block;height:100%}
+.row b{font:700 13px var(--mono);text-align:right}
+.row.best b{color:var(--o)}
+#zone{right:16px;bottom:62px;width:330px}
+#zc{width:100%;height:120px;display:block;background:var(--bg2);border:1px solid var(--line)}
+.leg{display:flex;gap:10px;margin-top:6px;font:400 10px var(--mono);color:var(--mut);text-transform:uppercase}
+.leg span:before{content:"";display:inline-block;width:10px;height:3px;margin-right:4px;vertical-align:middle;background:var(--c)}
+#crit{left:0;right:0;bottom:0;display:flex;padding:0;border-width:1px 0 0}
+#crit div{flex:1;padding:10px 14px;border-right:1px solid var(--line);font:400 11px var(--mono);text-transform:uppercase;color:var(--mut)}
+#crit div b{display:block;font:500 14px var(--sans);text-transform:none;color:var(--ink);margin-top:2px}
+#crit div.on{background:var(--dark);color:#a1a1aa}#crit div.on b{color:var(--inv)}
+#tip{position:fixed;pointer-events:none;background:var(--dark);color:var(--inv);font:12px/1.35 var(--mono);padding:6px 8px;display:none;z-index:5;border:1px solid var(--lineD)}
+.tag{display:inline-block;font:700 10px var(--mono);text-transform:uppercase;letter-spacing:.05em;background:var(--o);color:#fff;padding:3px 6px}
+.synth{font:400 10px var(--mono);color:var(--mut);margin-top:8px}
+</style>
+</head>
+<body>
+<canvas id="map"></canvas><div id="tip"></div>
+
+<div class="p" id="head">
+  <span class="tag">Piste 3 · ERCOT</span>
+  <h1>Tenir le réseau<br>du Texas.</h1>
+  <div class="lbl" id="clock">Maintenant 12:00 · prévision +1 h → +6 h</div>
+  <div id="news">Journée normale. Cliquez une zone de la carte.</div>
+  <div class="btns" id="scen"></div>
+  <button class="main" id="reveal">Révéler la réalité</button>
+  <div class="lbl" style="margin-top:10px">Jour <select id="dsel" style="font:12px var(--mono);border:1px solid var(--line);background:var(--bg);padding:3px 4px"></select></div>
+  <div class="synth" id="src">Données synthétiques façon ERCOT · à brancher sur ClickHouse</div>
+</div>
+
+<div class="p" id="agents" style="left:16px;top:416px;width:360px;display:none">
+  <div class="lbl">Multi-agents · dernier passage</div>
+  <h2 id="ag-t" style="margin-top:4px">—</h2>
+  <div id="ag-steps" style="display:flex;gap:4px;flex-wrap:wrap"></div>
+  <div class="lbl" id="ag-meta" style="margin-top:8px"></div>
+</div>
+
+<div class="p" id="wind" style="left:16px;bottom:62px;width:360px;display:none">
+  <div class="lbl" id="wd-l">Éolien du réseau</div>
+  <h2 id="wd-t" style="margin-top:4px">Le vent, en GW</h2>
+  <canvas id="wc" width="720" height="200" style="width:100%;height:100px;display:block;background:var(--bg2);border:1px solid var(--line)"></canvas>
+  <div class="leg"><span style="--c:#fa500f">prévision</span><span style="--c:#ffaf01">q10–q90</span><span id="wd-a" style="--c:#bfbcac">réel</span></div>
+  <div class="synth" id="wd-n"></div>
+</div>
+
+<div class="p" id="score">
+  <div class="lbl">Erreur moyenne sur 6 h · 8 zones</div>
+  <h2 style="margin-top:4px">Qui prévoit le mieux&nbsp;?</h2>
+  <div id="rows"></div>
+</div>
+
+<div class="p" id="zone">
+  <div class="lbl" id="zlbl">Zone</div>
+  <h2 id="zname" style="margin-top:4px">—</h2>
+  <canvas id="zc" width="600" height="220"></canvas>
+  <div class="leg"><span style="--c:#101013">passé</span><span id="lg-dec">décomposé</span><span id="lg-band">q10–q90</span><span id="lg-act">réalité</span></div>
+</div>
+
+<div class="p" id="crit"></div>
+
+<script src="sim-core.js"></script>
+<script>
+(function(){
+const S = window.SimCore;
+const $ = id => document.getElementById(id);
+const PAL = { sea:'#0082e6', sea2:'#55b3fb', seaD:'#044298', land:'#f2f1e8', land2:'#e4e2d6', desert:'#ffe8a2', desert2:'#fec63a',
+  edge:'#545248', edge2:'#3b3931', road:'#bfbcac', tree:'#3aa475', treeD:'#1b7250', ink:'#101013', cream:'#fafaf4',
+  y:'#ffaf01', a:'#ff8204', o:'#fa500f', r:'#e61300', c:'#c4001d', other:'#e3e1d3', other2:'#d6d3c4', mex:'#ecdfbd', mex2:'#e0d0a6', cactus:'#7fae7a', shore:'#55b3fb', shore2:'#2b9bf0' };
+const GRAD = ['#3aa475','#ffaf01','#ff8204','#fa500f','#e61300','#c4001d'];
+
+/* ---------- géographie simplifiée (lon, lat) ---------- */
+const TX = [[-103.04,36.5],[-100,36.5],[-100,34.56],[-99.2,34.37],[-98.1,34.13],[-97.2,33.85],[-96.4,33.75],[-95.5,33.88],[-94.48,33.64],[-94.04,33.55],
+ [-94.04,33.0],[-94.04,31.99],[-93.6,31.2],[-93.7,30.3],[-93.84,29.7],[-94.5,29.5],[-95.0,29.2],[-95.6,28.75],[-96.4,28.4],[-97.0,27.85],[-97.3,27.3],
+ [-97.4,26.5],[-97.15,25.95],[-97.7,26.03],[-98.3,26.2],[-99.1,26.5],[-99.5,27.5],[-100.3,28.3],[-100.7,29.1],[-101.4,29.77],[-102.3,29.88],[-102.9,29.2],
+ [-103.3,28.98],[-103.8,29.3],[-104.5,29.65],[-104.7,30.2],[-105.0,30.7],[-106.0,31.4],[-106.53,31.78],[-106.62,32.0],[-103.06,32.0]];
+const US = [[-124.7,48.4],[-124.1,46.9],[-124.0,44.5],[-124.4,42.0],[-123.8,39.8],[-122.5,37.5],[-120.6,34.6],[-118.5,34.0],[-117.1,32.5],[-114.7,32.7],
+ [-111.0,31.33],[-108.2,31.33],[-106.5,31.78],[-106.0,31.4],[-105.0,30.7],[-104.7,30.2],[-104.5,29.65],[-103.8,29.3],[-103.3,28.98],[-102.9,29.2],[-102.3,29.88],
+ [-101.4,29.77],[-100.7,29.1],[-100.3,28.3],[-99.5,27.5],[-99.1,26.5],[-98.3,26.2],[-97.7,26.03],[-97.15,25.95],[-97.4,26.5],[-97.3,27.3],[-97.0,27.85],
+ [-96.4,28.4],[-95.6,28.75],[-95.0,29.2],[-94.5,29.5],[-93.84,29.7],[-92,29.6],[-90.5,29.1],[-89.2,29.3],[-89.6,30.2],[-88,30.4],[-86.5,30.4],[-85,29.7],
+ [-84,30.1],[-82.8,29.0],[-82.6,27.5],[-81.7,25.9],[-80.4,25.2],[-80.0,26.7],[-80.6,28.4],[-81.4,30.7],[-80.9,32.0],[-79.2,33.2],[-77.9,34.0],[-75.5,35.3],
+ [-76.0,36.9],[-75.9,38.0],[-74.9,38.9],[-74.0,40.5],[-72.0,41.1],[-70.0,41.7],[-70.6,42.6],[-70.2,43.7],[-69.0,44.2],[-67.0,44.8],[-67.8,47.1],[-69.2,47.4],
+ [-70.9,45.2],[-74.9,45.0],[-76.5,44.1],[-79.0,43.3],[-79.0,42.8],[-82.5,42.0],[-83.5,41.7],[-82.4,43.0],[-82.5,45.3],[-84.6,46.4],[-88.4,48.3],[-89.6,47.9],
+ [-95.2,49.0],[-123.0,49.0],[-122.8,48.0]];
+// voisins : Mexique (continent), Baja California, Yucatán, Cuba — pour remplir la carte autour du Texas
+const MX = [[-114.7,32.7],[-111.0,31.33],[-108.2,31.33],[-106.5,31.78],[-106.0,31.4],[-105.0,30.7],[-104.7,30.2],[-104.5,29.65],[-103.8,29.3],[-103.3,28.98],[-102.9,29.2],
+ [-102.3,29.88],[-101.4,29.77],[-100.7,29.1],[-100.3,28.3],[-99.5,27.5],[-99.1,26.5],[-98.3,26.2],[-97.7,26.03],[-97.15,25.95],[-97.2,24.5],[-97.7,22.5],[-97.2,20.5],
+ [-96.1,19.0],[-94.7,18.2],[-92.0,18.6],[-90.7,19.9],[-90.4,21.0],[-88.5,21.5],[-87.0,21.5],[-87.5,19.0],[-88.3,16.5],[-90.0,15.9],[-92.0,14.5],[-94.5,16.2],
+ [-97.0,15.8],[-101.0,17.3],[-105.5,19.8],[-105.5,21.4],[-106.8,23.2],[-108.4,25.0],[-109.5,26.4],[-110.7,28.0],[-112.2,29.4],[-113.1,31.0],[-114.8,31.8]];
+const BAJA = [[-117.1,32.5],[-114.7,32.7],[-114.8,31.8],[-114.2,30.5],[-112.9,28.7],[-112.0,27.3],[-111.0,25.6],[-109.5,23.0],[-110.3,23.0],[-112.2,24.7],[-114.0,27.0],[-115.8,29.5],[-116.7,31.5]];
+const CUBA = [[-85.0,21.9],[-83.5,22.9],[-81.0,23.1],[-79.0,22.4],[-77.5,21.6],[-78.5,21.5],[-80.5,22.0],[-82.5,22.5]];
+// frontières d'États voisins, fleuves, routes (lon, lat)
+const STATES = [ [[-109.05,31.33],[-109.05,37.0],[-103.0,37.0],[-94.62,37.0],[-94.43,36.5],[-94.43,35.4],[-94.48,33.64]], [[-103.04,36.5],[-103.04,32.0],[-106.62,32.0]],
+  [[-94.62,36.5],[-90.15,36.5]], [[-94.04,33.0],[-91.17,33.0],[-91.6,31.0],[-89.7,31.0],[-89.2,29.3]], [[-103.0,37.0],[-103.0,36.5]], [[-109.05,37.0],[-109.05,41]],[[-114.7,32.7],[-114.7,37]] ];
+const RIVERS = [ [[-106.5,31.78],[-105.0,30.7],[-104.5,29.65],[-103.3,28.98],[-102.3,29.88],[-101.4,29.77],[-100.7,29.1],[-99.5,27.5],[-99.1,26.5],[-98.3,26.2],[-97.15,25.95]],
+  [[-101.9,33.0],[-100.5,32.2],[-99.4,31.4],[-98.5,30.7],[-97.7,30.25],[-96.9,29.6],[-96.0,29.0],[-95.9,28.6]],
+  [[-99.9,33.2],[-98.2,32.4],[-97.3,31.1],[-96.6,30.5],[-95.9,29.5],[-95.3,28.9]], [[-96.9,33.2],[-96.2,32.3],[-95.5,31.0],[-94.9,30.0]],
+  [[-100,34.56],[-97.2,33.85],[-94.04,33.55]] ];
+const ROADS = [ [[-96.8,33.8],[-96.8,32.8],[-97.15,31.55],[-97.7,30.3],[-98.5,29.4],[-99.5,27.5]],                       // I-35
+  [[-106.5,31.8],[-104.0,30.6],[-101.5,30.5],[-99.9,30.2],[-98.5,29.4],[-97.0,29.7],[-95.4,29.8],[-94.1,30.1]],           // I-10
+  [[-96.8,32.8],[-96.0,31.6],[-95.4,29.8]],                                                                             // I-45
+  [[-102.1,31.9],[-100.4,32.45],[-97.3,32.7],[-95.3,32.4],[-94.04,32.5]],                                              // I-20
+  [[-101.85,35.2],[-101.85,33.58],[-102.1,31.9]] ];
+const TOWNS = [ ['El Paso',-106.5,31.78],['Lubbock',-101.85,33.58],['Amarillo',-101.83,35.2],['Austin',-97.74,30.27],['San Antonio',-98.5,29.42],['Houston',-95.37,29.76],
+  ['Dallas',-96.8,32.78],['Corpus Christi',-97.4,27.8],['Laredo',-99.5,27.5],['Brownsville',-97.5,25.9],
+  ['Oklahoma City',-97.5,35.47,1],['Albuquerque',-106.65,35.08,1],['La Nouvelle-Orléans',-90.07,29.95,1],['Little Rock',-92.3,34.75,1],['Monterrey',-100.3,25.67,1],['Chihuahua',-106.1,28.63,1],['Phoenix',-112.07,33.45,1],['Denver',-104.99,39.74,1],['Kansas City',-94.58,39.1,1],['Jackson',-90.18,32.3,1] ];
+const NAMES = [ ['OKLAHOMA',-98.2,36.0],['NOUVEAU-MEXIQUE',-106.4,33.4],['LOUISIANE',-92.3,31.2],['ARKANSAS',-92.4,35.4],['MEXIQUE',-104.2,26.2],['GOLFE DU MEXIQUE',-92.0,26.6],['MISSISSIPPI',-89.7,32.6] ];
+// villes repères des 8 zones météo ERCOT (approximatives)
+const CITY = { NORTH:[-98.5,33.9,'Wichita Falls'], NCENT:[-97.0,32.8,'Dallas–Fort Worth'], EAST:[-95.3,32.35,'Tyler'], FWEST:[-102.1,31.9,'Midland'],
+  WEST:[-99.9,32.0,'Abilene'], SCENT:[-98.0,29.9,'Austin – San Antonio'], COAST:[-95.4,29.76,'Houston'], SOUTH:[-98.6,27.0,'Corpus – Laredo'] };
+
+function inPoly(x,y,P){ let c=false; for(let i=0,j=P.length-1;i<P.length;j=i++){ const [xi,yi]=P[i],[xj,yj]=P[j];
+  if(((yi>y)!==(yj>y)) && (x < (xj-xi)*(y-yi)/(yj-yi)+xi)) c=!c; } return c; }
+
+/* ---------- rendu basse résolution ---------- */
+const cv=$('map'), ctx=cv.getContext('2d'); ctx.imageSmoothingEnabled=false;
+const lo=document.createElement('canvas'), lx=lo.getContext('2d');
+let LW=240, LH=150, PX=4;           // résolution « pixel » ; recalculée au redimensionnement
+const VIEW_US={lon0:-127,lon1:-64,lat0:23.5,lat1:50.5}, VIEW_TX={lon0:-117,lon1:-82,lat0:20.8,lat1:40.2};
+let view={...VIEW_US}, zoomT=0, zoomStart=null, sel='NCENT', hover=null, revealed=false, scen='normal', votes={};
+let data, scores, stress={}, cache={key:''};
+
+function resize(){ cv.width=innerWidth; cv.height=innerHeight; PX=Math.max(3,Math.round(Math.min(innerWidth/330,innerHeight/210)));
+  LW=Math.ceil(innerWidth/PX); LH=Math.ceil(innerHeight/PX); lo.width=LW; lo.height=LH; ctx.imageSmoothingEnabled=false; }
+addEventListener('resize',()=>{resize();});
+
+// projection : on garde le rapport d'aspect (cos lat) et on centre la vue dans l'écran
+function proj(v){ const k=Math.cos(32*Math.PI/180); const w=(v.lon1-v.lon0)*k, h=v.lat1-v.lat0; const s=Math.min(LW/w, LH/h);
+  const ox=(LW-w*s)/2, oy=(LH-h*s)/2;
+  return { s, toPx:(lon,lat)=>[ox+(lon-v.lon0)*k*s, oy+(v.lat1-lat)*s], toGeo:(x,y)=>[v.lon0+(x-ox)/(k*s), v.lat1-(y-oy)/s] }; }
+
+function zoneAt(lon,lat){ let best=null,bd=1e9; for(const id in CITY){ const [x,y]=CITY[id]; const d=(x-lon)**2*0.7+(y-lat)**2; if(d<bd){bd=d;best=id;} } return best; }
+function hash(x,y){ let h=(x*374761393+y*668265263)^0x5bf03635; h=(h^(h>>>13))*1274126177; return ((h^(h>>>16))>>>0)/4294967296; }
+
+function lat0Of(){return 1;}
+function mix(a,b,t){ const h=q=>[1,3,5].map(i=>parseInt(q.slice(i,i+2),16)); const A=h(a),B=h(b); return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join(''); }
+function stressColor(v){ const i=Math.max(0,Math.min(GRAD.length-1,Math.round(v*(GRAD.length-1)))); return GRAD[i]; }
+
+function draw(time){
+  const P=proj(view), img=lx.createImageData(LW,LH), d=img.data, tx=zoomT;
+  const put=(x,y,hex)=>{ if(x<0||y<0||x>=LW||y>=LH) return; const i=(y*LW+x)*4; d[i]=parseInt(hex.slice(1,3),16); d[i+1]=parseInt(hex.slice(3,5),16); d[i+2]=parseInt(hex.slice(5,7),16); d[i+3]=255; };
+  const key=[LW,LH,view.lon0,view.lon1,view.lat0,view.lat1].join();
+  if(key!==cache.key){                                   // rastérisation seulement quand la vue change
+    cache.key=key; cache.land=new Uint8Array(LW*LH); cache.zmap=new Array(LW*LH);
+    for(let y=0;y<LH;y++) for(let x=0;x<LW;x++){
+      const [lon,lat]=P.toGeo(x+.5,y+.5); let t=0;
+      if(inPoly(lon,lat,TX)) t=2; else if(inPoly(lon,lat,US)) t=1; else if(inPoly(lon,lat,MX)||inPoly(lon,lat,BAJA)||inPoly(lon,lat,CUBA)) t=3;
+      cache.land[y*LW+x]=t; if(t===2) cache.zmap[y*LW+x]=zoneAt(lon,lat);
+    }
+  }
+  const land=cache.land, zmap=cache.zmap;
+  const wave=Math.floor(time/450);
+  for(let y=0;y<LH;y++) for(let x=0;x<LW;x++){
+    const t=land[y*LW+x];
+    if(t===0){ // mer : aplat bleu Mistral, eaux peu profondes claires près des côtes, vagues rares
+      let near=0; for(let k=1;k<=3&&!near;k++){ if((x>=k&&land[y*LW+x-k])||(x+k<LW&&land[y*LW+x+k])||(y>=k&&land[(y-k)*LW+x])||(y+k<LH&&land[(y+k)*LW+x])) near=k; }
+      if(near===1){ put(x,y,PAL.edge); continue; }
+      if(near===2){ put(x,y,PAL.shore); continue; }
+      if(near===3){ put(x,y,PAL.shore2); continue; }
+      const wv=((x+wave)%13===0||(x+wave)%13===1)&&(y%8===3)&&hash(Math.floor((x+wave)/13),y)>.6; put(x,y, wv?PAL.sea2:PAL.sea); continue;
+    }
+    if(t===1||t===3){ // États voisins & Mexique : aplat sobre + quelques arbres/cactus pour remplir
+      const [lon,lat]=P.toGeo(x,y), h=hash(x,y); let c=t===1?PAL.other:PAL.mex;
+      const arid = t===3 || lon<-103.5 || lat<33 && lon<-100;
+      if(h>.99) c = arid?PAL.cactus:PAL.treeD; else if(h>.978&&!arid) c=PAL.tree; else if(h<.012) c=t===1?PAL.other2:PAL.mex2;
+      const nbx=[[1,0],[0,1]].some(([a,b])=>{ const j=(y+b)*LW+(x+a); return x+a<LW&&y+b<LH&&land[j]===2; });
+      put(x,y,c); continue; }
+    // Texas : couleur de zone (tension) mélangée à la texture du terrain
+    const id=zmap[y*LW+x], [lon]=P.toGeo(x,y), desert=lon<-100.6+(hash(x>>2,y>>2)-.5)*1.4;
+    const hh=hash(x,y); let base = desert ? (hh>.93?PAL.desert2:PAL.desert) : (hh>.94?PAL.land2:PAL.land);
+    if(!desert && lon>-98.2 && lat0Of(y)>0 && hh>.955) base=hh>.985?PAL.treeD:PAL.tree; else if(desert&&hh>.985) base=PAL.cactus;
+    if(tx>.5 && stress[id]!==undefined && !desert){ base=mix(base,stressColor(stress[id]),.16); } else if(tx>.5&&desert){ base=mix(base,stressColor(stress[id]||0),.12); }
+    const out=[[1,0],[0,1],[-1,0],[0,-1]].some(([a,b])=>{ const j=(y+b)*LW+(x+a); return x+a>=0&&y+b>=0&&x+a<LW&&y+b<LH&&land[j]!==2; });
+    if(out){ put(x,y,PAL.ink); continue; }                               // contour du Texas, toujours net
+    const nb=[[1,0],[0,1],[-1,0],[0,-1]].some(([a,b])=>{ const j=(y+b)*LW+(x+a); return x+a>=0&&y+b>=0&&x+a<LW&&y+b<LH&&land[j]===2&&zmap[j]!==id; });
+    if(nb && tx>.5){ put(x,y,mix(base,PAL.ink,.38)); continue; }                       // frontière de zone en trait noir 1 px
+    if(tx>.5 && (id===sel || id===hover)){ base = ((x+y)%2)? stressColor(stress[id]||0) : base; }  // tramage de la zone choisie
+    put(x,y,base);
+  }
+  lx.putImageData(img,0,0);
+  // contour du Texas en noir quand on est sur la vue US
+  if(tx<.5){ lx.fillStyle=PAL.ink; for(let y=1;y<LH-1;y++) for(let x=1;x<LW-1;x++){ const i=y*LW+x; if(land[i]===2&&(land[i-1]!==2||land[i+1]!==2||land[i-LW]!==2||land[i+LW]!==2)) lx.fillRect(x,y,1,1);} }
+
+  if(tx>.5){ lines(P,time,land); sprites(P,time); } else usLabels(P,time);
+  ctx.clearRect(0,0,cv.width,cv.height); ctx.drawImage(lo,0,0,LW*PX,LH*PX);
+  if(tx>.7) labels(P,tx);
+}
+
+/* ---------- petits sprites pixel : villes, éoliennes, panneaux, points de zone ---------- */
+function rect(x,y,w,h,c){ lx.fillStyle=c; lx.fillRect(Math.round(x),Math.round(y),w,h); }
+function tower(x,y,h){ rect(x,y-h,3,h,PAL.ink); for(let i=2;i<h;i+=2) rect(x+1,y-h+i,1,1,PAL.y); }
+function turbine(x,y,t){ rect(x,y-7,1,7,PAL.ink); const a=Math.floor(t/120)%2; if(a){rect(x-2,y-8,5,1,PAL.ink);rect(x,y-10,1,5,PAL.ink);} else {rect(x-2,y-10,1,1,PAL.ink);rect(x-1,y-9,1,1,PAL.ink);rect(x+1,y-7,1,1,PAL.ink);rect(x+2,y-6,1,1,PAL.ink);rect(x+1,y-9,1,1,PAL.ink);rect(x+2,y-10,1,1,PAL.ink);} }
+function solar(x,y){ rect(x,y-2,6,2,PAL.blue); rect(x,y-2,6,1,'#55b3fb'); rect(x+2,y,1,1,PAL.edge); rect(x-3,y-6,1,1,PAL.y); rect(x-4,y-5,3,1,PAL.y); rect(x-3,y-4,1,1,PAL.y); }
+function tree(x,y){ rect(x-1,y-3,3,2,PAL.tree); rect(x,y-4,1,1,PAL.tree); rect(x,y-1,1,1,PAL.edge); }
+function alamo(x,y){ rect(x-4,y-4,9,4,PAL.cream); rect(x-2,y-6,5,2,PAL.cream); rect(x-1,y-7,3,1,PAL.cream); rect(x,y-3,1,3,PAL.ink); rect(x-4,y,9,1,PAL.edge); }
+function mountain(x,y){ rect(x-4,y-1,9,2,PAL.edge); rect(x-3,y-3,7,2,'#a8a592'); rect(x-1,y-5,3,2,'#c9c6b4'); rect(x,y-6,1,1,PAL.cream); }
+function cow(x,y){ rect(x-1,y-2,4,2,PAL.cream); rect(x,y-2,2,1,PAL.ink); rect(x+3,y-3,1,2,PAL.ink); rect(x-1,y,1,1,PAL.ink); rect(x+2,y,1,1,PAL.ink); }
+function cactus(x,y){ rect(x,y-5,1,5,'#3d7d4a'); rect(x-2,y-4,1,2,'#3d7d4a'); rect(x-2,y-3,2,1,'#3d7d4a'); rect(x+1,y-3,2,1,'#3d7d4a'); rect(x+2,y-4,1,2,'#3d7d4a'); }
+function derrick(x,y){ rect(x,y-6,1,6,PAL.ink); rect(x+3,y-6,1,6,PAL.ink); rect(x+1,y-7,2,1,PAL.ink); rect(x+1,y-4,2,1,PAL.ink); rect(x+1,y-2,2,1,PAL.ink); }
+
+/* ---------- tracés : frontières d'États, fleuves, routes (pointillés) ---------- */
+function polyline(P,pts,col,dash,land,only){
+  let n=0; for(let i=0;i<pts.length-1;i++){ const [x0,y0]=P.toPx(...pts[i]), [x1,y1]=P.toPx(...pts[i+1]); const L=Math.max(1,Math.ceil(Math.hypot(x1-x0,y1-y0)));
+    for(let k=0;k<=L;k++,n++){ if(dash&&(n%dash.p)>=dash.on) continue; const x=Math.round(x0+(x1-x0)*k/L), y=Math.round(y0+(y1-y0)*k/L);
+      if(x<0||y<0||x>=LW||y>=LH) continue; const lt=land[y*LW+x]; if(only&&lt!==only) continue; if(lt===0) continue; lx.fillStyle=col; lx.fillRect(x,y,1,1); } } }
+function lines(P,t,land){
+  STATES.forEach(l=>polyline(P,l,'#bfbcac',{p:4,on:3},land,1));
+  RIVERS.slice(1).forEach(l=>polyline(P,l,'#55b3fb',null,land,2));
+  polyline(P,RIVERS[0],'#0082e6',null,land);
+  ROADS.forEach(l=>polyline(P,l,'#ffffff',{p:4,on:2},land,2));
+  TOWNS.forEach(([n,lon,lat,e])=>{ const [x,y]=P.toPx(lon,lat).map(Math.round); if(e){ rect(x,y,2,2,'#8b8977'); } else { rect(x-1,y-1,3,3,PAL.cream); rect(x,y,1,1,PAL.ink); } });
+  // relief & bétail pour remplir : montagnes Guadalupe / Big Bend, Nouveau-Mexique, vaches du Panhandle
+  [[-104.8,31.9],[-103.3,29.4],[-107.5,34.4],[-106.2,37.0],[-109.5,33.0],[-111.5,35.3],[-105.0,28.2],[-103.2,25.8],[-101.5,24.0],[-107.5,26.0],[-105,40],[-109.5,38.5]].forEach(([a,b])=>{ const [x,y]=P.toPx(a,b).map(Math.round); mountain(x,y); });
+  [[-100.9,35.2],[-102.4,34.6],[-101.2,33.9],[-99.7,34.9],[-98.9,32.9],[-98.3,31.6],[-99.4,30.5],[-100.6,30.9],[-97.9,33.6],[-97.2,34.4]].forEach(([a,b])=>{ const [x,y]=P.toPx(a,b).map(Math.round); cow(x,y); });
+  [[-106.1,32.4],[-103.5,34.3],[-101.5,28.8],[-100.0,28.1],[-110.4,32.6],[-106.8,29.5],[-104.5,27.4]].forEach(([a,b])=>{ const [x,y]=P.toPx(a,b).map(Math.round); cactus(x,y); });
+  [[-92.2,30.4],[-91.2,30.5],[-92.0,32.5],[-90.8,31.9],[-92.8,31.4],[-91.5,34.0],[-93.5,35.5],[-96.5,35.5],[-95.7,36.4],[-92.5,33.3]].forEach(([a,b])=>{ const [x,y]=P.toPx(a,b).map(Math.round); tree(x,y); tree(x+3,y+2); });
+}
+/* ---------- étiquettes (texte net sur le canvas plein écran) ---------- */
+function labels(P,tx){
+  const f=Math.max(9,Math.round(PX*2.6)); ctx.globalAlpha=Math.min(1,(tx-.7)/.3); ctx.textAlign='center'; ctx.lineJoin='round';
+  const tag=(txt,lon,lat,font,col,halo,dy)=>{ const [x,y]=P.toPx(lon,lat); ctx.font=font; ctx.lineWidth=2.5; ctx.strokeStyle=halo; ctx.strokeText(txt,x*PX,y*PX+(dy||0)); ctx.fillStyle=col; ctx.fillText(txt,x*PX,y*PX+(dy||0)); };
+  NAMES.forEach(([n,lon,lat])=>{ const sea=n.startsWith('GOLFE'); if(false) ;
+    else tag(n,lon,lat,`400 ${f}px "Space Mono", monospace`, sea?'#cfe8fb':'#9a9887', sea?'rgba(4,66,152,.5)':'rgba(250,250,244,.8)'); });
+  ctx.globalAlpha=Math.min(1,(tx-.7)/.3);
+  TOWNS.forEach(([n,lon,lat,x])=>tag(n,lon,lat,x?`400 ${f}px Inter, sans-serif`:`500 ${f}px Inter, sans-serif`,x?'#8b8977':'#101013','rgba(250,250,244,.9)',x?-PX*2:-PX*3.5));
+  ctx.globalAlpha=1;
+}
+function sprites(P,t){
+  const at=(lon,lat)=>P.toPx(lon,lat).map(Math.round);
+  // décor
+  [[-101.5,32.6],[-100.8,31.2],[-101.9,30.9],[-99.3,32.9],[-100.2,33.4],[-102.7,32.3]].forEach(([a,b])=>{const [x,y]=at(a,b); turbine(x,y,t+x*37);});
+  [[-103.7,31.1],[-104.6,30.4],[-102.9,30.6]].forEach(([a,b])=>{const [x,y]=at(a,b); solar(x,y);});
+  [[-102.4,31.6],[-101.7,31.4]].forEach(([a,b])=>{const [x,y]=at(a,b); derrick(x,y);});
+  [[-95.0,31.8],[-94.5,31.2],[-95.6,31.0],[-94.4,32.5],[-96.2,31.4],[-97.6,31.2],[-94.9,30.6],[-96.8,30.6]].forEach(([a,b])=>{const [x,y]=at(a,b); tree(x,y);});
+  { const [x,y]=at(-96.85,32.85); tower(x-4,y,9); tower(x,y,13); tower(x+4,y,7); }      // Dallas
+  { const [x,y]=at(-95.45,29.85); tower(x-3,y,8); tower(x+1,y,11); }                   // Houston
+  { const [x,y]=at(-98.55,29.35); alamo(x,y); }                                          // San Antonio
+  // points de zone (type « niveau » de carte du monde) : ovale coloré par la tension prévue
+  for(const id in CITY){ const [lon,lat]=CITY[id]; const [x,y]=at(lon,lat); const c=stressColor(stress[id]||0);
+    const pulse = (stress[id]||0)>.7 && Math.floor(t/300)%2;
+    rect(x-3,y-1,7,3,PAL.ink); rect(x-2,y-2,5,5,PAL.ink); rect(x-2,y-1,5,3,c); rect(x-1,y-2+1,3,1,pulse?PAL.cream:c);
+    if(id===sel){ const b=Math.floor(t/250)%2; rect(x-1,y-6-b,3,1,PAL.ink); rect(x,y-5-b,1,1,PAL.ink); }   // flèche du sélecteur
+  }
+}
+function usLabels(P,t){ const [x,y]=P.toPx(-99.5,31.3).map(Math.round); if(Math.floor(t/400)%2){ rect(x-1,y-1,3,3,PAL.o);} }
+
+/* ---------- données & score (sim-core de Moss'Ab) ---------- */
+const T=S.testIndex;
+/* ---------- VRAIES DONNÉES : GET /api/grid/day (ClickHouse, Timestral-123M) ---------- */
+const ZMAP={COAST:'COAST',EAST:'EAST',FAR_WEST:'FWEST',NORTH:'NORTH',NORTH_C:'NCENT',SOUTHERN:'SOUTH',SOUTH_C:'SCENT',WEST:'WEST'};
+let REAL_DATE=new URLSearchParams(location.search).get('date')||'2026-11-20';
+let real=null, realErr='';
+async function loadReal(){
+  const path=`/api/grid/day?date=${REAL_DATE}&dataset=ercot_eia`;
+  for(const base of ['', 'http://localhost:3100']){
+    try{ const r=await fetch(base+path); if(!r.ok) throw new Error('HTTP '+r.status); const d=await r.json(); if(!d.zones||!d.zones.length) throw new Error('aucune zone');
+      real={}; d.zones.forEach(z=>{ const id=ZMAP[z.zone]; if(!id) return; const h=z.history.value.slice(-24), f=z.forecast.median, a=z.actual.value;
+        real[id]={z, hist:h, f, q10:z.forecast.q10, q90:z.forecast.q90, act:a, cap:z.capacity_mw,
+          yday:h.slice(0,24), pers:f.map(()=>h[h.length-1]) }; });
+      real._sys=d.system&&d.system.wind_forecast?d.system:null;
+      real._meta={date:d.date, model:(d.zones[0].model_id||'Timestral'), src:d.zones[0].forecast_source}; realErr=''; return true;
+    }catch(e){ realErr=String(e.message||e); }
+  }
+  real=null; return false;
+}
+const mae=(a,b)=>a.reduce((s,v,i)=>s+Math.abs(v-b[i]),0)/a.length;
+async function loadRuns(){
+  for(const base of ['', 'http://localhost:3100']){
+    try{ const r=await fetch(base+'/api/grid/runs'); if(!r.ok) continue; const L=await r.json(); if(!L.length) continue; const x=L[0];
+      const col={human:'#101013',critic:'#fa500f',forecast:'#ff8204',data:'#0082e6',drafter:'#ffaf01',orchestrator:'#3aa475',human_decision:'#101013'};
+      $('ag-t').textContent=x.run_id+' · '+({approved:'approuvé',waiting_human:'en attente de l’humain',rejected:'refusé'}[x.dernier_statut]||x.dernier_statut);
+      $('ag-steps').innerHTML=x.agents.map(a=>`<span class="tag" style="background:${col[a]||'#6d6d78'}">${a}</span>`).join('');
+      $('ag-meta').textContent=`${x.etapes} étapes · ${x.tokens} tokens · ${x.cout_usd} $ · ${(x.duree_ms/1000).toFixed(1)} s · trace Langfuse`;
+      $('agents').style.display='block'; return; }catch(e){} }
+}
+function renderWind(){
+  const w=$('wind'), S0=real&&real._sys; if(!S0){ w.style.display='none'; return; } w.style.display='block';
+  const c=$('wc'), g=c.getContext('2d'), W=c.width, Hh=c.height, G=a=>a.map(v=>v/1000), wf=S0.wind_forecast;
+  const f=G(wf.median), q10=G(wf.q10), q90=G(wf.q90), a=G(S0.wind), N=f.length;
+  const all=[...q10,...q90,...a], lo_=Math.min(...all,0), hi=Math.max(...all)*1.05;
+  const X=i=>8+i*(W-16)/(N-1), Y=v=>Hh-10-(v-lo_)/(hi-lo_)*(Hh-20);
+  g.clearRect(0,0,W,Hh); g.fillStyle='#f2f1e8'; g.fillRect(0,0,W,Hh);
+  g.strokeStyle='#e4e3de'; g.lineWidth=1; for(let i=0;i<N;i+=6){ g.beginPath(); g.moveTo(X(i),0); g.lineTo(X(i),Hh); g.stroke(); }
+  g.fillStyle='rgba(255,175,1,.30)'; g.beginPath(); q90.forEach((v,k)=>k?g.lineTo(X(k),Y(v)):g.moveTo(X(k),Y(v))); for(let k=N-1;k>=0;k--) g.lineTo(X(k),Y(q10[k])); g.closePath(); g.fill();
+  const line=(arr,col,lw,dash)=>{ g.strokeStyle=col; g.lineWidth=lw; g.setLineDash(dash||[]); g.beginPath(); arr.forEach((v,i)=>{ const x=X(i),y=Y(v); i?g.lineTo(x,y):g.moveTo(x,y); }); g.stroke(); g.setLineDash([]); };
+  line(f,'#fa500f',4); if(revealed) line(a,'#101013',3,[6,5]);
+  g.fillStyle='#6d6d78'; g.font='16px "Space Mono", monospace'; g.fillText('0 h',6,Hh-14); g.fillText('12 h',X(12)-14,Hh-14); g.fillText('23 h UTC',X(23)-70,Hh-14);
+  $('wd-a').style.setProperty('--c',revealed?'#101013':'#bfbcac');
+  const drop=Math.max(...f)-Math.min(...f);
+  $('wd-t').textContent=`Éolien du réseau : ${Math.max(...f).toFixed(1)} → ${Math.min(...f).toFixed(1)} GW prévus`;
+  $('wd-n').textContent=`${(wf.model_id||'').replace('mistralai/','')} · run ${wf.run_id} · fourchette recalée après le test (pas préenregistrée)`;
+}
+function computeReal(){
+  const ids=Object.keys(real).filter(k=>k[0]!=='_');
+  ids.forEach(id=>{ const r=real[id], peak=Math.max(...(revealed?r.act:r.f)); stress[id]=Math.max(0,Math.min(1,(peak/r.cap-0.85)/0.2)); });
+  const M=[['Timestral-123M','Prévision stockée, médiane (24 h)','f'],['Même heure hier','La veille, heure par heure','yday'],['Persistance','La dernière valeur, tout droit','pers']];
+  const tot={}; M.forEach(([n,,k])=>tot[n]=ids.reduce((s,id)=>s+mae(real[id][k],real[id].act),0)/ids.length/1000);
+  const mx=Math.max(...Object.values(tot)), best=Math.min(...Object.values(tot));
+  $('rows').innerHTML=M.map(([n,note])=>{ const v=tot[n], w=revealed?Math.round(v/mx*100):0, b=revealed&&v===best;
+    return `<div class="row ${b?'best':''}"><div>${n}<div class="lbl" style="font-size:10px">${note}</div><div class="bar"><i style="width:${w}%;background:${b?'var(--o)':'var(--dark)'}"></i></div></div><b>${revealed?v.toFixed(2)+' GW':'?'}</b></div>`; }).join('')+
+   `<div class="lbl" style="margin-top:8px">${revealed?'Erreur moyenne par zone et par heure · barre orange = gagnant':'L’erreur s’affiche après « Révéler la réalité »'}</div>`;
+  $('src').textContent=`Données réelles ERCOT · ${real._meta.date} · ${real._meta.model} (${real._meta.src})`;
+  $('clock').textContent='Minuit UTC · prévision stockée sur 24 h'; document.querySelector('#score .lbl').textContent='Erreur moyenne sur 24 h · 8 zones';
+  renderZoneReal(); renderWind();
+}
+function renderZoneReal(){
+  const r=real[sel]; if(!r){ return; } const c=$('zc'), g=c.getContext('2d'), W=c.width, Hh=c.height;
+  $('zlbl').textContent=`Zone ${r.z.zone} · ${CITY[sel][2]}`; $('zname').textContent=`Charge ${REAL_DATE}, GW · ${(real._meta.model||'').replace('mistralai/','')} · capacité ${(r.cap/1000).toFixed(1)} GW`;
+  const G=v=>v/1000, past=r.hist.map(G), f=r.f.map(G), q10=r.q10.map(G), q90=r.q90.map(G), act=r.act.map(G), cap=G(r.cap);
+  const all=[...past,...q10,...q90,...act,cap], lo_=Math.min(...all)*0.97, hi=Math.max(...all)*1.03, n0=past.length, N=n0+f.length;
+  const X=i=>8+i*(W-16)/(N-1), Y=v=>Hh-10-(v-lo_)/(hi-lo_)*(Hh-20);
+  g.clearRect(0,0,W,Hh); g.fillStyle='#f2f1e8'; g.fillRect(0,0,W,Hh);
+  g.strokeStyle='#e4e3de'; g.lineWidth=1; for(let i=0;i<N;i+=6){ g.beginPath(); g.moveTo(X(i),0); g.lineTo(X(i),Hh); g.stroke(); }
+  g.strokeStyle='#e61300'; g.setLineDash([4,5]); g.beginPath(); g.moveTo(0,Y(cap)); g.lineTo(W,Y(cap)); g.stroke(); g.setLineDash([]);   // capacité
+  g.fillStyle='rgba(255,175,1,.28)'; g.beginPath(); g.moveTo(X(n0),Y(q90[0])); q90.forEach((v,k)=>g.lineTo(X(n0+k),Y(v))); for(let k=q10.length-1;k>=0;k--) g.lineTo(X(n0+k),Y(q10[k])); g.closePath(); g.fill();
+  const line=(arr,off,col,w,dash)=>{ g.strokeStyle=col; g.lineWidth=w; g.setLineDash(dash||[]); g.beginPath(); arr.forEach((v,i)=>{ const x=X(off+i),y=Y(v); i?g.lineTo(x,y):g.moveTo(x,y); }); g.stroke(); g.setLineDash([]); };
+  line(past,0,'#101013',3); line([past[n0-1],...f],n0-1,'#fa500f',4);
+  if(revealed) line([past[n0-1],...act],n0-1,'#101013',3,[6,5]);
+  g.fillStyle='#101013'; g.fillRect(X(n0-1)-1,0,2,Hh); g.font='18px "Space Mono", monospace'; g.fillText('00:00',X(n0-1)+6,20);
+  g.fillStyle='#e61300'; g.fillText('capacité',W-110,Y(cap)-6);
+  $('lg-dec').textContent=(real._meta.model||'Timestral').replace('mistralai/',''); $('lg-dec').style.setProperty('--c','#fa500f'); $('lg-band').style.setProperty('--c','#ffaf01'); $('lg-act').style.setProperty('--c',revealed?'#101013':'#bfbcac');
+}
+const DATES=['2026-11-20','2026-11-29','2026-11-19','2026-11-04','2026-11-06','2026-11-03','2026-11-10','2026-11-13','2026-11-17','2026-11-24','2026-11-27'];
+{ const L={'2026-11-29':'29 nov. · le vent tombe','2026-11-19':'19 nov. · chute du vent','2026-11-04':'4 nov. · chute du vent','2026-11-06':'6 nov. · chute du vent'};
+  if(!DATES.includes(REAL_DATE)) DATES.unshift(REAL_DATE);
+  $('dsel').innerHTML=DATES.map(d=>`<option value="${d}" ${d===REAL_DATE?'selected':''}>${L[d]||d}</option>`).join('');
+  $('dsel').onchange=()=>{ REAL_DATE=$('dsel').value; real=null; revealed=false; $('reveal').textContent='Révéler la réalité'; $('news').textContent='Chargement…'; loadReal().then(ok=>{ if(!ok){ $('news').textContent='Jour indisponible ('+realErr+')'; return; } $('news').textContent='Données réelles ERCOT du '+REAL_DATE+' : prévision Timestral-123M à 24 h.'; scen='real'; compute(); }); }; }
+function compute(){
+  if(scen==='real'){ if(real) return computeReal(); }
+  $('wind').style.display='none';
+  data=S.generate(scen==='normal'?null:scen, 7);
+  scores=S.scoreAll(data,T,votes);
+  S.ZONES.forEach(z=>{ const net=data.zones[z.id].net, hist=net.slice(0,T+1), mx=Math.max(...hist), mn=Math.min(...hist);
+    const f=S.forecast(data,T,z.id,'decomp'), a=S.actual(data,T,z.id), peak=Math.max(...(revealed?a:f));
+    // tension = pic des 6 prochaines heures rapporté au pic de la semaine passée (0,85 → vert, 1,05 et plus → rouge)
+    stress[z.id]=Math.max(0,Math.min(1,(peak/mx-0.85)/0.2)); });
+  renderScore(); renderZone();
+}
+function affected(id){ return scen==='heat' || (scen==='wind'&&['WEST','FWEST','NORTH'].includes(id)) || (scen==='storm'&&['COAST','SOUTH','SCENT','EAST'].includes(id)); }
+
+function renderScore(){
+  const tot=scores.tot, vals=S.METHODS.map(m=>tot[m.id]), mx=Math.max(...vals), best=Math.min(...vals);
+  $('rows').innerHTML=S.METHODS.map(m=>{ const v=tot[m.id], w=revealed?Math.round(v/mx*100):0;
+    return `<div class="row ${revealed&&v===best?'best':''}"><div>${m.name}<div class="lbl" style="font-size:10px">${m.note}</div>
+      <div class="bar"><i style="width:${w}%;background:${revealed&&v===best?'var(--o)':'var(--dark)'}"></i></div></div>
+      <b>${revealed?v.toFixed(2)+' GW':'?'}</b></div>`; }).join('') +
+    `<div class="lbl" style="margin-top:8px">${revealed?'Réalité révélée : barre orange = gagnant':'L’erreur s’affiche après « Révéler la réalité »'}</div>`;
+}
+function renderZone(){
+  const z=S.ZONES.find(q=>q.id===sel), c=$('zc'), g=c.getContext('2d'), W=c.width, Hh=c.height;
+  $('zlbl').textContent=`Zone ${z.id} · ${CITY[sel][2]}`; $('zname').textContent=`${z.name} : charge nette, GW`;
+  const net=data.zones[sel].net, from=T-18, past=net.slice(from,T+1), f=S.forecast(data,T,sel,'decomp'), act=S.actual(data,T,sel);
+  const band=f.map((v,k)=>[v*(1-0.025*(k+1)), v*(1+0.025*(k+1))]);   // fourchette illustrative tant que Timestral (q10/q90) n'est pas branché
+  const all=[...past,...f,...act,...band.flat()], lo_=Math.min(...all)*0.97, hi=Math.max(...all)*1.03, N=past.length+6;
+  const X=i=>8+i*(W-16)/(N-1), Y=v=>Hh-10-(v-lo_)/(hi-lo_)*(Hh-20);
+  g.clearRect(0,0,W,Hh); g.fillStyle='#f2f1e8'; g.fillRect(0,0,W,Hh);
+  g.strokeStyle='#e4e3de'; g.lineWidth=1; for(let i=0;i<N;i+=3){ g.beginPath(); g.moveTo(X(i),0); g.lineTo(X(i),Hh); g.stroke(); }
+  g.fillStyle='rgba(255,175,1,.28)'; g.beginPath(); g.moveTo(X(past.length-1),Y(past[past.length-1]));
+  band.forEach((b,k)=>g.lineTo(X(past.length+k),Y(b[1]))); for(let k=5;k>=0;k--) g.lineTo(X(past.length+k),Y(band[k][0])); g.closePath(); g.fill();
+  const line=(arr,off,col,w,dash)=>{ g.strokeStyle=col; g.lineWidth=w; g.setLineDash(dash||[]); g.beginPath(); arr.forEach((v,i)=>{ const x=X(off+i),y=Y(v); i?g.lineTo(x,y):g.moveTo(x,y); }); g.stroke(); g.setLineDash([]); };
+  line(past,0,'#101013',3); line([past[past.length-1],...f],past.length-1,'#fa500f',4);
+  if(revealed) line([past[past.length-1],...act],past.length-1,'#101013',3,[6,5]);
+  g.fillStyle='#101013'; g.fillRect(X(past.length-1)-1,0,2,Hh);
+  g.font='18px "Space Mono", monospace'; g.fillText('12:00',X(past.length-1)+6,20);
+  document.getElementById('lg-dec').style.setProperty('--c','#fa500f'); document.getElementById('lg-band').style.setProperty('--c','#ffaf01'); document.getElementById('lg-act').style.setProperty('--c',revealed?'#101013':'#bfbcac');
+}
+
+/* ---------- interface ---------- */
+const SC=[['normal','Journée normale','Journée normale. Cliquez une zone de la carte.'],...Object.entries(S.SCENARIOS).map(([k,v])=>[k,v.name,v.head])];
+SC.push(['real','Données réelles','Données réelles ERCOT : prévision Timestral-123M à 24 h, stockée dans ClickHouse.']);
+$('scen').innerHTML=SC.map(([k,n])=>`<button data-s="${k}" class="${k===scen?'on':''}">${n}</button>`).join('');
+$('scen').onclick=e=>{ const k=e.target.dataset.s; if(!k) return; scen=k; revealed=false; $('reveal').textContent='Révéler la réalité'; if(k==='real'&&!real){ $('news').textContent='Chargement des données réelles…'; loadReal().then(ok=>{ if(!ok){ $('news').textContent='Données réelles indisponibles ('+realErr+'). Lancez le serveur (port 3100).'; scen='normal'; [...$('scen').children].forEach(b=>b.classList.toggle('on',b.dataset.s==='normal')); $('src').textContent='Données synthétiques façon ERCOT'; } else { [...$('scen').children].forEach(b=>b.classList.toggle('on',b.dataset.s==='real')); $('news').textContent=SC.find(q=>q[0]==='real')[2]; setCrit(0); } compute(); }); return; }
+  if(k!=='real') $('src').textContent='Données synthétiques façon ERCOT · à brancher sur ClickHouse';
+  [...$('scen').children].forEach(b=>b.classList.toggle('on',b.dataset.s===k)); $('news').textContent=SC.find(s=>s[0]===k)[2]; setCrit(0); compute(); };
+$('reveal').onclick=()=>{ revealed=!revealed; $('reveal').textContent=revealed?'Masquer la réalité':'Révéler la réalité'; setCrit(revealed?0:-1); compute(); };
+
+const CRIT=[['Prévision & prescription',25],['Multi-agents',25],['Observabilité',20],['ClickHouse',15],['Décision & impact',15]];
+function setCrit(i){ $('crit').innerHTML=CRIT.map(([n,p],j)=>`<div class="${j===i?'on':''}">${p} pts<b>${n}</b></div>`).join(''); }
+setCrit(-1);
+
+function pickZone(ev){ if(zoomT<.5) return null; const P=proj(view), x=ev.clientX/PX, y=ev.clientY/PX; let best=null,bd=64;
+  for(const id in CITY){ const [px,py]=P.toPx(CITY[id][0],CITY[id][1]); const d=(px-x)**2+(py-y)**2; if(d<bd){bd=d;best=id;} }
+  if(best) return best; const [lon,lat]=P.toGeo(x,y); return inPoly(lon,lat,TX)?zoneAt(lon,lat):null; }
+cv.addEventListener('mousemove',ev=>{ hover=pickZone(ev); const tip=$('tip');
+  if(hover&&scen==='real'&&real&&real[hover]){ const r=real[hover]; tip.style.display='block'; tip.style.left=ev.clientX+14+'px'; tip.style.top=ev.clientY+14+'px';
+    tip.innerHTML=`${r.z.zone} · ${CITY[hover][2]}<br>pic prévu ${(Math.max(...r.f)/1000).toFixed(1)} GW / capacité ${(r.cap/1000).toFixed(1)} GW · tension ${Math.round((stress[hover]||0)*100)} %`; }
+  else if(hover){ const z=S.ZONES.find(q=>q.id===hover), f=S.forecast(data,T,hover,'decomp');
+    tip.style.display='block'; tip.style.left=ev.clientX+14+'px'; tip.style.top=ev.clientY+14+'px';
+    tip.innerHTML=`${z.id} · ${CITY[hover][2]}<br>pic prévu ${Math.max(...f).toFixed(1)} GW · tension ${Math.round((stress[hover]||0)*100)} %`; }
+  else tip.style.display='none'; });
+cv.addEventListener('click',ev=>{ if(zoomT<1){ zoomStart=performance.now(); return; } const z=pickZone(ev); if(z){ sel=z; scen==='real'&&real?renderZoneReal():renderZone(); } });
+
+/* ---------- boucle : zoom États-Unis → Texas ---------- */
+const ease=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2, lerp=(a,b,t)=>a+(b-a)*t;
+function frame(now){
+  if(zoomStart===null && now>1800) zoomStart=now;           // zoom automatique après 1,8 s (ou au clic)
+  if(zoomStart!==null){ zoomT=Math.min(1,(now-zoomStart)/1600); const e=ease(zoomT);
+    view={lon0:lerp(VIEW_US.lon0,VIEW_TX.lon0,e),lon1:lerp(VIEW_US.lon1,VIEW_TX.lon1,e),lat0:lerp(VIEW_US.lat0,VIEW_TX.lat0,e),lat1:lerp(VIEW_US.lat1,VIEW_TX.lat1,e)}; }
+  draw(now); requestAnimationFrame(frame);
+}
+if(/[?&]tx\b/.test(location.search)) zoomStart=-1e9;      // ?tx : ouvrir directement sur le Texas
+resize(); compute(); requestAnimationFrame(frame);
+loadRuns();
+{ const q=new URLSearchParams(location.search), s=q.get('s')||(q.has('synth')?null:'real');               // ?s=wind|heat|storm , ?reveal
+  if(s){ const b=[...$('scen').children].find(e=>e.dataset.s===s); if(b) b.click(); }
+  if(q.has('reveal')) $('reveal').click(); }
+})();
+</script>
+</body>
+</html>

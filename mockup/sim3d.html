@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tenir le réseau · simulation 3D</title>
+<style>
+:root{--bg:#FAFAF7;--ink:#141414;--mut:#6b6b66;--line:#e4e2da;--or:#FF4F12;--am:#FFAF00;--card:rgba(255,255,255,.92)}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab}
+.p{position:fixed;background:var(--card);border:1px solid var(--line);padding:14px 16px}
+.tag{display:inline-block;font:600 11px ui-monospace,monospace;letter-spacing:.04em;text-transform:uppercase;background:var(--or);color:#fff;padding:3px 7px;border-radius:2px}
+#head{left:16px;top:16px;max-width:380px}
+h1{font-size:30px;line-height:1.05;margin:8px 0 6px;letter-spacing:-.02em}
+#news{font-size:14px;border-left:4px solid var(--or);padding-left:10px;margin-top:10px}
+#score{right:16px;top:16px;width:330px}
+#score h2,#qrp h2{font:600 11px ui-monospace,monospace;letter-spacing:.04em;text-transform:uppercase;margin:0 0 10px;color:var(--mut)}
+.row{margin:9px 0;cursor:pointer}.row.sel .n{font-weight:700}
+.n{display:flex;justify-content:space-between;font-size:14px}.n i{font:12px ui-monospace,monospace;font-style:normal;color:var(--mut)}
+.b{height:10px;background:var(--line);margin-top:4px}.b div{height:100%;background:linear-gradient(90deg,var(--or),var(--am));width:0;transition:width .6s}
+.row.best .b div{background:var(--ink)}
+.note{font-size:12px;color:var(--mut);margin-top:2px}
+#qrp{right:16px;bottom:16px;width:330px;display:flex;gap:12px;align-items:center}
+#qr{background:#fff;padding:6px;border:1px solid var(--line);min-width:112px;min-height:112px}
+#qrp input{width:100%;font:11px ui-monospace,monospace;border:1px solid var(--line);padding:5px;background:#fff;margin:4px 0}
+#ctl{left:16px;bottom:16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;max-width:calc(100vw - 380px)}
+button{font:600 13px ui-monospace,monospace;padding:10px 14px;background:#fff;border:1px solid var(--ink);color:var(--ink);cursor:pointer;border-radius:2px}
+button.pri{background:var(--ink);color:#fff}button.on{background:var(--or);color:#fff;border-color:var(--or)}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:#fff;font:12px ui-monospace,monospace;padding:6px 8px;display:none;z-index:5}
+.big{font-size:28px;font-weight:700;letter-spacing:-.02em}
+@media(max-width:900px){#score,#qrp{position:static;width:auto;margin:8px}#ctl{max-width:none}#head{max-width:60vw}}
+</style></head><body>
+<canvas id="c"></canvas><div id="tip"></div>
+<div class="p" id="head"><span class="tag">Piste 3 · réseau du Texas</span>
+<h1>Prévoir la charge nette,<br>1 à 6 h devant</h1>
+<div style="font-size:13px;color:var(--mut)" id="phase"></div>
+<div id="news"></div></div>
+<div class="p" id="score"><h2>Erreur moyenne (GW) · plus bas = mieux</h2><div id="rows"></div>
+<div class="note" id="verdict" style="margin-top:12px;color:var(--ink);font-size:13px"></div></div>
+<div class="p" id="qrp"><div id="qr"></div><div><h2>Le public joue</h2><div class="big"><span id="pl">0</span> <span style="font-size:13px;font-weight:500;color:var(--mut)">joueurs</span></div>
+<div class="note"><span id="vt">0</span> corrections</div><input id="pub" aria-label="Adresse publique"></div></div>
+<div class="p" id="ctl">
+<button data-sc="heat">Canicule</button><button data-sc="wind">Le vent tombe</button><button data-sc="storm">Orage</button>
+<span style="width:8px"></span><button class="pri" id="go">Révéler le réel</button><button id="next">Manche suivante</button><button id="reset">Remettre à zéro</button>
+</div>
+<script src="three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="sim-core.js"></script>
+<script>
+const S = SimCore, K = 0.115, ZS = 3.1;
+const $ = id => document.getElementById(id);
+let scenario = 'heat', phase = 'vote', round = 1, ghostMethod = 'crowd', votes = {}, data = S.generate(scenario, 7), reveal = 0, scoreRes = null;
+
+/* ---------- 3D ---------- */
+const cv = $('c'), R = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
+R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setClearColor(0xFAFAF7);
+const scene = new THREE.Scene(); const cam = new THREE.PerspectiveCamera(38, 1, .1, 100);
+scene.add(new THREE.HemisphereLight(0xffffff, 0xe9e4d8, .95)); const dl = new THREE.DirectionalLight(0xffffff, .7); dl.position.set(-6, 12, 8); scene.add(dl);
+const grid = new THREE.GridHelper(24, 24, 0xe4e2da, 0xe4e2da); grid.position.set(4.6, -.01, 3.1); scene.add(grid);
+const M = c => new THREE.MeshLambertMaterial({ color: c });
+const ORANGE = M(0xFF4F12), AMBER = M(0xFFAF00), INK = M(0x141414), TILE = M(0xF1EEE6), GHOST = new THREE.MeshLambertMaterial({ color: 0x141414, transparent: true, opacity: .22 });
+const zg = {}; const pick = [];
+function label(txt) { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d'); x.font = '600 30px ui-monospace,monospace'; x.fillStyle = '#141414'; x.textAlign = 'center'; x.fillText(txt.toUpperCase(), 128, 42); const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true })); s.scale.set(2, .5, 1); return s; }
+S.ZONES.forEach(z => {
+  const g = new THREE.Group(); g.position.set(z.c * ZS, 0, z.r * ZS); scene.add(g);
+  const tile = new THREE.Mesh(new THREE.BoxGeometry(2.8, .16, 2.8), TILE); tile.position.y = .08; g.add(tile); tile.userData.zone = z.id; pick.push(tile);
+  const now = new THREE.Mesh(new THREE.BoxGeometry(.5, 1, .5), INK); now.position.set(-.95, 0, -.95); g.add(now);
+  const act = [], gh = [];
+  for (let k = 0; k < 6; k++) {
+    const x = -.7 + k * .42;
+    const a = new THREE.Mesh(new THREE.BoxGeometry(.3, 1, .9), k % 2 ? AMBER : ORANGE); a.position.set(x + .1, 0, .35); g.add(a); act.push(a);
+    const f = new THREE.Mesh(new THREE.BoxGeometry(.36, 1, 1), GHOST); f.position.set(x + .1, 0, .35); g.add(f); gh.push(f);
+    const e = new THREE.LineSegments(new THREE.EdgesGeometry(f.geometry), new THREE.LineBasicMaterial({ color: 0x141414 })); f.add(e);
+  }
+  const lb = label(z.name); lb.position.set(0, .25, 1.75); g.add(lb);
+  const turb = [];
+  for (let i = 0; i < Math.round(z.wind / 1.6); i++) {
+    const t = new THREE.Group(), mast = new THREE.Mesh(new THREE.BoxGeometry(.05, .5, .05), INK); mast.position.y = .25; t.add(mast);
+    const rot = new THREE.Group(); rot.position.y = .52; for (let b = 0; b < 3; b++) { const bl = new THREE.Mesh(new THREE.BoxGeometry(.04, .3, .02), INK); bl.position.y = .15; const p = new THREE.Group(); p.rotation.z = b * 2.094; p.add(bl); rot.add(p); } t.add(rot);
+    t.position.set(.95 - (i % 3) * .3, .16, -1.1 + Math.floor(i / 3) * .35); t.scale.setScalar(.8); g.add(t); turb.push(rot);
+  }
+  const sol = []; for (let i = 0; i < Math.round(z.solar / .7); i++) { const p = new THREE.Mesh(new THREE.BoxGeometry(.28, .03, .2), M(0x2a4cff)); p.position.set(.5 + (i % 3) * .34, .2, -.55 + Math.floor(i / 3) * .26); p.rotation.x = -.4; g.add(p); sol.push(p); }
+  zg[z.id] = { g, now, act, gh, turb, sol, tile };
+});
+let az = .9, el = .62, dist = 21, tgt = new THREE.Vector3(4.2, 0, 3.4);
+function setCam() { cam.position.set(tgt.x + dist * Math.sin(az) * Math.cos(el), tgt.y + dist * Math.sin(el), tgt.z + dist * Math.cos(az) * Math.cos(el)); cam.lookAt(tgt); }
+let drag = null; cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => { if (drag) { az -= (e.clientX - drag.x) * .006; el = Math.max(.15, Math.min(1.3, el + (e.clientY - drag.y) * .005)); drag = { x: e.clientX, y: e.clientY }; } hover(e); });
+cv.addEventListener('pointerup', () => drag = null); cv.addEventListener('wheel', e => { dist = Math.max(8, Math.min(30, dist + e.deltaY * .01)); e.preventDefault(); }, { passive: false });
+const ray = new THREE.Raycaster(), mv = new THREE.Vector2();
+function hover(e) {
+  mv.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(mv, cam);
+  const h = ray.intersectObjects(pick)[0], tip = $('tip');
+  if (!h) { tip.style.display = 'none'; return; }
+  const id = h.object.userData.zone, z = S.ZONES.find(q => q.id === id), t = S.testIndex;
+  tip.style.display = 'block'; tip.style.left = e.clientX + 14 + 'px'; tip.style.top = e.clientY + 14 + 'px';
+  tip.textContent = z.name + ' · charge nette ' + data.zones[id].net[t].toFixed(1) + ' GW' + (phase === 'reveal' ? ' · erreur ' + scoreRes.per[id][ghostMethod].e.toFixed(2) : '');
+}
+function resize() { R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); } addEventListener('resize', resize); resize();
+
+function applyHeights() {
+  const t = S.testIndex;
+  S.ZONES.forEach(z => {
+    const o = zg[z.id], act = S.actual(data, t, z.id), f = ghostMethod === 'crowd' ? S.crowdForecast(data, t, z.id, votes) : S.forecast(data, t, z.id, ghostMethod);
+    const hn = Math.max(.05, data.zones[z.id].net[t] * K); o.now.scale.y = hn; o.now.position.y = .16 + hn / 2;
+    for (let k = 0; k < 6; k++) {
+      const hf = Math.max(.05, f[k] * K); o.gh[k].scale.y = hf; o.gh[k].position.y = .16 + hf / 2;
+      const ha = Math.max(.001, act[k] * K * reveal); o.act[k].scale.y = ha; o.act[k].position.y = .16 + ha / 2; o.act[k].visible = reveal > .01;
+    }
+  });
+}
+function tick(ts) {
+  const target = phase === 'reveal' ? 1 : 0; reveal += (target - reveal) * .06; applyHeights();
+  S.ZONES.forEach(z => zg[z.id].turb.forEach(r => r.rotation.z += .02 + .09 * (data.zones[z.id].wind[S.testIndex] / z.wind)));
+  setCam(); R.render(scene, cam); requestAnimationFrame(tick);
+}
+
+/* ---------- HUD ---------- */
+function api(p, body) { return fetch(p, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' }).then(r => r.json()).catch(() => null); }
+function hud() {
+  const sc = S.SCENARIOS[scenario]; scoreRes = S.scoreAll(data, S.testIndex, votes);
+  $('news').innerHTML = '<b>' + sc.head + '</b><div class="note">' + sc.tip + '</div>';
+  $('phase').textContent = 'Manche ' + round + ' · ' + (phase === 'vote' ? 'le public corrige le modèle' : 'le réel est révélé');
+  const revealed = phase === 'reveal', tot = scoreRes.tot, best = Object.keys(tot).reduce((a, b) => tot[a] < tot[b] ? a : b), mx = Math.max(...Object.values(tot));
+  $('rows').innerHTML = S.METHODS.map(m => `<div class="row ${m.id === ghostMethod ? 'sel' : ''} ${revealed && m.id === best ? 'best' : ''}" data-m="${m.id}"><div class="n"><span>${m.name}</span><i>${revealed ? tot[m.id].toFixed(2) + ' GW' : '?'}</i></div><div class="b"><div style="width:${revealed ? tot[m.id] / mx * 100 : 0}%"></div></div><div class="note">${m.note}</div></div>`).join('');
+  $('verdict').textContent = revealed ? 'Meilleure méthode sur cette manche : ' + S.METHODS.find(m => m.id === best).name + (tot.crowd < tot.decomp - 1e-6 ? ' — la salle a amélioré le modèle de ' + ((1 - tot.crowd / tot.decomp) * 100).toFixed(0) + ' %.' : tot.crowd > tot.decomp + 1e-6 ? ' — la salle a dégradé le modèle.' : '.') : 'Cliquez une méthode pour afficher sa prévision (colonnes grises) ; l’erreur apparaît à la révélation.';
+  document.querySelectorAll('[data-sc]').forEach(b => b.classList.toggle('on', b.dataset.sc === scenario));
+  $('go').disabled = revealed; $('go').style.opacity = revealed ? .4 : 1;
+}
+function set(p) { Object.assign({}, p); if ('scenario' in p) { scenario = p.scenario; data = S.generate(scenario, 7); } if ('phase' in p) phase = p.phase; if ('round' in p) round = p.round; hud(); }
+document.addEventListener('click', async e => {
+  const sc = e.target.closest('[data-sc]'), m = e.target.closest('[data-m]');
+  if (sc) { votes = {}; round++; await api('api/round', { scenario: sc.dataset.sc, phase: 'vote', round }); set({ scenario: sc.dataset.sc, phase: 'vote', round }); }
+  if (m) { ghostMethod = m.dataset.m; hud(); }
+  if (e.target.id === 'go') { await api('api/round', { phase: 'reveal' }); set({ phase: 'reveal' }); }
+  if (e.target.id === 'next') { const ks = Object.keys(S.SCENARIOS), n = ks[(ks.indexOf(scenario) + 1) % ks.length]; votes = {}; round++; await api('api/round', { scenario: n, phase: 'vote', round }); set({ scenario: n, phase: 'vote', round }); }
+  if (e.target.id === 'reset') { votes = {}; await api('api/reset', {}); set({ scenario: 'heat', phase: 'vote', round: 1 }); }
+});
+async function pollVotes() { const r = await api('api/round'); if (r && (r.round !== round || r.phase !== phase || r.scenario !== scenario)) { if (r.round !== round) votes = {}; set({ scenario: r.scenario, phase: r.phase, round: r.round }); } const v = await api('api/votes'); if (v) { votes = v.mean || {}; $('pl').textContent = v.players; $('vt').textContent = v.votes; hud(); } }
+async function init() {
+  const r = await api('api/round'); if (r) { scenario = r.scenario; phase = r.phase; round = r.round; data = S.generate(scenario, 7); }
+  const base = new URLSearchParams(location.search).get('pub') || location.origin + location.pathname.replace(/[^/]*$/, '');
+  const inp = $('pub'); inp.value = base + 'sim-mobile.html';
+  const draw = () => { $('qr').innerHTML = ''; try { new QRCode($('qr'), { text: inp.value, width: 100, height: 100, colorDark: '#141414', colorLight: '#ffffff' }); } catch (e) { $('qr').textContent = 'QR indisponible'; } };
+  inp.addEventListener('change', draw); draw(); hud(); setInterval(pollVotes, 1500);
+}
+init(); requestAnimationFrame(tick);
+</script></body></html>
