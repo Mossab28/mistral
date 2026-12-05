@@ -7,7 +7,7 @@ Every number below comes from ClickHouse or from the pre-registered test (`docs/
 - [ ] The demo screen really calls `/api/grid/day` (at 13:20 no game page did: they used synthetic data).
 - [ ] `/api/health` shows `mistral: true` and `langfuse: true` on the demo server.
 - [ ] One orchestrator run on a November 2026 day ends with a proposal, and its Langfuse trace opens.
-- [ ] In that run the drafter step shows `mistral-large-latest`, not `rule` (at 14:05 it fell back to `rule`: if so, say "the orchestrator is Mistral Large" and do not credit the drafter to it).
+- [ ] In that run the `drafter` and `critic_allocation` steps show `mistral-medium-latest` and the orchestrator `mistral-large-latest`, not `rule` (`rule` means Mistral did not answer and the code decided alone: say so if it happens).
 - [ ] The Langfuse tab and the ClickHouse SQL console are already open, logged in.
 - [ ] The demo day has a backup file in `data/grid/` (used if ClickHouse is unreachable).
 
@@ -37,15 +37,15 @@ Show the 8 zones: grey history, Timestral median, q10–q90 band, capacity line.
 
 ### 3. Multi-agent orchestration — 30 seconds
 
-Click "Run the agents" **at the start of step 1**, not here: at 14:15 a run took 47 seconds (drafter about 40), longer than this step. Talk through steps 1 and 2 while it runs, and keep one finished run of the same day ready in case it is slower.
+Click "Run the agents". Measured at 14:25 on the demo server: 12 and 15 seconds for two runs of 20 November 2026. Keep talking while it runs, and keep one finished run of the same day ready in case Mistral is slow.
 
-> Six roles. The orchestrator plans. The data agent queries ClickHouse. The forecast agent reads Timestral. The critic checks the band against recent days and can reject the forecast. The drafter, Mistral Large, writes the plan in plain words. Then it stops and waits for a human.
+> Seven roles. The orchestrator, Mistral Large, plans. The data agent queries ClickHouse. The forecast agent reads Timestral. The critic checks the band against recent days and can reject the forecast. Then two Mistral Medium agents negotiate where the reserve units go, two rounds at most: one drafts, one challenges. The agents argue, the code checks the numbers. Then it stops and waits for a human.
 
 ### 4. Observability — 15 seconds
 
 Switch to the Langfuse tab, open the trace of the run just launched.
 
-> Every step is traced: prompt, answer, tokens, cost, duration, and the critic's score. This run cost a few cents.
+> Every step is traced: prompt, answer, tokens, cost, duration, and the critic's score. This run cost about half a cent.
 
 ### 5. Decision and impact — 20 seconds
 
