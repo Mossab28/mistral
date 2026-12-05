@@ -21,10 +21,12 @@
     { id: 'crowd', name: 'Décomposé + salle', note: 'le modèle corrigé par le vote du public' },
   ];
   const SCENARIOS = {
-    heat:  { name: 'Canicule', head: 'Alerte : +7 °C dès 11 h, la clim démarre partout.', tip: 'La charge monte plus que d’habitude.' },
+    heat:  { name: 'Canicule', head: 'Alerte : +7 °C dès 11 h, la clim démarre partout dans l’Ouest et le Sud.', tip: 'La charge monte plus que d’habitude.' },
     wind:  { name: 'Le vent tombe', head: 'Front froid : le vent s’effondre à partir de 16 h dans l’Ouest.', tip: 'L’éolien disparaît, la charge nette grimpe.' },
     storm: { name: 'Orage', head: 'Orage sur la côte et le Sud : le solaire chute de 13 h à 17 h.', tip: 'Le solaire s’éteint au pire moment.' },
   };
+  // zones touchées par chaque alerte (affichées en « ! » sur l'écran et en tête sur le téléphone)
+  const IMPACT = { heat: ['FWEST','WEST','SCENT','SOUTH'], wind: ['FWEST','WEST','NORTH'], storm: ['COAST','SOUTH','SCENT','EAST'] };
   function rng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const gauss = r => Math.sqrt(-2 * Math.log(r() + 1e-9)) * Math.cos(2 * Math.PI * r());
@@ -101,5 +103,5 @@
   // Branchement données réelles : séries {zone:{load,wind,solar}} horaires, 8 jours.
   function loadSeries(raw, temp) { const d = { zones: {}, temp, tempFc: temp.slice(), scenario: 'real' }; Object.keys(raw).forEach(k => { const s = raw[k]; d.zones[k] = { load: s.load, wind: s.wind, solar: s.solar, net: s.load.map((v, i) => v - s.wind[i] - s.solar[i]) }; }); return d; }
 
-  root.SimCore = { ZONES, METHODS, SCENARIOS, T0, HIST_DAYS, H, generate, forecast, crowdForecast, actual, scoreAll, mae, loadSeries, testIndex: HIST_DAYS * 24 + T0 };
+  root.SimCore = { ZONES, METHODS, SCENARIOS, IMPACT, T0, HIST_DAYS, H, generate, forecast, crowdForecast, actual, scoreAll, mae, loadSeries, testIndex: HIST_DAYS * 24 + T0 };
 })(typeof window !== 'undefined' ? window : globalThis);

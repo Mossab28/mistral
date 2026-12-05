@@ -48,9 +48,10 @@ function render() {
   $('news').style.display = 'block'; $('news').innerHTML = '<b>' + sc.head + '</b><br><span class="pill">' + sc.tip + '</span>';
   if (cur.phase !== 'vote') { $('zones').innerHTML = ''; $('wait').style.display = 'block'; const n = Object.keys(mine[cur.round] || {}).length; $('wait').innerHTML = cur.phase === 'reveal' ? '<div class="big">' + n + '</div>zones corrigées par vous.<br>Regardez l’écran.' : 'Regardez l’écran.'; return; }
   $('wait').style.display = 'none';
-  $('zones').innerHTML = S.ZONES.map(z => {
-    const v = (mine[cur.round] || {})[z.id];
-    return `<div class="z"><div class="zh">${z.name}<span>charge nette, 24 h</span></div>${spark(z, data)}
+  const hit = (S.IMPACT && S.IMPACT[cur.scenario]) || [];
+  $('zones').innerHTML = S.ZONES.slice().sort((a, b) => hit.includes(b.id) - hit.includes(a.id)).map(z => {
+    const v = (mine[cur.round] || {})[z.id], al = hit.includes(z.id);
+    return `<div class="z"${al ? ' style="border-color:var(--or);border-width:2px"' : ''}><div class="zh">${al ? '⚠️ ' : ''}${z.name}<span>${al ? 'en alerte : montez la prévision' : 'charge nette, 24 h'}</span></div>${spark(z, data)}
     <div class="btns">${ADJ.map(a => `<button data-z="${z.id}" data-a="${a}" class="${v === a ? 'on' : ''}">${a > 0 ? '+' : ''}${a}%</button>`).join('')}</div></div>`;
   }).join('');
 }

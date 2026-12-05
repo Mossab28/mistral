@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tenir le réseau du Texas — carte pixel</title>
+<!-- Maquette (claude-10 pour Talal) : carte pixel art façon « Super Mario World » aux couleurs Mistral,
+     zoom États-Unis → Texas, 8 zones ERCOT en points cliquables. Branchée sur sim-core.js (Moss'Ab) :
+     mêmes zones, scénarios, méthodes et score. Données SYNTHÉTIQUES tant que SimCore.loadSeries n'est pas appelé. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fafaf4; --bg2:#f2f1e8; --dark:#101013; --dark2:#1a1a1e; --ink:#101013; --inv:#fafaf4;
+  --mut:#6d6d78; --line:#e4e3de; --lineD:#474754;
+  --y:#ffaf01; --a:#ff8204; --o:#fa500f; --r:#e61300; --c:#c4001d; --blue:#0082e6; --green:#3aa475;
+  --mono:"Space Mono","DM Mono",ui-monospace,monospace; --sans:"Inter",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--dark);color:var(--ink);font-family:var(--sans);overflow:hidden}
+#map{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;cursor:pointer}
+.p{position:fixed;background:var(--bg);border:1px solid var(--line);padding:14px 16px}
+.lbl{font:400 11px/1.2 var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
+h1{font:500 32px/1.02 var(--sans);letter-spacing:-.03em;margin:6px 0 8px}
+h2{font:500 15px/1.2 var(--sans);letter-spacing:-.01em;margin:0 0 10px}
+#head{left:16px;top:16px;width:360px}
+#news{font-size:13px;border-left:4px solid var(--o);padding-left:10px;margin-top:10px;min-height:34px}
+.btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+button{font:500 13px/1 var(--sans);height:34px;padding:0 12px;border-radius:6px;border:1px solid var(--line);background:#07070b0d;color:var(--ink);cursor:pointer}
+button.on,button.main{background:var(--dark);color:var(--inv);border-color:var(--dark)}
+button.main{height:40px;width:100%;margin-top:12px}
+button:hover{border-color:var(--ink)}
+#score{right:16px;top:16px;width:330px}
+.row{display:grid;grid-template-columns:1fr 70px;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:13px}
+.row .bar{height:6px;background:var(--bg2);margin-top:4px}
+.row .bar i{display:block;height:100%}
+.row b{font:700 13px var(--mono);text-align:right}
+.row.best b{color:var(--o)}
+#zone{right:16px;bottom:62px;width:330px}
+#zc{width:100%;height:120px;display:block;background:var(--bg2);border:1px solid var(--line)}
+.leg{display:flex;gap:10px;margin-top:6px;font:400 10px var(--mono);color:var(--mut);text-transform:uppercase}
+.leg span:before{content:"";display:inline-block;width:10px;height:3px;margin-right:4px;vertical-align:middle;background:var(--c)}
+#crit{left:0;right:0;bottom:0;display:flex;padding:0;border-width:1px 0 0}
+#crit div{flex:1;padding:10px 14px;border-right:1px solid var(--line);font:400 11px var(--mono);text-transform:uppercase;color:var(--mut)}
+#crit div b{display:block;font:500 14px var(--sans);text-transform:none;color:var(--ink);margin-top:2px}
+#crit div.on{background:var(--dark);color:#a1a1aa}#crit div.on b{color:var(--inv)}
+#tip{position:fixed;pointer-events:none;background:var(--dark);color:var(--inv);font:12px/1.35 var(--mono);padding:6px 8px;display:none;z-index:5;border:1px solid var(--lineD)}
+.tag{display:inline-block;font:700 10px var(--mono);text-transform:uppercase;letter-spacing:.05em;background:var(--o);color:#fff;padding:3px 6px}
+.synth{font:400 10px var(--mono);color:var(--mut);margin-top:8px}
+
+#bar{position:fixed;left:0;right:0;top:0;height:6px;background:linear-gradient(90deg,#ffe295,#ffaf01,#ff8204,#fa500f,#e61300)}
+#bar i{position:absolute;right:0;top:0;bottom:0;background:var(--dark);transition:width .25s linear}
+#stake{left:16px;top:22px;width:min(440px,44vw)}
+#stake h1{font-size:clamp(22px,3vw,34px)}
+#alert{margin-top:10px;font-size:15px;border-left:4px solid var(--o);padding-left:10px;min-height:40px}
+#phase{margin-top:10px}
+#qrp{right:16px;top:22px;text-align:center;width:190px}
+#qr{width:150px;height:150px;margin:8px auto;background:#fff;padding:6px}
+#qr img,#qr canvas{width:100%!important;height:100%!important;display:block}
+#cnt{font:700 22px var(--mono)}
+#res{left:50%;bottom:24px;transform:translateX(-50%);min-width:360px;text-align:center;display:none}
+#res h2{font-size:22px;margin:4px 0}
+#pub{width:100%;font:10px var(--mono);margin-top:6px;border:1px solid var(--line);padding:3px;background:#fff}
+</style>
+</head>
+<body>
+<canvas id="map"></canvas><div id="tip"></div>
+
+<div id="bar"><i id="barfill" style="width:0"></i></div>
+<div class="p" id="stake">
+  <span class="tag">Texas · réseau électrique</span>
+  <h1>Prévoir juste,<br>ou le réseau lâche.</h1>
+  <div id="alert">Journée normale.</div>
+  <div class="lbl" id="phase">—</div>
+</div>
+<div class="p" id="qrp">
+  <div class="lbl">Joue depuis ton téléphone</div>
+  <div id="qr"></div>
+  <div class="lbl"><span id="pl">0</span> joueurs · <span id="vt">0</span> votes</div>
+  <input id="pub" title="URL publique du serveur (pour le QR)">
+</div>
+<div class="p" id="res"><div class="lbl" id="rl">Résultat</div><h2 id="rh">—</h2><div id="rt"></div></div>
+
+
+<script src="sim-core.js"></script>
+<script>
+(function(){
+const S = window.SimCore;
+const $ = id => document.getElementById(id);
+const GRAD = ['#4ca62e','#ffaf01','#ff8204','#fa500f','#e61300','#c4001d'];
+const PAL = { sea:'#4d8fc4', sea2:'#7fb6e0', seaD:'#3f7db0', g1:'#4ca62e', g2:'#3f9227', g3:'#6ac043', out:'#2b5a1c', sand:'#e8c46a', sand2:'#d9b055',
+  mx:'#e8dcc0', mx2:'#d8caa6', cliff:'#7a4a2a', cliff2:'#4a2c18', road:'#f3e3a0', roadD:'#a8883c', ink:'#101013', cream:'#fafaf4', y:'#ffaf01', blue:'#0082e6', edge:'#545248' };
+const TX = [[-103.04,36.5],[-100,36.5],[-100,34.56],[-99.2,34.37],[-98.1,34.13],[-97.2,33.85],[-96.4,33.75],[-95.5,33.88],[-94.48,33.64],[-94.04,33.55],
+ [-94.04,33.0],[-94.04,31.99],[-93.6,31.2],[-93.7,30.3],[-93.84,29.7],[-94.5,29.5],[-95.0,29.2],[-95.6,28.75],[-96.4,28.4],[-97.0,27.85],[-97.3,27.3],
+ [-97.4,26.5],[-97.15,25.95],[-97.7,26.03],[-98.3,26.2],[-99.1,26.5],[-99.5,27.5],[-100.3,28.3],[-100.7,29.1],[-101.4,29.77],[-102.3,29.88],[-102.9,29.2],
+ [-103.3,28.98],[-103.8,29.3],[-104.5,29.65],[-104.7,30.2],[-105.0,30.7],[-106.0,31.4],[-106.53,31.78],[-106.62,32.0],[-103.06,32.0]];
+const US = [[-124.7,48.4],[-124.1,46.9],[-124.0,44.5],[-124.4,42.0],[-123.8,39.8],[-122.5,37.5],[-120.6,34.6],[-118.5,34.0],[-117.1,32.5],[-114.7,32.7],
+ [-111.0,31.33],[-108.2,31.33],[-106.5,31.78],[-106.0,31.4],[-105.0,30.7],[-104.7,30.2],[-104.5,29.65],[-103.8,29.3],[-103.3,28.98],[-102.9,29.2],[-102.3,29.88],
+ [-101.4,29.77],[-100.7,29.1],[-100.3,28.3],[-99.5,27.5],[-99.1,26.5],[-98.3,26.2],[-97.7,26.03],[-97.15,25.95],[-97.4,26.5],[-97.3,27.3],[-97.0,27.85],
+ [-96.4,28.4],[-95.6,28.75],[-95.0,29.2],[-94.5,29.5],[-93.84,29.7],[-92,29.6],[-90.5,29.1],[-89.2,29.3],[-89.6,30.2],[-88,30.4],[-86.5,30.4],[-85,29.7],
+ [-84,30.1],[-82.8,29.0],[-82.6,27.5],[-81.7,25.9],[-80.4,25.2],[-80.0,26.7],[-80.6,28.4],[-81.4,30.7],[-80.9,32.0],[-79.2,33.2],[-77.9,34.0],[-75.5,35.3],
+ [-76.0,36.9],[-75.9,38.0],[-74.9,38.9],[-74.0,40.5],[-72.0,41.1],[-70.0,41.7],[-70.6,42.6],[-70.2,43.7],[-69.0,44.2],[-67.0,44.8],[-67.8,47.1],[-69.2,47.4],
+ [-70.9,45.2],[-74.9,45.0],[-76.5,44.1],[-79.0,43.3],[-79.0,42.8],[-82.5,42.0],[-83.5,41.7],[-82.4,43.0],[-82.5,45.3],[-84.6,46.4],[-88.4,48.3],[-89.6,47.9],
+ [-95.2,49.0],[-123.0,49.0],[-122.8,48.0]];
+const MX = [[-114.7,32.7],[-111.0,31.33],[-108.2,31.33],[-106.5,31.78],[-106.0,31.4],[-105.0,30.7],[-104.7,30.2],[-104.5,29.65],[-103.8,29.3],[-103.3,28.98],[-102.9,29.2],
+ [-102.3,29.88],[-101.4,29.77],[-100.7,29.1],[-100.3,28.3],[-99.5,27.5],[-99.1,26.5],[-98.3,26.2],[-97.7,26.03],[-97.15,25.95],[-97.2,24.5],[-97.7,22.5],[-97.2,20.5],
+ [-96.1,19.0],[-94.7,18.2],[-92.0,18.6],[-90.7,19.9],[-90.4,21.0],[-88.5,21.5],[-87.0,21.5],[-87.5,19.0],[-88.3,16.5],[-90.0,15.9],[-92.0,14.5],[-94.5,16.2],
+ [-97.0,15.8],[-101.0,17.3],[-105.5,19.8],[-105.5,21.4],[-106.8,23.2],[-108.4,25.0],[-109.5,26.4],[-110.7,28.0],[-112.2,29.4],[-113.1,31.0],[-114.8,31.8]];
+const CITY = { NORTH:[-98.5,33.9,'Wichita Falls'], NCENT:[-97.0,32.8,'Dallas'], EAST:[-95.3,32.35,'Tyler'], FWEST:[-102.1,31.9,'Midland'],
+  WEST:[-99.9,32.0,'Abilene'], SCENT:[-98.0,29.9,'Austin'], COAST:[-95.4,29.76,'Houston'], SOUTH:[-98.6,27.0,'Corpus Christi'] };
+// liens entre zones = chemins dorés de la carte (réseau de lignes à haute tension)
+const LINKS = [['FWEST','WEST'],['WEST','NORTH'],['WEST','SCENT'],['NORTH','NCENT'],['NCENT','EAST'],['NCENT','SCENT'],['EAST','COAST'],['SCENT','COAST'],['SCENT','SOUTH'],['COAST','SOUTH'],['FWEST','SCENT']];
+
+function inPoly(x,y,P){ let c=false; for(let i=0,j=P.length-1;i<P.length;j=i++){ const [xi,yi]=P[i],[xj,yj]=P[j];
+  if(((yi>y)!==(yj>y)) && (x < (xj-xi)*(y-yi)/(yj-yi)+xi)) c=!c; } return c; }
+const cv=$('map'), ctx=cv.getContext('2d'); ctx.imageSmoothingEnabled=false;
+const lo=document.createElement('canvas'), lx=lo.getContext('2d');
+let LW=240, LH=150, PX=5;
+const VIEW_US={lon0:-127,lon1:-64,lat0:23.5,lat1:50.5}, VIEW_TX={lon0:-114,lon1:-84,lat0:23.5,lat1:41};
+let view={...VIEW_US}, zoomT=0, zoomStart=null, sel='NCENT', hover=null, revealed=false, scen='calm', votes={};
+let data, scores, stress={}, cache={key:''};
+function resize(){ cv.width=innerWidth; cv.height=innerHeight; PX=Math.max(3,Math.round(Math.min(innerWidth/260,innerHeight/170)));
+  LW=Math.ceil(innerWidth/PX); LH=Math.ceil(innerHeight/PX); lo.width=LW; lo.height=LH; ctx.imageSmoothingEnabled=false; }
+addEventListener('resize',resize);
+function proj(v){ const k=Math.cos(32*Math.PI/180); const w=(v.lon1-v.lon0)*k, h=v.lat1-v.lat0; const s=Math.min(LW/w, LH/h);
+  const ox=(LW-w*s)/2, oy=(LH-h*s)/2;
+  return { s, toPx:(lon,lat)=>[ox+(lon-v.lon0)*k*s, oy+(v.lat1-lat)*s], toGeo:(x,y)=>[v.lon0+(x-ox)/(k*s), v.lat1-(y-oy)/s] }; }
+function zoneAt(lon,lat){ let best=null,bd=1e9; for(const id in CITY){ const [x,y]=CITY[id]; const d=(x-lon)**2*0.7+(y-lat)**2; if(d<bd){bd=d;best=id;} } return best; }
+function hash(x,y){ let h=(x*374761393+y*668265263)^0x5bf03635; h=(h^(h>>>13))*1274126177; return ((h^(h>>>16))>>>0)/4294967296; }
+function stressColor(v){ const i=Math.max(0,Math.min(GRAD.length-1,Math.round(v*(GRAD.length-1)))); return GRAD[i]; }
+const rgb=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+
+function draw(time){
+  const P=proj(view), img=lx.createImageData(LW,LH), d=img.data, tx=zoomT;
+  const put=(x,y,hex)=>{ if(x<0||y<0||x>=LW||y>=LH) return; const i=(y*LW+x)*4, c=rgb(hex); d[i]=c[0]; d[i+1]=c[1]; d[i+2]=c[2]; d[i+3]=255; };
+  const key=[LW,LH,view.lon0,view.lon1,view.lat0,view.lat1].join();
+  if(key!==cache.key){
+    cache.key=key; cache.land=new Uint8Array(LW*LH); cache.zmap=new Array(LW*LH); cache.des=new Uint8Array(LW*LH);
+    for(let y=0;y<LH;y++) for(let x=0;x<LW;x++){
+      const [lon,lat]=P.toGeo(x+.5,y+.5); let t=0;
+      if(inPoly(lon,lat,TX)) t=2; else if(inPoly(lon,lat,US)) t=1; else if(inPoly(lon,lat,MX)) t=3;
+      cache.land[y*LW+x]=t; if(t===2) cache.zmap[y*LW+x]=zoneAt(lon,lat);
+      const j=(hash(x>>2,y>>2)-.5)*1.6;
+      cache.des[y*LW+x]= ((t===2&&lon<-100.4+j) || (t===1&&lon<-103.5+j&&lat<41&&lon>-121))?1:0;
+    }
+  }
+  const land=cache.land, zmap=cache.zmap, des=cache.des, wave=Math.floor(time/500);
+  const L=(x,y)=> (x<0||y<0||x>=LW||y>=LH)?0:land[y*LW+x];
+  for(let y=0;y<LH;y++) for(let x=0;x<LW;x++){
+    const t=land[y*LW+x];
+    if(t===0){
+      if(L(x,y-1)) { put(x,y,PAL.cliff); continue; }               // falaise (bord 3D brun)
+      if(L(x,y-2)) { put(x,y,PAL.cliff); continue; }
+      if(L(x,y-3)) { put(x,y,PAL.cliff2); continue; }
+      const wv=((x+wave)%13===0||(x+wave)%13===1)&&(y%9===4)&&hash(Math.floor((x+wave)/13),y)>.5;
+      put(x,y, wv?PAL.sea2:(hash(x,y)>.985?PAL.seaD:PAL.sea)); continue;
+    }
+    if(t===3){ put(x,y, hash(x,y)>.9?PAL.mx2:PAL.mx); continue; }
+    const edge = !L(x-1,y)||!L(x+1,y)||!L(x,y-1);
+    if(edge){ put(x,y,PAL.out); continue; }
+    if(tx>.3 && t===2 && (L(x-1,y)!==2||L(x+1,y)!==2||L(x,y-1)!==2||L(x,y+1)!==2)){ put(x,y,PAL.ink); continue; }
+    const r=hash(x,y); let base = des[y*LW+x] ? (r>.9?PAL.sand2:PAL.sand) : (r>.93?PAL.g3:(r<.06?PAL.g2:PAL.g1));
+    if(t===2){
+      const id=zmap[y*LW+x];
+      const nb=[[1,0],[0,1]].some(([a,b])=>{ const j=(y+b)*LW+(x+a); return land[j]===2&&zmap[j]!==id; });
+      if(tx>.5 && nb && (x+y)%2===0){ put(x,y,'#f6f0c0'); continue; }       // frontière de zone en pointillé clair
+      const st=stress[id]||0;
+      if(tx>.5 && st>.55 && ((x+y)%2===0 || (st>.75 && (x>>1)%2===0 && Math.floor(time/400)%2))) base=stressColor(st);
+      else if(tx>.5 && (id===hover)) base=((x+y)%2)?'#fafaf4':base;
+    }
+    put(x,y,base);
+  }
+  lx.putImageData(img,0,0);
+  if(tx>.5){ roads(P); sprites(P,time); } else usLabels(P,time);
+  ctx.clearRect(0,0,cv.width,cv.height); ctx.drawImage(lo,0,0,LW*PX,LH*PX);
+  if(tx>.5) labels(P);
+}
+function rect(x,y,w,h,c){ lx.fillStyle=c; lx.fillRect(Math.round(x),Math.round(y),w,h); }
+function line(a,b,c,w){ const n=Math.max(Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1]),1); for(let i=0;i<=n;i++){ rect(a[0]+(b[0]-a[0])*i/n-(w>>1), a[1]+(b[1]-a[1])*i/n-(w>>1), w, w, c); } }
+function roads(P){ const at=id=>P.toPx(CITY[id][0],CITY[id][1]).map(Math.round);
+  for(const [a,b] of LINKS){ const A=at(a),B=at(b), M=[Math.round((A[0]+B[0])/2+(A[1]-B[1])*.12), Math.round((A[1]+B[1])/2+(B[0]-A[0])*.12)];
+    line([A[0],A[1]+1],[M[0],M[1]+1],PAL.roadD,2); line([M[0],M[1]+1],[B[0],B[1]+1],PAL.roadD,2); line(A,M,PAL.road,2); line(M,B,PAL.road,2); } }
+function tower(x,y,h){ rect(x,y-h,3,h,PAL.ink); for(let i=2;i<h;i+=2) rect(x+1,y-h+i,1,1,PAL.y); }
+function turbine(x,y,t){ rect(x,y-7,1,7,PAL.cream); const a=Math.floor(t/120)%2; if(a){rect(x-2,y-8,5,1,PAL.cream);rect(x,y-10,1,5,PAL.cream);} else {rect(x-2,y-10,1,1,PAL.cream);rect(x-1,y-9,1,1,PAL.cream);rect(x+1,y-7,1,1,PAL.cream);rect(x+2,y-6,1,1,PAL.cream);rect(x+1,y-9,1,1,PAL.cream);rect(x+2,y-10,1,1,PAL.cream);} }
+function solar(x,y){ rect(x,y-2,6,2,PAL.blue); rect(x,y-2,6,1,'#55b3fb'); rect(x+2,y,1,1,PAL.edge); }
+function tree(x,y){ rect(x-1,y-3,3,2,'#2e8a2a'); rect(x,y-4,1,1,'#2e8a2a'); rect(x,y-1,1,1,PAL.cliff); }
+function alamo(x,y){ rect(x-4,y-4,9,4,PAL.cream); rect(x-2,y-6,5,2,PAL.cream); rect(x-1,y-7,3,1,PAL.cream); rect(x,y-3,1,3,PAL.ink); rect(x-4,y,9,1,PAL.edge); }
+function derrick(x,y){ rect(x,y-6,1,6,PAL.ink); rect(x+3,y-6,1,6,PAL.ink); rect(x+1,y-7,2,1,PAL.ink); rect(x+1,y-4,2,1,PAL.ink); }
+function sprites(P,t){
+  const at=(lon,lat)=>P.toPx(lon,lat).map(Math.round);
+  [[-101.5,32.6],[-100.8,31.2],[-101.9,30.9],[-99.3,32.9],[-100.2,33.5]].forEach(([a,b])=>{const [x,y]=at(a,b); turbine(x,y,t+x*37);});
+  [[-103.7,31.1],[-104.6,30.4],[-102.9,30.6]].forEach(([a,b])=>{const [x,y]=at(a,b); solar(x,y);});
+  [[-102.4,31.6]].forEach(([a,b])=>{const [x,y]=at(a,b); derrick(x,y);});
+  [[-95.0,31.5],[-94.5,31.0],[-96.0,31.2],[-94.4,32.6],[-97.6,31.2],[-96.8,30.7],[-95.6,30.5],[-99.0,28.7],[-97.5,28.2]].forEach(([a,b])=>{const [x,y]=at(a,b); tree(x,y);});
+  { const [x,y]=at(-96.7,33.2); tower(x-4,y,9); tower(x,y,13); tower(x+4,y,7); }
+  { const [x,y]=at(-95.25,30.1); tower(x-3,y,8); tower(x+1,y,11); }
+  { const [x,y]=at(-98.9,29.15); alamo(x,y); }
+  for(const id in CITY){ const [x,y]=at(CITY[id][0],CITY[id][1]); const c=stressColor(stress[id]||0), hot=(stress[id]||0)>.7;
+    const pulse=hot&&Math.floor(t/300)%2, W=pulse?4:3;
+    rect(x-W-1,y-2,2*W+3,5,PAL.ink); rect(x-W,y-3,2*W+1,7,PAL.ink); rect(x-W,y-2,2*W+1,5,c); rect(x-W+1,y-3+1,2*W-1,1,pulse?PAL.cream:c);
+    if(id===sel){ const b=Math.floor(t/250)%2; rect(x-1,y-8-b,3,1,PAL.ink); rect(x,y-7-b,1,1,PAL.ink); } }
+}
+function usLabels(P,t){ const [x,y]=P.toPx(-99.5,31.3).map(Math.round); if(Math.floor(t/400)%2) rect(x-2,y-2,5,5,PAL.o||'#fa500f'); }
+function labels(P){ ctx.font='700 12px "Space Mono", monospace'; ctx.textAlign='center'; ctx.textBaseline='top';
+  for(const id in CITY){ const [x,y]=P.toPx(CITY[id][0],CITY[id][1]); const px=x*PX, py=y*PX+3*PX, txt=CITY[id][2];
+    const w=ctx.measureText(txt).width+8; ctx.fillStyle='rgba(16,16,19,.78)'; ctx.fillRect(px-w/2,py,w,17); ctx.fillStyle='#fafaf4'; ctx.fillText(txt,px,py+3); } }
+
+/* ---------- données & score (sim-core) ---------- */
+const T=S.testIndex;
+const CYCLE=['heat','wind','storm'], DUR={vote:3, reveal:20, next:30};   // secondes : alerte à 3 s, vote jusqu'à 20 s, résultat jusqu'à 30 s
+let round=0, t0=performance.now(), phase='calm', dataKey=null;
+function net(v){ return v; }
+function compute(){
+  const k=scen||'calm'; if(dataKey!==k){ data=S.generate(scen==='calm'?null:scen,7); dataKey=k; }
+  scores=S.scoreAll(data,T,votes);
+  S.ZONES.forEach(z=>{ const hist=data.zones[z.id].net.slice(0,T+1), mx=Math.max(...hist);
+    const f = revealed ? S.actual(data,T,z.id) : S.crowdForecast(data,T,z.id,votes);
+    stress[z.id]=Math.max(0,Math.min(1,(Math.max(...f)/mx-0.85)/0.2)); });
+}
+const api=(p,b)=>fetch(p,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{cache:'no-store'}).then(r=>r.json()).catch(()=>null);
+
+function startRound(){
+  round++; revealed=false; votes={}; t0=performance.now(); phase='calm'; scen='calm'; compute();
+  $('alert').textContent='Journée normale sur le réseau.'; $('res').style.display='none';
+  api('api/round',{scenario:'calm',phase:'wait',round});
+}
+function strike(){
+  scen=CYCLE[(round-1)%CYCLE.length]; phase='vote'; compute();
+  $('alert').innerHTML='<b>ALERTE</b> · '+S.SCENARIOS[scen].head.replace(/^Alerte : /,'');
+  api('api/round',{scenario:scen,phase:'vote',round});
+}
+function reveal(){
+  phase='reveal'; revealed=true; compute();
+  const m=scores.tot, better=m.crowd<m.decomp, gain=Math.round((1-m.crowd/m.decomp)*100);
+  $('rl').textContent='Réalité révélée';
+  $('rh').textContent= Object.keys(votes).length===0 ? 'Personne n’a corrigé le modèle.' : better ? `Le public a réduit l’erreur de ${gain} %` : 'Le modèle seul avait raison cette fois';
+  $('rt').innerHTML=`Erreur modèle ${m.decomp.toFixed(2)} GW · avec le public ${m.crowd.toFixed(2)} GW`;
+  $('res').style.display='block';
+  api('api/round',{phase:'reveal'});
+}
+function tick(now){
+  const s=(now-t0)/1000;
+  if(phase==='calm' && s>=DUR.vote) strike();
+  else if(phase==='vote' && s>=DUR.reveal) reveal();
+  else if(phase==='reveal' && s>=DUR.next) startRound();
+  $('barfill').style.width=(100-Math.min(100,s/DUR.next*100))+'%';
+  $('phase').textContent = phase==='calm' ? 'Tout va bien…' : phase==='vote' ? `Corrigez la prévision · ${Math.max(0,Math.ceil(DUR.reveal-s))} s` : 'Résultat';
+}
+async function pollVotes(){ const v=await api('api/votes'); if(v){ if(phase==='vote'){ votes=v.mean||{}; compute(); } $('pl').textContent=v.players; $('vt').textContent=v.votes; } }
+setInterval(pollVotes,1000);
+
+/* ---------- QR : page téléphone ---------- */
+const q0=new URLSearchParams(location.search);
+const pubEl=$('pub'); pubEl.value=(q0.get('pub')||location.origin).replace(/\/$/,'')+'/sim-mobile.html';
+let qr=null; function drawQR(){ $('qr').innerHTML=''; if(window.QRCode){ qr=new QRCode($('qr'),{text:pubEl.value,width:150,height:150,correctLevel:QRCode.CorrectLevel.M}); } else $('qr').innerHTML='<div style="font:10px var(--mono);padding:8px;word-break:break-all">'+pubEl.value+'</div>'; }
+pubEl.onchange=drawQR; { const s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'; s.onload=drawQR; s.onerror=drawQR; document.head.appendChild(s); }
+drawQR();
+
+/* ---------- picking (zone sous le pointeur) ---------- */
+function pickZone(ev){ if(zoomT<.5) return null; const P=proj(view), x=ev.clientX/PX, y=ev.clientY/PX; let best=null,bd=64;
+  for(const id in CITY){ const [px,py]=P.toPx(CITY[id][0],CITY[id][1]); const d=(px-x)**2+(py-y)**2; if(d<bd){bd=d;best=id;} } return best; }
+cv.addEventListener('mousemove',ev=>{ hover=pickZone(ev); const tip=$('tip');
+  if(hover){ const z=S.ZONES.find(q=>q.id===hover), f=revealed?S.actual(data,T,hover):S.crowdForecast(data,T,hover,votes);
+    tip.style.display='block'; tip.style.left=ev.clientX+14+'px'; tip.style.top=ev.clientY+14+'px';
+    tip.innerHTML=`${z.id} · ${CITY[hover][2]}<br>pic ${revealed?'réel':'prévu'} ${Math.max(...f).toFixed(1)} GW · tension ${Math.round((stress[hover]||0)*100)} %<br>correction du public ${(votes[hover]||0)>0?'+':''}${(votes[hover]||0).toFixed(1)} %`; }
+  else tip.style.display='none'; });
+
+/* ---------- boucle : zoom États-Unis → Texas ---------- */
+const ease=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2, lerp=(a,b,t)=>a+(b-a)*t;
+function frame(now){
+  if(zoomStart===null && now>1200) zoomStart=now;
+  if(zoomStart!==null){ zoomT=Math.min(1,(now-zoomStart)/1600); const e=ease(zoomT);
+    view={lon0:lerp(VIEW_US.lon0,VIEW_TX.lon0,e),lon1:lerp(VIEW_US.lon1,VIEW_TX.lon1,e),lat0:lerp(VIEW_US.lat0,VIEW_TX.lat0,e),lat1:lerp(VIEW_US.lat1,VIEW_TX.lat1,e)}; }
+  tick(now); draw(now); requestAnimationFrame(frame);
+}
+if(/[?&]tx\b/.test(location.search)) zoomStart=-1e9;
+resize(); api('api/reset',{}).then(startRound); requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
