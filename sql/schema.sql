@@ -150,3 +150,16 @@ CREATE TABLE IF NOT EXISTS ahead.agent_runs
 )
 ENGINE = MergeTree
 ORDER BY (run_id, seq);
+
+-- Météo horaire des 8 villes de zone (Open-Meteo) : kind = obs (observée) ou fc (prévue à l'époque).
+CREATE TABLE IF NOT EXISTS ahead.weather
+(
+    zone      LowCardinality(String),
+    ts        DateTime('UTC'),
+    kind      LowCardinality(String),
+    temp_c    Nullable(Float64),
+    rh        Nullable(Float64),
+    wind_kmh  Nullable(Float64)
+)
+ENGINE = ReplacingMergeTree
+ORDER BY (zone, kind, ts);
