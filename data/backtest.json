@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T00:44:23.299775+00:00",
+  "generated_at": "2026-12-05T00:57:32.050435+00:00",
   "period": {
     "start": "2026-11-01T00:00:00+00:00",
     "end": "2026-12-04T20:55:00+00:00",
@@ -14,38 +14,38 @@
   "spike_quantile_dev": 0.8,
   "timestral_model": "mistralai/Timestral-28M",
   "data_backend": "csv",
-  "n_windows": 100,
-  "n_news_windows": 6,
-  "n_actual_spikes": 76,
+  "n_windows": 94,
+  "n_news_windows": 13,
+  "n_actual_spikes": 70,
   "conditions": [
     {
       "mode": "baseline",
-      "n": 100,
-      "mae": 12.516,
-      "hits": 69,
-      "misses": 7,
+      "n": 94,
+      "mae": 12.515,
+      "hits": 62,
+      "misses": 8,
       "false_alarms": 16,
       "true_calm": 8,
-      "coverage_q10_q90": 0.78
+      "coverage_q10_q90": 0.768
     },
     {
       "mode": "market",
-      "n": 100,
-      "mae": 12.439,
-      "hits": 62,
-      "misses": 14,
+      "n": 94,
+      "mae": 12.678,
+      "hits": 57,
+      "misses": 13,
       "false_alarms": 11,
       "true_calm": 13,
-      "coverage_q10_q90": 0.77
+      "coverage_q10_q90": 0.768
     },
     {
       "mode": "market_news",
-      "n": 100,
-      "mae": 11.933,
-      "hits": 63,
-      "misses": 13,
-      "false_alarms": 10,
-      "true_calm": 14,
+      "n": 94,
+      "mae": 11.942,
+      "hits": 56,
+      "misses": 14,
+      "false_alarms": 11,
+      "true_calm": 13,
       "coverage_q10_q90": 0.778
     }
   ],
@@ -53,83 +53,193 @@
     "news": [
       {
         "mode": "baseline",
-        "n": 6,
-        "mae": 60.147,
-        "hits": 6,
-        "misses": 0,
+        "n": 13,
+        "mae": 40.528,
+        "hits": 12,
+        "misses": 1,
         "false_alarms": 0,
         "true_calm": 0,
-        "coverage_q10_q90": 0.444
+        "coverage_q10_q90": 0.538
       },
       {
         "mode": "market",
-        "n": 6,
-        "mae": 62.438,
-        "hits": 6,
+        "n": 13,
+        "mae": 41.85,
+        "hits": 13,
         "misses": 0,
         "false_alarms": 0,
         "true_calm": 0,
-        "coverage_q10_q90": 0.5
+        "coverage_q10_q90": 0.603
       },
       {
         "mode": "market_news",
-        "n": 6,
-        "mae": 48.404,
-        "hits": 6,
-        "misses": 0,
+        "n": 13,
+        "mae": 34.252,
+        "hits": 12,
+        "misses": 1,
         "false_alarms": 0,
         "true_calm": 0,
-        "coverage_q10_q90": 0.778
+        "coverage_q10_q90": 0.718
       }
     ],
     "no_news": [
       {
         "mode": "baseline",
-        "n": 94,
-        "mae": 9.476,
-        "hits": 63,
+        "n": 81,
+        "mae": 8.02,
+        "hits": 50,
         "misses": 7,
         "false_alarms": 16,
         "true_calm": 8,
-        "coverage_q10_q90": 0.801
+        "coverage_q10_q90": 0.805
       },
       {
         "mode": "market",
-        "n": 94,
-        "mae": 9.248,
-        "hits": 56,
-        "misses": 14,
+        "n": 81,
+        "mae": 7.996,
+        "hits": 44,
+        "misses": 13,
         "false_alarms": 11,
         "true_calm": 13,
-        "coverage_q10_q90": 0.787
+        "coverage_q10_q90": 0.794
       },
       {
         "mode": "market_news",
-        "n": 94,
-        "mae": 9.605,
-        "hits": 57,
+        "n": 81,
+        "mae": 8.361,
+        "hits": 44,
         "misses": 13,
-        "false_alarms": 10,
-        "true_calm": 14,
-        "coverage_q10_q90": 0.778
+        "false_alarms": 11,
+        "true_calm": 13,
+        "coverage_q10_q90": 0.788
       }
     ]
   },
+  "comparisons": [
+    {
+      "subset": "all",
+      "a": "market_news",
+      "b": "market",
+      "n": 94,
+      "mae_diff": -0.736,
+      "ci95": [
+        -1.786,
+        0.22
+      ],
+      "a_better_share": 0.372
+    },
+    {
+      "subset": "all",
+      "a": "market_news",
+      "b": "baseline",
+      "n": 94,
+      "mae_diff": -0.574,
+      "ci95": [
+        -2.287,
+        1.151
+      ],
+      "a_better_share": 0.489
+    },
+    {
+      "subset": "all",
+      "a": "market",
+      "b": "baseline",
+      "n": 94,
+      "mae_diff": 0.162,
+      "ci95": [
+        -1.382,
+        1.834
+      ],
+      "a_better_share": 0.479
+    },
+    {
+      "subset": "news",
+      "a": "market_news",
+      "b": "market",
+      "n": 13,
+      "mae_diff": -7.598,
+      "ci95": [
+        -13.234,
+        -2.042
+      ],
+      "a_better_share": 0.692
+    },
+    {
+      "subset": "news",
+      "a": "market_news",
+      "b": "baseline",
+      "n": 13,
+      "mae_diff": -6.276,
+      "ci95": [
+        -13.908,
+        1.462
+      ],
+      "a_better_share": 0.615
+    },
+    {
+      "subset": "news",
+      "a": "market",
+      "b": "baseline",
+      "n": 13,
+      "mae_diff": 1.322,
+      "ci95": [
+        -4.682,
+        8.116
+      ],
+      "a_better_share": 0.538
+    },
+    {
+      "subset": "no_news",
+      "a": "market_news",
+      "b": "market",
+      "n": 81,
+      "mae_diff": 0.365,
+      "ci95": [
+        0.031,
+        0.718
+      ],
+      "a_better_share": 0.321
+    },
+    {
+      "subset": "no_news",
+      "a": "market_news",
+      "b": "baseline",
+      "n": 81,
+      "mae_diff": 0.341,
+      "ci95": [
+        -1.189,
+        1.839
+      ],
+      "a_better_share": 0.469
+    },
+    {
+      "subset": "no_news",
+      "a": "market",
+      "b": "baseline",
+      "n": 81,
+      "mae_diff": -0.024,
+      "ci95": [
+        -1.503,
+        1.444
+      ],
+      "a_better_share": 0.469
+    }
+  ],
   "decision": {
     "policy": "rule",
     "on": "market_news",
-    "pauses": 73,
-    "spikes": 76,
-    "spikes_covered": 63,
-    "share_spikes_covered": 0.829,
-    "pause_precision": 0.863
+    "pauses": 68,
+    "spikes": 70,
+    "spikes_covered": 57,
+    "share_spikes_covered": 0.814,
+    "pause_precision": 0.838
   },
   "windows": [
     {
       "as_of": "2026-11-02T15:30:00+00:00",
       "kind": "no_news",
       "action": "monitor",
-      "pred_score": 11.49,
+      "pred_score": 10.98,
       "actual_score": 24.4,
       "actual_spike": true
     },
@@ -137,7 +247,7 @@
       "as_of": "2026-11-02T17:00:00+00:00",
       "kind": "no_news",
       "action": "monitor",
-      "pred_score": 9.19,
+      "pred_score": 8.34,
       "actual_score": 8.06,
       "actual_spike": false
     },
@@ -145,7 +255,7 @@
       "as_of": "2026-11-02T18:30:00+00:00",
       "kind": "no_news",
       "action": "keep_config",
-      "pred_score": 7.89,
+      "pred_score": 7.65,
       "actual_score": 10.79,
       "actual_spike": false
     },
@@ -153,7 +263,7 @@
       "as_of": "2026-11-02T20:00:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 15.7,
+      "pred_score": 15.88,
       "actual_score": 9.72,
       "actual_spike": false
     },
@@ -161,7 +271,7 @@
       "as_of": "2026-11-03T15:30:00+00:00",
       "kind": "no_news",
       "action": "monitor",
-      "pred_score": 11.74,
+      "pred_score": 10.85,
       "actual_score": 17.14,
       "actual_spike": true
     },
@@ -169,15 +279,15 @@
       "as_of": "2026-11-03T17:00:00+00:00",
       "kind": "no_news",
       "action": "monitor",
-      "pred_score": 9.3,
+      "pred_score": 8.77,
       "actual_score": 12.95,
       "actual_spike": false
     },
     {
       "as_of": "2026-11-03T18:30:00+00:00",
       "kind": "no_news",
-      "action": "monitor",
-      "pred_score": 8.07,
+      "action": "keep_config",
+      "pred_score": 6.61,
       "actual_score": 10.42,
       "actual_spike": false
     },
@@ -185,7 +295,7 @@
       "as_of": "2026-11-03T20:00:00+00:00",
       "kind": "no_news",
       "action": "monitor",
-      "pred_score": 12.52,
+      "pred_score": 12.61,
       "actual_score": 7.66,
       "actual_spike": false
     },
@@ -193,7 +303,7 @@
       "as_of": "2026-11-04T15:30:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 15.23,
+      "pred_score": 14.87,
       "actual_score": 28.18,
       "actual_spike": true
     },
@@ -201,7 +311,7 @@
       "as_of": "2026-11-04T17:00:00+00:00",
       "kind": "no_news",
       "action": "monitor",
-      "pred_score": 12.55,
+      "pred_score": 12.16,
       "actual_score": 19.82,
       "actual_spike": true
     },
@@ -209,7 +319,7 @@
       "as_of": "2026-11-04T18:30:00+00:00",
       "kind": "no_news",
       "action": "keep_config",
-      "pred_score": 6.67,
+      "pred_score": 6.32,
       "actual_score": 9.38,
       "actual_spike": false
     },
@@ -217,47 +327,31 @@
       "as_of": "2026-11-04T20:00:00+00:00",
       "kind": "no_news",
       "action": "monitor",
-      "pred_score": 10.76,
+      "pred_score": 10.14,
       "actual_score": 7.78,
       "actual_spike": false
     },
     {
-      "as_of": "2026-11-05T14:30:00+00:00",
+      "as_of": "2026-11-05T16:39:27+00:00",
       "kind": "news",
       "action": "pause_new_orders",
-      "pred_score": 19.35,
-      "actual_score": 43.25,
+      "pred_score": 15.79,
+      "actual_score": 31.3,
       "actual_spike": true
     },
     {
-      "as_of": "2026-11-05T17:00:00+00:00",
-      "kind": "no_news",
+      "as_of": "2026-11-05T18:21:01+00:00",
+      "kind": "news",
       "action": "pause_new_orders",
-      "pred_score": 14.48,
-      "actual_score": 46.11,
-      "actual_spike": true
-    },
-    {
-      "as_of": "2026-11-05T18:30:00+00:00",
-      "kind": "no_news",
-      "action": "pause_new_orders",
-      "pred_score": 13.84,
+      "pred_score": 12.98,
       "actual_score": 45.28,
-      "actual_spike": true
-    },
-    {
-      "as_of": "2026-11-05T20:00:00+00:00",
-      "kind": "no_news",
-      "action": "monitor",
-      "pred_score": 11.14,
-      "actual_score": 19.94,
       "actual_spike": true
     },
     {
       "as_of": "2026-11-06T15:30:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 32.5,
+      "pred_score": 30.92,
       "actual_score": 33.69,
       "actual_spike": true
     },
@@ -265,7 +359,7 @@
       "as_of": "2026-11-06T17:00:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 23.79,
+      "pred_score": 24.37,
       "actual_score": 13.72,
       "actual_spike": true
     },
@@ -273,7 +367,7 @@
       "as_of": "2026-11-06T18:30:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 14.78,
+      "pred_score": 14.11,
       "actual_score": 16.22,
       "actual_spike": true
     },
@@ -281,7 +375,7 @@
       "as_of": "2026-11-06T20:00:00+00:00",
       "kind": "no_news",
       "action": "monitor",
-      "pred_score": 13.09,
+      "pred_score": 12.98,
       "actual_score": 18.51,
       "actual_spike": true
     },
@@ -289,7 +383,7 @@
       "as_of": "2026-11-09T15:30:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 29.14,
+      "pred_score": 29.07,
       "actual_score": 33.16,
       "actual_spike": true
     },
@@ -297,7 +391,7 @@
       "as_of": "2026-11-09T17:00:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 21.09,
+      "pred_score": 20.78,
       "actual_score": 13.26,
       "actual_spike": false
     },
@@ -305,7 +399,7 @@
       "as_of": "2026-11-09T18:30:00+00:00",
       "kind": "no_news",
       "action": "monitor",
-      "pred_score": 10.21,
+      "pred_score": 9.03,
       "actual_score": 17.54,
       "actual_spike": true
     },
@@ -313,7 +407,7 @@
       "as_of": "2026-11-09T20:00:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 13.81,
+      "pred_score": 15.87,
       "actual_score": 14.04,
       "actual_spike": true
     },
@@ -321,7 +415,7 @@
       "as_of": "2026-11-10T15:30:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 28.55,
+      "pred_score": 27.46,
       "actual_score": 45.38,
       "actual_spike": true
     },
@@ -329,7 +423,7 @@
       "as_of": "2026-11-10T17:00:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 15.07,
+      "pred_score": 15.56,
       "actual_score": 11.11,
       "actual_spike": false
     },
@@ -337,7 +431,7 @@
       "as_of": "2026-11-10T18:30:00+00:00",
       "kind": "no_news",
       "action": "monitor",
-      "pred_score": 10.51,
+      "pred_score": 11.56,
       "actual_score": 16.61,
       "actual_spike": true
     },
@@ -345,7 +439,7 @@
       "as_of": "2026-11-10T20:00:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 15.29,
+      "pred_score": 16.05,
       "actual_score": 34.4,
       "actual_spike": true
     },
@@ -353,7 +447,7 @@
       "as_of": "2026-11-11T15:30:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 25.2,
+      "pred_score": 26.21,
       "actual_score": 32.51,
       "actual_spike": true
     },
@@ -361,7 +455,7 @@
       "as_of": "2026-11-11T17:00:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 14.85,
+      "pred_score": 15.52,
       "actual_score": 14.34,
       "actual_spike": true
     },
@@ -369,7 +463,7 @@
       "as_of": "2026-11-11T18:30:00+00:00",
       "kind": "no_news",
       "action": "monitor",
-      "pred_score": 11.31,
+      "pred_score": 11.41,
       "actual_score": 7.0,
       "actual_spike": false
     },
@@ -377,31 +471,23 @@
       "as_of": "2026-11-11T20:00:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 18.4,
+      "pred_score": 19.67,
       "actual_score": 11.5,
       "actual_spike": false
     },
     {
-      "as_of": "2026-11-12T12:00:00+00:00",
+      "as_of": "2026-11-12T13:52:41+00:00",
       "kind": "news",
       "action": "pause_new_orders",
-      "pred_score": 24.63,
+      "pred_score": 23.41,
       "actual_score": 131.83,
-      "actual_spike": true
-    },
-    {
-      "as_of": "2026-11-12T15:30:00+00:00",
-      "kind": "no_news",
-      "action": "pause_new_orders",
-      "pred_score": 39.41,
-      "actual_score": 62.32,
       "actual_spike": true
     },
     {
       "as_of": "2026-11-12T17:00:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 19.02,
+      "pred_score": 18.79,
       "actual_score": 27.36,
       "actual_spike": true
     },
@@ -409,7 +495,7 @@
       "as_of": "2026-11-12T18:30:00+00:00",
       "kind": "no_news",
       "action": "monitor",
-      "pred_score": 11.41,
+      "pred_score": 11.03,
       "actual_score": 23.04,
       "actual_spike": true
     },
@@ -417,7 +503,7 @@
       "as_of": "2026-11-12T20:00:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 19.66,
+      "pred_score": 18.53,
       "actual_score": 22.76,
       "actual_spike": true
     },
@@ -425,7 +511,7 @@
       "as_of": "2026-11-13T15:30:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 25.04,
+      "pred_score": 25.12,
       "actual_score": 32.19,
       "actual_spike": true
     },
@@ -433,7 +519,7 @@
       "as_of": "2026-11-13T17:00:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 13.39,
+      "pred_score": 13.51,
       "actual_score": 15.76,
       "actual_spike": true
     },
@@ -441,7 +527,7 @@
       "as_of": "2026-11-13T18:30:00+00:00",
       "kind": "no_news",
       "action": "monitor",
-      "pred_score": 12.57,
+      "pred_score": 12.38,
       "actual_score": 13.27,
       "actual_spike": false
     },
@@ -449,7 +535,7 @@
       "as_of": "2026-11-13T20:00:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 22.84,
+      "pred_score": 22.85,
       "actual_score": 15.93,
       "actual_spike": true
     },
@@ -457,7 +543,7 @@
       "as_of": "2026-11-16T15:30:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 26.21,
+      "pred_score": 25.5,
       "actual_score": 19.9,
       "actual_spike": true
     },
@@ -465,7 +551,7 @@
       "as_of": "2026-11-16T17:00:00+00:00",
       "kind": "no_news",
       "action": "monitor",
-      "pred_score": 11.47,
+      "pred_score": 11.49,
       "actual_score": 22.78,
       "actual_spike": true
     },
@@ -473,23 +559,23 @@
       "as_of": "2026-11-16T18:30:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 13.71,
+      "pred_score": 13.69,
       "actual_score": 15.28,
       "actual_spike": true
     },
     {
-      "as_of": "2026-11-16T20:00:00+00:00",
-      "kind": "no_news",
+      "as_of": "2026-11-16T21:41:59+00:00",
+      "kind": "news",
       "action": "pause_new_orders",
-      "pred_score": 19.77,
-      "actual_score": 13.59,
+      "pred_score": 54.88,
+      "actual_score": 30.37,
       "actual_spike": true
     },
     {
       "as_of": "2026-11-17T15:30:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 18.51,
+      "pred_score": 17.71,
       "actual_score": 67.76,
       "actual_spike": true
     },
@@ -497,7 +583,7 @@
       "as_of": "2026-11-17T17:00:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 16.5,
+      "pred_score": 18.57,
       "actual_score": 30.79,
       "actual_spike": true
     },
@@ -505,15 +591,15 @@
       "as_of": "2026-11-17T18:30:00+00:00",
       "kind": "no_news",
       "action": "monitor",
-      "pred_score": 11.2,
+      "pred_score": 11.13,
       "actual_score": 18.08,
       "actual_spike": true
     },
     {
-      "as_of": "2026-11-17T21:20:00+00:00",
+      "as_of": "2026-11-17T21:20:51+00:00",
       "kind": "news",
       "action": "pause_new_orders",
-      "pred_score": 73.62,
+      "pred_score": 44.73,
       "actual_score": 58.16,
       "actual_spike": true
     },
@@ -521,7 +607,7 @@
       "as_of": "2026-11-18T15:30:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 35.93,
+      "pred_score": 30.34,
       "actual_score": 27.42,
       "actual_spike": true
     },
@@ -529,7 +615,7 @@
       "as_of": "2026-11-18T17:00:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 18.57,
+      "pred_score": 18.75,
       "actual_score": 31.58,
       "actual_spike": true
     },
@@ -537,15 +623,15 @@
       "as_of": "2026-11-18T18:30:00+00:00",
       "kind": "no_news",
       "action": "monitor",
-      "pred_score": 12.35,
+      "pred_score": 12.27,
       "actual_score": 4.79,
       "actual_spike": false
     },
     {
       "as_of": "2026-11-18T20:00:00+00:00",
       "kind": "no_news",
-      "action": "monitor",
-      "pred_score": 13.08,
+      "action": "pause_new_orders",
+      "pred_score": 13.4,
       "actual_score": 11.64,
       "actual_spike": false
     },
@@ -553,7 +639,7 @@
       "as_of": "2026-11-19T15:30:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 30.41,
+      "pred_score": 30.34,
       "actual_score": 49.89,
       "actual_spike": true
     },
@@ -561,7 +647,7 @@
       "as_of": "2026-11-19T17:00:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 20.13,
+      "pred_score": 19.13,
       "actual_score": 52.43,
       "actual_spike": true
     },
@@ -569,71 +655,55 @@
       "as_of": "2026-11-19T18:30:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 16.42,
+      "pred_score": 16.56,
       "actual_score": 11.02,
       "actual_spike": false
     },
     {
-      "as_of": "2026-11-19T20:00:00+00:00",
-      "kind": "no_news",
-      "action": "pause_new_orders",
-      "pred_score": 16.34,
-      "actual_score": 22.24,
-      "actual_spike": true
-    },
-    {
-      "as_of": "2026-11-20T15:30:00+00:00",
-      "kind": "no_news",
-      "action": "pause_new_orders",
-      "pred_score": 35.17,
-      "actual_score": 36.07,
-      "actual_spike": true
-    },
-    {
-      "as_of": "2026-11-20T17:00:00+00:00",
-      "kind": "no_news",
-      "action": "pause_new_orders",
-      "pred_score": 18.31,
-      "actual_score": 40.86,
-      "actual_spike": true
-    },
-    {
-      "as_of": "2026-11-20T18:30:00+00:00",
-      "kind": "no_news",
-      "action": "pause_new_orders",
-      "pred_score": 16.3,
-      "actual_score": 19.67,
-      "actual_spike": true
-    },
-    {
-      "as_of": "2026-11-20T20:00:00+00:00",
-      "kind": "no_news",
-      "action": "pause_new_orders",
-      "pred_score": 32.16,
-      "actual_score": 54.15,
-      "actual_spike": true
-    },
-    {
-      "as_of": "2026-11-23T12:00:00+00:00",
+      "as_of": "2026-11-19T21:45:59+00:00",
       "kind": "news",
       "action": "pause_new_orders",
-      "pred_score": 56.6,
-      "actual_score": 199.45,
+      "pred_score": 46.72,
+      "actual_score": 74.23,
       "actual_spike": true
     },
     {
-      "as_of": "2026-11-23T15:30:00+00:00",
-      "kind": "no_news",
+      "as_of": "2026-11-20T14:45:00+00:00",
+      "kind": "news",
       "action": "pause_new_orders",
-      "pred_score": 63.87,
-      "actual_score": 22.86,
+      "pred_score": 45.52,
+      "actual_score": 46.92,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-20T17:10:00+00:00",
+      "kind": "news",
+      "action": "pause_new_orders",
+      "pred_score": 34.33,
+      "actual_score": 24.96,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-20T19:16:00+00:00",
+      "kind": "news",
+      "action": "pause_new_orders",
+      "pred_score": 36.3,
+      "actual_score": 71.92,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-11-23T13:57:54+00:00",
+      "kind": "news",
+      "action": "pause_new_orders",
+      "pred_score": 57.45,
+      "actual_score": 199.45,
       "actual_spike": true
     },
     {
       "as_of": "2026-11-23T17:00:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 32.06,
+      "pred_score": 26.94,
       "actual_score": 22.29,
       "actual_spike": true
     },
@@ -641,7 +711,7 @@
       "as_of": "2026-11-23T18:30:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 26.6,
+      "pred_score": 24.46,
       "actual_score": 22.77,
       "actual_spike": true
     },
@@ -649,7 +719,7 @@
       "as_of": "2026-11-23T20:00:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 27.13,
+      "pred_score": 24.73,
       "actual_score": 40.21,
       "actual_spike": true
     },
@@ -657,7 +727,7 @@
       "as_of": "2026-11-24T15:30:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 33.22,
+      "pred_score": 29.96,
       "actual_score": 35.87,
       "actual_spike": true
     },
@@ -665,7 +735,7 @@
       "as_of": "2026-11-24T17:00:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 23.18,
+      "pred_score": 21.83,
       "actual_score": 41.0,
       "actual_spike": true
     },
@@ -673,7 +743,7 @@
       "as_of": "2026-11-24T18:30:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 16.82,
+      "pred_score": 15.98,
       "actual_score": 13.61,
       "actual_spike": true
     },
@@ -681,7 +751,7 @@
       "as_of": "2026-11-24T20:00:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 18.37,
+      "pred_score": 17.67,
       "actual_score": 20.64,
       "actual_spike": true
     },
@@ -689,7 +759,7 @@
       "as_of": "2026-11-25T15:30:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 37.47,
+      "pred_score": 34.6,
       "actual_score": 31.75,
       "actual_spike": true
     },
@@ -697,7 +767,7 @@
       "as_of": "2026-11-25T17:00:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 17.08,
+      "pred_score": 16.68,
       "actual_score": 52.91,
       "actual_spike": true
     },
@@ -705,7 +775,7 @@
       "as_of": "2026-11-25T18:30:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 16.79,
+      "pred_score": 16.05,
       "actual_score": 21.83,
       "actual_spike": true
     },
@@ -713,7 +783,7 @@
       "as_of": "2026-11-25T20:00:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 23.11,
+      "pred_score": 20.91,
       "actual_score": 6.53,
       "actual_spike": false
     },
@@ -721,7 +791,7 @@
       "as_of": "2026-11-27T15:30:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 30.49,
+      "pred_score": 27.53,
       "actual_score": 26.47,
       "actual_spike": true
     },
@@ -729,7 +799,7 @@
       "as_of": "2026-11-27T17:00:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 21.28,
+      "pred_score": 20.13,
       "actual_score": 18.46,
       "actual_spike": true
     },
@@ -737,7 +807,7 @@
       "as_of": "2026-11-27T18:30:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 17.03,
+      "pred_score": 16.89,
       "actual_score": 48.35,
       "actual_spike": true
     },
@@ -745,15 +815,15 @@
       "as_of": "2026-11-27T20:00:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 17.03,
+      "pred_score": 16.89,
       "actual_score": 48.35,
       "actual_spike": true
     },
     {
       "as_of": "2026-11-30T15:30:00+00:00",
       "kind": "no_news",
-      "action": "pause_new_orders",
-      "pred_score": 13.68,
+      "action": "monitor",
+      "pred_score": 12.61,
       "actual_score": 20.04,
       "actual_spike": true
     },
@@ -761,7 +831,7 @@
       "as_of": "2026-11-30T17:00:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 21.08,
+      "pred_score": 20.27,
       "actual_score": 22.67,
       "actual_spike": true
     },
@@ -769,7 +839,7 @@
       "as_of": "2026-11-30T18:30:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 22.19,
+      "pred_score": 18.7,
       "actual_score": 11.6,
       "actual_spike": false
     },
@@ -777,7 +847,7 @@
       "as_of": "2026-11-30T20:00:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 16.34,
+      "pred_score": 16.05,
       "actual_score": 12.84,
       "actual_spike": false
     },
@@ -785,7 +855,7 @@
       "as_of": "2026-12-01T15:30:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 21.98,
+      "pred_score": 21.26,
       "actual_score": 33.81,
       "actual_spike": true
     },
@@ -793,7 +863,7 @@
       "as_of": "2026-12-01T17:00:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 16.63,
+      "pred_score": 16.07,
       "actual_score": 8.05,
       "actual_spike": false
     },
@@ -801,7 +871,7 @@
       "as_of": "2026-12-01T18:30:00+00:00",
       "kind": "no_news",
       "action": "monitor",
-      "pred_score": 11.42,
+      "pred_score": 11.3,
       "actual_score": 20.84,
       "actual_spike": true
     },
@@ -809,7 +879,7 @@
       "as_of": "2026-12-01T20:00:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 17.05,
+      "pred_score": 16.91,
       "actual_score": 9.54,
       "actual_spike": false
     },
@@ -817,7 +887,7 @@
       "as_of": "2026-12-02T15:30:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 22.68,
+      "pred_score": 22.29,
       "actual_score": 27.89,
       "actual_spike": true
     },
@@ -825,7 +895,7 @@
       "as_of": "2026-12-02T17:00:00+00:00",
       "kind": "no_news",
       "action": "monitor",
-      "pred_score": 11.68,
+      "pred_score": 11.33,
       "actual_score": 12.35,
       "actual_spike": false
     },
@@ -833,7 +903,7 @@
       "as_of": "2026-12-02T18:30:00+00:00",
       "kind": "no_news",
       "action": "monitor",
-      "pred_score": 10.9,
+      "pred_score": 10.89,
       "actual_score": 15.4,
       "actual_spike": true
     },
@@ -841,31 +911,39 @@
       "as_of": "2026-12-02T20:00:00+00:00",
       "kind": "no_news",
       "action": "monitor",
-      "pred_score": 12.43,
+      "pred_score": 11.21,
       "actual_score": 6.61,
       "actual_spike": false
     },
     {
-      "as_of": "2026-12-03T15:30:00+00:00",
-      "kind": "no_news",
+      "as_of": "2026-12-03T01:50:05+00:00",
+      "kind": "news",
       "action": "pause_new_orders",
-      "pred_score": 28.59,
-      "actual_score": 40.7,
+      "pred_score": 37.75,
+      "actual_score": 59.96,
+      "actual_spike": true
+    },
+    {
+      "as_of": "2026-12-03T15:00:00+00:00",
+      "kind": "news",
+      "action": "pause_new_orders",
+      "pred_score": 51.88,
+      "actual_score": 49.89,
       "actual_spike": true
     },
     {
       "as_of": "2026-12-03T17:00:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 13.96,
+      "pred_score": 14.39,
       "actual_score": 29.36,
       "actual_spike": true
     },
     {
       "as_of": "2026-12-03T18:30:00+00:00",
       "kind": "no_news",
-      "action": "pause_new_orders",
-      "pred_score": 14.09,
+      "action": "monitor",
+      "pred_score": 13.06,
       "actual_score": 13.54,
       "actual_spike": true
     },
@@ -873,39 +951,23 @@
       "as_of": "2026-12-03T20:00:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 14.32,
+      "pred_score": 13.9,
       "actual_score": 15.32,
       "actual_spike": true
     },
     {
-      "as_of": "2026-12-04T12:00:00+00:00",
+      "as_of": "2026-12-04T14:20:00+00:00",
       "kind": "news",
       "action": "pause_new_orders",
-      "pred_score": 58.02,
+      "pred_score": 46.87,
       "actual_score": 57.88,
-      "actual_spike": true
-    },
-    {
-      "as_of": "2026-12-04T13:00:00+00:00",
-      "kind": "news",
-      "action": "pause_new_orders",
-      "pred_score": 58.74,
-      "actual_score": 57.88,
-      "actual_spike": true
-    },
-    {
-      "as_of": "2026-12-04T15:30:00+00:00",
-      "kind": "no_news",
-      "action": "pause_new_orders",
-      "pred_score": 32.57,
-      "actual_score": 21.43,
       "actual_spike": true
     },
     {
       "as_of": "2026-12-04T17:00:00+00:00",
       "kind": "no_news",
       "action": "pause_new_orders",
-      "pred_score": 14.4,
+      "pred_score": 13.96,
       "actual_score": 23.91,
       "actual_spike": true
     },
@@ -913,18 +975,18 @@
       "as_of": "2026-12-04T18:30:00+00:00",
       "kind": "no_news",
       "action": "monitor",
-      "pred_score": 11.96,
+      "pred_score": 11.63,
       "actual_score": 11.87,
       "actual_spike": false
     },
     {
       "as_of": "2026-12-04T20:00:00+00:00",
       "kind": "no_news",
-      "action": "monitor",
-      "pred_score": 12.58,
+      "action": "pause_new_orders",
+      "pred_score": 13.79,
       "actual_score": 22.96,
       "actual_spike": true
     }
   ],
-  "runtime_s": 159.4
+  "runtime_s": 144.2
 }
