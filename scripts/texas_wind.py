@@ -92,6 +92,24 @@ def cmd_score(split, context):
     print(df.round(2).to_string(index=False))
 
 
+def calibrate(q: np.ndarray, y: np.ndarray, window: int = 28, level: float = 0.8) -> np.ndarray:
+    """Calibration conforme glissante de la fourchette q10–q90, sans regard vers le futur.
+
+    q (jours, H, 21) et y (jours, H) en ordre chronologique et contigus. Pour le jour d, le facteur s
+    est le quantile `level` des écarts normalisés |y - médiane| / demi-largeur des `window` jours
+    précédents (tous connus à l'as_of du jour d). La fourchette est élargie ou resserrée de s autour
+    de la médiane ; les 21 niveaux sont mis à l'échelle de la même façon.
+    """
+    med = q[..., LEVELS.index(0.5)]
+    lo, hi = q[..., LEVELS.index(0.1)], q[..., LEVELS.index(0.9)]
+    r = np.where(y >= med, (y - med) / np.maximum(hi - med, 1), (med - y) / np.maximum(med - lo, 1))
+    out = q.copy()
+    for d in range(window, len(q)):
+        s = np.nanquantile(r[d - window:d], level)
+        out[d] = np.maximum(med[d][..., None] + s * (q[d] - med[d][..., None]), 0)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["run", "score"])

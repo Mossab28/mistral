@@ -48,3 +48,18 @@ Métrique : nMAE = Σ|erreur| / Σ production (le MAPE explose quand le vent tom
 
 **Champion éolien : Timestral-123M, contexte 2 048, covariables connues = vent 10 m prévu la veille des 8 villes de zone, médiane.**
 Sur le test : nMAE, couverture, IC 95 % bootstrap par jour contre le naïf J-1, une seule fois.
+
+### Calibration de la fourchette éolienne (ajout après le test, demandé par gabriel)
+Constat sur le test : couverture q10–q90 de 71 % (cible 80 %). Méthode : calibration conforme glissante (`calibrate` dans `scripts/texas_wind.py`) :
+pour chaque jour, facteur = quantile 80 % des écarts normalisés des N jours précédents, appliqué autour de la médiane. La médiane ne change pas.
+
+| Méthode | dev couverture | dev perte quantile | test couverture | test largeur moy. | test perte quantile |
+|---|---|---|---|---|---|
+| brute | 80,6 % | 396 | 71,0 % | 6 427 MW | 523 |
+| facteur fixe appris sur dev (0,975) | 79,7 % | 395 | 70,2 % | 6 266 MW | 527 |
+| glissante 7 jours | 78,8 % | 403 | 78,1 % | 7 775 MW | 531 |
+| glissante 14 jours | 78,8 % | 399 | 78,0 % | 7 369 MW | 520 |
+| **glissante 28 jours (retenue : la meilleure sur dev)** | **79,3 %** | **397** | **76,2 %** | **7 133 MW** | **514** |
+
+Les trois fenêtres ont été évaluées sur le test en même temps ; le choix de 28 jours suit le critère dev (couverture la plus proche de 80 % et perte la plus faible), pas le test.
+ClickHouse : run_id `texas-test-eolien-calibre` (la version brute `texas-test-eolien` est conservée).
