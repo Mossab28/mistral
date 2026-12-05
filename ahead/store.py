@@ -97,9 +97,17 @@ def grid_day(date: str, dataset: str = "ercot", history_days: int = 2) -> dict:
     """
     d0 = pd.Timestamp(date, tz="UTC").normalize()
     d1 = d0 + pd.Timedelta(days=1)
-    obs = _ch_df("SELECT series_id, ts, value FROM series FINAL WHERE dataset = {d:String} "
-                 "AND ts >= {a:DateTime} AND ts < {b:DateTime} ORDER BY series_id, ts",
-                 {"d": dataset, "a": _aware(d0 - pd.Timedelta(days=max(history_days, 7))), "b": _aware(d1)})
+    win = {"d": dataset, "a": _aware(d0 - pd.Timedelta(days=max(history_days, 7))), "b": _aware(d1)}
+    obs = None
+    if dataset == "ercot":  # table propre triée par (series_id, ts), trous comblés : 16 fois moins de lignes lues
+        try:
+            obs = _ch_df("SELECT series_id, ts, value FROM grid_load WHERE ts >= {a:DateTime} AND ts < {b:DateTime} "
+                         "ORDER BY series_id, ts", win)
+        except Exception:
+            obs = None
+    if obs is None:
+        obs = _ch_df("SELECT series_id, ts, value FROM series FINAL WHERE dataset = {d:String} "
+                     "AND ts >= {a:DateTime} AND ts < {b:DateTime} ORDER BY series_id, ts", win)
     fc = _ch_df("SELECT series_id, target_ts, argMax(median, k) AS median, argMax(q10, k) AS q10, "
                 "argMax(q90, k) AS q90, argMax(model_id, k) AS model_id, "
                 "argMax(run_id, k) AS run_id FROM (SELECT *, (engine NOT IN ('naive', 'seasonal_naive', 'persistence'), created_at) AS k FROM series_forecasts) WHERE dataset = {d:String} "
@@ -110,6 +118,8 @@ def grid_day(date: str, dataset: str = "ercot", history_days: int = 2) -> dict:
     for sid, g in obs.groupby("series_id"):
         s = g.set_index("ts")["value"].interpolate().ffill().bfill()  # NaN des changements d'heure
         day = s[s.index >= d0]
+        if day.empty:  # journée hors de la période couverte : pas de zone, la route répond 404
+            continue
         hist = s[(s.index < d0) & (s.index >= d0 - pd.Timedelta(days=history_days))]
         f = fc[fc["series_id"] == sid] if len(fc) else fc
         if len(f):
