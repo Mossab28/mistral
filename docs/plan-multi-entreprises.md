@@ -1,5 +1,10 @@
 # Plan — de l'exemple Nvidia à un panel d'entreprises (avec GPU)
 
+> **SUSPENDU — décision de lenny30, 5 déc. 2026 vers 12 h 05 : l'idée de la bourse est abandonnée, le projet
+> n'est pas encore choisi.** Ne rien lancer à partir de ce plan (ni chargement des 30 entreprises, ni GPU).
+> Restent valables quel que soit le projet retenu : le barème et les règles du §0, l'option « interaction avec
+> le public et 3D » (§10) et la démo qui montre chaque critère du barème (§11).
+
 Rédigé le 5 déc. 2026 à 11 h (Paris), corrigé après lecture des slides officielles.
 **Arrêt net à 16 h selon les slides, 17 h selon le resource pack : à faire confirmer, on vise 16 h.**
 Rendu = dépôt, vidéo de démo, lien Langfuse. Équipe à inscrire avant 12 h 30.
