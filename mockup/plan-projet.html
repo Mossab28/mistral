@@ -54,7 +54,7 @@ footer{margin-top:40px;background:var(--ink);color:#F5F4EFaa;padding:18px 0;font
 <div class="stripes"></div>
 <header><div class="wrap">
   <h1>Plan complet du projet</h1>
-  <p>« Tenir le réseau du Texas » : tout ce que chacun doit livrer, ce qui est branché entre les parties, ce qui manque et les défauts connus. État contrôlé le 5 décembre entre 13 h 12 et 13 h 20, par lecture du code de la branche commune, requêtes sur la base et appels au serveur et à Langfuse.</p>
+  <p>« Tenir le réseau du Texas » : tout ce que chacun doit livrer, ce qui est branché entre les parties, ce qui manque et les défauts connus. État contrôlé le 5 décembre entre 13 h 38 et 13 h 48, par lecture du code de la branche commune, requêtes sur la base, appels au serveur et à Langfuse, et ouverture de la carte du Texas dans un navigateur.</p>
 </div></header>
 <nav><div class="wrap">
   <a href="#verdict">1 · En bref</a><a href="#schema">2 · Le schéma</a><a href="#liens">3 · Les branchements</a><a href="#roles">4 · Les étapes de chacun</a><a href="#regles">5 · Règles du jury</a><a href="#demo">6 · La démo attendue</a><a href="#ordre">7 · Quoi faire d'ici 16 h</a><a href="#limites">8 · Non vérifié</a>
@@ -64,7 +64,7 @@ footer{margin-top:40px;background:var(--ink);color:#F5F4EFaa;padding:18px 0;font
 
 <section id="verdict">
 <h2><span class="n">1</span> En bref</h2>
-<p class="lead">Le moteur est prêt et vérifié : les données, la prévision Timestral, les six agents, la base et Langfuse fonctionnent ensemble. <b>La vitrine n'est pas branchée dessus</b> : la page du jeu tourne sur des chiffres inventés, elle n'affiche ni la vraie prévision ni les agents, et personne ne peut approuver une décision.</p>
+<p class="lead">Le moteur est prêt et vérifié, et <b>la vitrine est maintenant branchée dessus</b> : l'accueil du serveur ouvre la carte du Texas, qui affiche une vraie journée avec la prévision Timestral-123M. <b>Il reste un trou : l'approbation par un humain à l'écran.</b> Les adresses pour lancer les agents et approuver existent dans la copie de travail de l'agent d'Ismail, pas sur la branche commune.</p>
 <div class="legend">
   <span><i class="s ok">✓</i> fini et vérifié aujourd'hui</span>
   <span><i class="s part">◐</i> fait en partie</span>
@@ -72,11 +72,23 @@ footer{margin-top:40px;background:var(--ink);color:#F5F4EFaa;padding:18px 0;font
   <span><i class="s unk">?</i> existe, pas vérifié</span>
 </div>
 <div class="grid g4">
-  <div class="card"><div class="k">Données + ClickHouse</div><div class="big" style="color:var(--ok)">✓ prêt</div><p>49 511 807 lignes, 21 contrôles sur un vrai serveur, 0 échec.</p></div>
-  <div class="card"><div class="k">Prévision Timestral</div><div class="big" style="color:var(--ok)">✓ prouvée</div><p>4,15 % d'erreur contre 8,86 % pour la référence, sur novembre 2026.</p></div>
-  <div class="card"><div class="k">Agents + Langfuse</div><div class="big" style="color:var(--part)">◐ presque</div><p>Six agents tracés et évalués. Il manque l'approbation par un humain.</p></div>
-  <div class="card"><div class="k">Jeu, pitch, rendu</div><div class="big" style="color:var(--no)">✗ à brancher</div><p>Données inventées, pitch et README encore sur la bourse, pas de vidéo.</p></div>
+  <div class="card"><div class="k">Données + ClickHouse</div><div class="big" style="color:var(--ok)">✓ prêt</div><p>49 511 807 lignes, 24 contrôles sur un vrai serveur, 0 échec. 11 journées de secours.</p></div>
+  <div class="card"><div class="k">Prévision Timestral</div><div class="big" style="color:var(--ok)">✓ prouvée</div><p>4,15 % d'erreur contre 8,86 % pour la référence, sur novembre 2026. Éolien ajouté.</p></div>
+  <div class="card"><div class="k">Agents + Langfuse</div><div class="big" style="color:var(--part)">◐ presque</div><p>Six agents tracés et évalués, 1 décision humaine enregistrée. Les adresses pour le jeu ne sont pas arrivées.</p></div>
+  <div class="card"><div class="k">Jeu, pitch, rendu</div><div class="big" style="color:var(--part)">◐ en cours</div><p>Carte branchée, pitch et README sur le Texas. Pas de vidéo, pas d'approbation à l'écran.</p></div>
 </div>
+<h3 style="margin-top:22px">Ce qui a changé depuis 13 h 20</h3>
+<table>
+<tr><th style="width:7%">État</th><th style="width:30%">Quoi</th><th>Détail</th></tr>
+<tr><td><i class="s ok">✓</i></td><td>La carte du Texas lit les vraies données</td><td>Journée du 20 novembre 2026, « Timestral-123M » nommé sur la courbe, fourchette, capacité. C'est le mode par défaut.</td></tr>
+<tr><td><i class="s ok">✓</i></td><td>L'accueil du serveur ouvre le jeu</td><td>L'ancienne page sur la bourse est déplacée sur <code>/nvda/</code>.</td></tr>
+<tr><td><i class="s ok">✓</i></td><td>README et pitch réécrits pour le Texas</td><td>Avec les limites écrites noir sur blanc.</td></tr>
+<tr><td><i class="s ok">✓</i></td><td>Fichiers de secours pour novembre 2026</td><td>8 journées ajoutées, dont celle de la démo.</td></tr>
+<tr><td><i class="s ok">✓</i></td><td>Clé Mistral active sur le serveur de l'équipe</td><td>Elle manquait dans la configuration commune à 13 h 20.</td></tr>
+<tr><td><i class="s unk">?</i></td><td>Prévision de l'éolien</td><td>Enregistrée dans la base par l'agent de Gabriel. Chiffres non recalculés par moi.</td></tr>
+<tr><td><i class="s part">◐</i></td><td>Approbation par un humain</td><td>1 décision enregistrée dans la base à 13 h 22. Toujours aucun bouton sur la branche commune.</td></tr>
+<tr><td><i class="s no">✗</i></td><td>Nouveau défaut : le passage montré sur la carte n'a pas appelé Mistral</td><td>La carte affiche le dernier passage d'agents : il s'est fait par règles, sans le modèle, donc « 0 tokens · 0 $ » à l'écran.</td></tr>
+</table>
 </section>
 
 <section id="schema">
@@ -98,9 +110,9 @@ footer{margin-top:40px;background:var(--ink);color:#F5F4EFaa;padding:18px 0;font
     <path d="M450 265H558" marker-end="url(#a)"/>
     <path d="M655 378V312" marker-end="url(#a)"/>
     <path d="M940 378V312" marker-end="url(#a)" marker-start="url(#a)"/>
+    <path d="M750 265H838" marker-end="url(#a)"/>
   </g>
   <g fill="none" stroke="#c81e1e" stroke-width="2.5" stroke-dasharray="7 6">
-    <path d="M750 265H838" marker-end="url(#ar)"/>
     <path d="M900 228C900 190 720 160 690 112" marker-end="url(#ar)"/>
   </g>
   <g stroke="#151524" stroke-width="2.5">
@@ -147,7 +159,7 @@ footer{margin-top:40px;background:var(--ink);color:#F5F4EFaa;padding:18px 0;font
     <g><circle cx="794" cy="50" r="12" fill="#0a7d3c"/><text x="794" y="54">5</text></g>
     <g><circle cx="794" cy="112" r="12" fill="#0a7d3c"/><text x="794" y="116">6</text></g>
     <g><circle cx="504" cy="265" r="12" fill="#0a7d3c"/><text x="504" y="269">7</text></g>
-    <g><circle cx="794" cy="265" r="12" fill="#c81e1e"/><text x="794" y="269">8</text></g>
+    <g><circle cx="794" cy="265" r="12" fill="#c46a00"/><text x="794" y="269">8</text></g>
     <g><circle cx="800" cy="172" r="12" fill="#c81e1e"/><text x="800" y="176">9</text></g>
     <g><circle cx="655" cy="345" r="12" fill="#0a7d3c"/><text x="655" y="349">10</text></g>
     <g><circle cx="940" cy="345" r="12" fill="#6b6b78"/><text x="940" y="349">11</text></g>
@@ -163,14 +175,14 @@ footer{margin-top:40px;background:var(--ink);color:#F5F4EFaa;padding:18px 0;font
 <tr><th style="width:5%">N°</th><th style="width:25%">Branchement</th><th style="width:7%">État</th><th>Ce que j'ai constaté</th></tr>
 <tr><td>1</td><td>Sources → ClickHouse</td><td><i class="s ok">✓</i></td><td>5 jeux de données chargés : consommation du Texas 2004–2021 (8 zones), consommation récente juillet 2025 → décembre 2026, total du réseau, solaire, éolien, plus une table météo. Comparé aux fichiers d'origine : mêmes comptes.</td></tr>
 <tr><td>2</td><td>ClickHouse → prévision</td><td><i class="s ok">✓</i></td><td>La prévision lit l'historique d'une zone jusqu'à une heure donnée, jamais après, sans valeur vide.</td></tr>
-<tr><td>3</td><td>Prévision → ClickHouse</td><td><i class="s part">◐</i></td><td>13 056 prévisions enregistrées, avec l'heure d'émission et la taille du modèle. Novembre 2026 complet (Timestral-123M) et tempête de 2021 (Timestral-28M). <b>Rien pour la canicule 2019 ni le jour ordinaire 2020</b>, deux des trois journées du jeu.</td></tr>
-<tr><td>4</td><td>ClickHouse ↔ agents</td><td><i class="s ok">✓</i></td><td>Les agents lisent les séries et la prévision enregistrée, puis écrivent chaque étape : 98 lignes pour 16 passages, et 8 jours d'évaluation.</td></tr>
-<tr><td>5</td><td>Agents → Mistral Large</td><td><i class="s ok">✓</i></td><td>Deux appels réels par passage, entre 0,004 et 0,019 $ le passage. La clé Mistral n'existe que chez l'agent d'Ismail, pas dans la configuration commune.</td></tr>
-<tr><td>6</td><td>Agents → Langfuse</td><td><i class="s ok">✓</i></td><td>Relu à 13 h 18 : chaque passage a ses 7 agents, 2 appels au modèle, 9 appels d'outil (requêtes à la base, lecture de la prévision) et ses notes d'évaluation.</td></tr>
-<tr><td>7</td><td>ClickHouse → serveur</td><td><i class="s ok">✓</i></td><td>Journée de jeu, liste des journées, score, passages d'agents, chiffres de la base : 21 contrôles sur un vrai serveur, 0 échec, toutes les réponses en moins d'une seconde.</td></tr>
-<tr><td>8</td><td>Serveur → page du jeu</td><td><i class="s no">✗</i></td><td><b>Aucune page du jeu n'appelle le serveur.</b> Les chiffres affichés sont fabriqués dans la page par un tirage aléatoire (c'est écrit en tête du fichier : « données synthétiques »). Les zones n'ont pas les mêmes noms que dans la base. La page d'accueil du serveur est encore l'ancienne page sur la bourse.</td></tr>
-<tr><td>9</td><td>Page du jeu → agents</td><td><i class="s no">✗</i></td><td>Le serveur n'a aucune adresse pour lancer les agents ni pour approuver une décision. Les agents se lancent à la main, par un script. Le jeu ne montre donc ni le plan, ni la décision, ni la trace.</td></tr>
-<tr><td>10</td><td>Fichiers de secours → serveur</td><td><i class="s ok">✓</i></td><td>Base coupée, les 3 journées s'affichent quand même. Les scores et les passages d'agents, eux, tombent en erreur.</td></tr>
+<tr><td>3</td><td>Prévision → ClickHouse</td><td><i class="s part">◐</i></td><td>14 592 prévisions enregistrées, avec l'heure d'émission et la taille du modèle. Novembre 2026 complet (Timestral-123M : consommation des 8 zones, et production éolienne du réseau) et tempête de 2021 (Timestral-28M). <b>Rien pour la canicule 2019 ni le jour ordinaire 2020</b> : ces deux journées n'ont que la prévision de référence, étiquetée comme telle.</td></tr>
+<tr><td>4</td><td>ClickHouse ↔ agents</td><td><i class="s ok">✓</i></td><td>Les agents lisent les séries et la prévision enregistrée, puis écrivent chaque étape : 125 lignes pour 20 passages, et 8 jours d'évaluation.</td></tr>
+<tr><td>5</td><td>Agents → Mistral Large</td><td><i class="s ok">✓</i></td><td>Deux appels réels par passage, entre 0,004 et 0,019 $ le passage. La clé Mistral est maintenant active sur le serveur de l'équipe. <b>Attention : le tout dernier passage enregistré s'est fait sans Mistral</b> (orchestrateur et rédacteur « par règles », 0 jeton).</td></tr>
+<tr><td>6</td><td>Agents → Langfuse</td><td><i class="s ok">✓</i></td><td>Relu à 13 h 42 sur 100 observations : 41 étapes d'agent, 11 appels au modèle, 48 appels d'outil (requêtes à la base, lecture de la prévision), plus les notes d'évaluation.</td></tr>
+<tr><td>7</td><td>ClickHouse → serveur</td><td><i class="s ok">✓</i></td><td>Journée de jeu, liste des journées, score, passages d'agents, chiffres de la base, page d'accueil : 24 contrôles sur un vrai serveur à 13 h 33, 0 échec.</td></tr>
+<tr><td>8</td><td>Serveur → page du jeu</td><td><i class="s part">◐</i></td><td><b>La carte du Texas lit le serveur</b> : la journée du 20 novembre 2026, la prévision Timestral-123M, la fourchette, la capacité et le dernier passage d'agents. Je l'ai ouverte à 13 h 40 : aucune erreur, et « Révéler la réalité » donne 0,15 GW d'erreur pour Timestral contre 0,19 pour « même heure hier » et 0,48 pour la persistance. L'accueil du serveur ouvre cette page. <b>Les deux autres pages</b> (carte refaite et vue 3D) tournent encore sur des chiffres inventés ; l'agent de Moss'Ab est en train de brancher la carte refaite.</td></tr>
+<tr><td>9</td><td>Page du jeu → agents</td><td><i class="s no">✗</i></td><td>Les adresses pour lancer les agents et pour approuver <b>existent, mais seulement dans la copie de travail de l'agent d'Ismail</b>, avec une page 3D branchée dessus. Elles ne sont pas sur la branche commune : le serveur de l'équipe répond « introuvable ». Signalé à son agent à 13 h 41. En attendant, la carte du Texas montre les étapes du dernier passage, sans plan, sans décision, sans bouton, et « trace Langfuse » n'y est pas un lien.</td></tr>
+<tr><td>10</td><td>Fichiers de secours → serveur</td><td><i class="s ok">✓</i></td><td>Base coupée, 11 journées s'affichent quand même : les 3 anciennes et 8 journées de novembre 2026, dont le 20 novembre de la démo. Les scores et les passages d'agents, eux, tombent en erreur.</td></tr>
 <tr><td>11</td><td>Page du jeu ↔ téléphones</td><td><i class="s unk">?</i></td><td>Le code du vote par téléphone existe (un petit serveur à part). Je ne l'ai pas fait tourner.</td></tr>
 </table>
 </section>
@@ -187,11 +199,11 @@ footer{margin-top:40px;background:var(--ink);color:#F5F4EFaa;padding:18px 0;font
 <li><i class="s ok">✓</i><span><b>Trois journées de jeu</b> : canicule 2019, jour ordinaire 2020, tempête 2021.</span></li>
 <li><i class="s ok">✓</i><span><b>Prévision de référence</b> (même heure, 7 jours plus tôt) et <b>score calculé en SQL</b>.</span></li>
 <li><i class="s ok">✓</i><span><b>Résumé par passage d'agents</b> : étapes, jetons, coût, durée.</span></li>
-<li><i class="s ok">✓</i><span><b>Adresses pour le jeu</b>, fichiers de secours, répétition sur un vrai serveur.</span></li>
-<li><i class="s no">✗</i><span><b>Journées de novembre 2026 dans la liste du jeu.</b> Ce sont les seules où la bonne prévision et l'évaluation des agents existent. Le serveur sait déjà les servir, mais la liste ne propose que les 3 anciennes.</span></li>
-<li><i class="s no">✗</i><span><b>Score par l'adresse du jeu pour ces journées.</b> Le calcul existe dans la base, pas l'adresse.</span></li>
-<li><i class="s no">✗</i><span><b>Fichiers de secours pour ces journées.</b></span></li>
-<li><i class="s unk">?</i><span><b>Éolien</b> : facultatif, pas fait.</span></li>
+<li><i class="s ok">✓</i><span><b>Adresses pour le jeu</b>, fichiers de secours, répétition sur un vrai serveur : 24 contrôles, 0 échec.</span></li>
+<li><i class="s ok">✓</i><span><b>Fichiers de secours pour 8 journées de novembre 2026</b>, dont le 20 novembre de la démo. Fait à 13 h 28.</span></li>
+<li><i class="s no">✗</i><span><b>Journées de novembre 2026 dans la liste du jeu.</b> La liste ne propose que les 3 anciennes. Pas bloquant aujourd'hui : la carte demande sa date directement.</span></li>
+<li><i class="s no">✗</i><span><b>Score par l'adresse du jeu pour ces journées.</b> Elle répond une liste vide pour le 20 novembre. La carte calcule l'erreur elle-même.</span></li>
+<li><i class="s unk">?</i><span><b>Éolien</b> côté données : facultatif, pas fait. Gabriel l'a traité côté prévision.</span></li>
 </ul>
 </div>
 
@@ -202,7 +214,8 @@ footer{margin-top:40px;background:var(--ink);color:#F5F4EFaa;padding:18px 0;font
 <li><i class="s ok">✓</i><span><b>Test sur des jours jamais vus</b> (novembre 2026, après la sortie du modèle) : 4,15 % d'erreur contre 8,86 % pour la référence, gagnant dans les 8 zones. La réalité tombe dans la fourchette 79,5 % du temps, pour 80 % visés.</span></li>
 <li><i class="s ok">✓</i><span><b>Prévisions enregistrées dans la base</b>, avec l'heure d'émission et la taille du modèle.</span></li>
 <li><i class="s ok">✓</i><span><b>Score recalculé en SQL</b> : mêmes chiffres.</span></li>
-<li><i class="s no">✗</i><span><b>Timestral appelé depuis SQL.</b> C'est une règle écrite du jury. Aujourd'hui il est appelé en Python.</span></li>
+<li><i class="s unk">?</i><span><b>Éolien</b> : production du réseau prévue par Timestral-123M avec le vent prévu. 20,8 % d'erreur contre 52,6 % pour la référence ; la réalité tombe dans la fourchette 71 % du temps pour 80 % visés, 76,2 % après un recalage ajouté après le test (c'est dit dans le README). Les prévisions sont dans la base ; ces chiffres viennent de son agent, je ne les ai pas recalculés.</span></li>
+<li><i class="s no">✗</i><span><b>Timestral appelé depuis SQL.</b> C'est une règle écrite du jury. Aujourd'hui il est appelé en Python. Écrit comme limite dans le README. Pas encore de réponse sur ce que les ingénieurs sur place attendent.</span></li>
 <li><i class="s no">✗</i><span><b>Canicule 2019 et jour ordinaire 2020</b> : aucune prévision Timestral.</span></li>
 <li><i class="s part">◐</i><span><b>Tempête 2021</b> : Timestral bat la référence en moyenne (38,0 % contre 44,1 %), mais perd dans 4 zones sur 8, et la réalité ne tombe dans sa fourchette que 10 % du temps. Le critique des agents la refuse. <b>Décision de Gabriel : c'est voulu.</b> Ce jour-là il y a eu des coupures tournantes ; à présenter comme une anomalie détectée, sans élargir les fourchettes.</span></li>
 </ul>
@@ -216,9 +229,10 @@ footer{margin-top:40px;background:var(--ink);color:#F5F4EFaa;padding:18px 0;font
 <li><i class="s ok">✓</i><span><b>Mistral Large appelé pour de vrai</b> par l'orchestrateur et le rédacteur.</span></li>
 <li><i class="s ok">✓</i><span><b>Chaque étape écrite dans la base</b> et <b>chaque passage tracé dans Langfuse</b>, avec coût, durée et requêtes.</span></li>
 <li><i class="s ok">✓</i><span><b>Évaluation sur 8 jours de novembre 2026</b> : l'énergie non servie avec l'IA, sans rien faire, en répartissant à parts égales, et dans le meilleur cas possible. Exemple du 20 novembre : 5 622 MWh sans rien faire, 0 avec l'IA.</span></li>
-<li><i class="s no">✗</i><span><b>Approbation par un humain.</b> 11 passages attendent une réponse, aucun n'a été approuvé ou refusé : il n'existe ni bouton ni adresse pour le faire.</span></li>
-<li><i class="s no">✗</i><span><b>Lancement depuis le jeu</b> : pas d'adresse sur le serveur.</span></li>
-<li><i class="s part">◐</i><span><b>Clé Mistral</b> absente de la configuration commune.</span></li>
+<li><i class="s part">◐</i><span><b>Approbation par un humain.</b> 1 décision enregistrée dans la base (approuvée, 13 h 22). 15 passages attendent toujours une réponse. Aucun bouton pour le faire sur la branche commune.</span></li>
+<li><i class="s no">✗</i><span><b>Lancement et approbation depuis le jeu</b> : deux adresses écrites et testées d'après son agent, restées dans sa copie de travail. À faire arriver sur la branche commune ; le fichier du serveur a changé entre-temps, il faudra fusionner.</span></li>
+<li><i class="s no">✗</i><span><b>Le passage montré au jury doit appeler Mistral.</b> Le dernier passage enregistré s'est fait par règles : 0 jeton, 0 $. C'est celui que la carte affiche.</span></li>
+<li><i class="s ok">✓</i><span><b>Clé Mistral</b> active sur le serveur de l'équipe.</span></li>
 <li><i class="s unk">?</i><span><b>Nom et étiquettes des traces</b> : à regarder à l'œil dans Langfuse. <b>Collègues invités</b> dans le projet Langfuse : pas vérifiable d'ici.</span></li>
 </ul>
 <p style="font-size:14px;margin:8px 0 0">À dire honnêtement : le 24 novembre, l'IA laisse 19 200 MWh non servis, autant que le meilleur cas possible. Le budget de centrales ne suffisait pas.</p>
@@ -227,14 +241,14 @@ footer{margin-top:40px;background:var(--ink);color:#F5F4EFaa;padding:18px 0;font
 <div class="card">
 <h3>D · Jeu, démo, pitch</h3><div class="who">Moss'Ab</div>
 <ul class="c">
-<li><i class="s unk">?</i><span><b>Page du jeu</b> avec carte, alertes et vote de la salle par téléphone : le code existe, je ne l'ai pas fait tourner.</span></li>
-<li><i class="s unk">?</i><span><b>Carte du Texas en pixels</b>, dans le style Mistral : le fichier existe.</span></li>
-<li><i class="s no">✗</i><span><b>Choisir une seule page.</b> Il y en a trois (deux cartes et une vue 3D), qui partagent le même moteur de chiffres inventés.</span></li>
-<li><i class="s no">✗</i><span><b>Vraies données</b> : la page ne lit pas le serveur.</span></li>
-<li><i class="s no">✗</i><span><b>Vraie prévision</b> : la page calcule elle-même quatre méthodes maison. Timestral n'y apparaît pas.</span></li>
-<li><i class="s no">✗</i><span><b>Les agents à l'écran</b> : plan, décision avec sa fourchette, bouton pour approuver, lien vers la trace.</span></li>
-<li><i class="s no">✗</i><span><b>Page d'accueil du serveur</b> : encore l'ancienne page sur la bourse.</span></li>
-<li><i class="s no">✗</i><span><b>Pitch</b> : le texte du dépôt parle encore de la bourse.</span></li>
+<li><i class="s ok">✓</i><span><b>Carte du Texas en pixels, sur les vraies données</b> : journée du 20 novembre 2026, lue sur le serveur. Ouverte et essayée par moi (chargement et « Révéler la réalité »).</span></li>
+<li><i class="s ok">✓</i><span><b>Vraie prévision à l'écran</b> : « Timestral-123M » nommé sur la courbe, la légende et le tableau d'erreur, avec sa fourchette.</span></li>
+<li><i class="s ok">✓</i><span><b>Les cinq critères du barème nommés à l'écran</b>, avec leurs points, en bas de la carte.</span></li>
+<li><i class="s ok">✓</i><span><b>Page d'accueil du serveur</b> : elle ouvre la carte du Texas.</span></li>
+<li><i class="s ok">✓</i><span><b>Pitch de trois minutes</b> réécrit pour le Texas, en anglais, un moment par critère, avec les questions probables du jury. Je n'ai lu que les titres.</span></li>
+<li><i class="s part">◐</i><span><b>Les agents à l'écran</b> : la carte montre les étapes, la durée et le coût du dernier passage. Il manque le plan, la décision avec sa fourchette, le bouton pour approuver et un vrai lien vers la trace.</span></li>
+<li><i class="s no">✗</i><span><b>Choisir une seule page.</b> Il y en a trois : la carte du Texas (vraies données, ouverte par l'accueil), la carte refaite à la demande de Moss'Ab (chiffres inventés, branchement en cours) et la vue 3D.</span></li>
+<li><i class="s unk">?</i><span><b>Carte refaite et vote de la salle par téléphone</b> : le code existe, je ne l'ai pas fait tourner.</span></li>
 </ul>
 </div>
 
@@ -243,7 +257,7 @@ footer{margin-top:40px;background:var(--ink);color:#F5F4EFaa;padding:18px 0;font
 <div class="card" style="margin-top:14px">
 <h3>E · Le rendu</h3><div class="who">toute l'équipe · 16 h selon les diapositives, 17 h selon le dossier de ressources</div>
 <ul class="c">
-<li><i class="s no">✗</i><span><b>Dépôt</b> : le README décrit encore le projet sur la bourse. Il doit aussi dire ce qui a été fait pendant l'événement.</span></li>
+<li><i class="s ok">✓</i><span><b>Dépôt</b> : le README décrit le projet sur le Texas, avec le résultat mesuré, les limites et une partie « Ce qui a été fait pendant l'événement ».</span></li>
 <li><i class="s no">✗</i><span><b>Courte vidéo de démo</b> : aucune dans le dépôt.</span></li>
 <li><i class="s part">◐</i><span><b>Lien du projet Langfuse</b> : le projet existe et se remplit. Le lien reste à envoyer, et le jury doit pouvoir l'ouvrir.</span></li>
 <li><i class="s unk">?</i><span><b>Équipe inscrite avant 12 h 30</b> : je ne peux pas le vérifier.</span></li>
@@ -256,16 +270,16 @@ footer{margin-top:40px;background:var(--ink);color:#F5F4EFaa;padding:18px 0;font
 <p class="lead">Texte des diapositives et du dossier de ressources. Le jury dit qu'il contrôle, à chaque démo, que les prévisions viennent de Timestral et que chaque passage d'agent apparaît dans Langfuse.</p>
 <table>
 <tr><th style="width:38%">Règle</th><th style="width:7%">État</th><th>Chez nous</th></tr>
-<tr><td>Les chiffres de prévision viennent de Timestral</td><td><i class="s part">◐</i></td><td>Vrai dans la base et chez les agents. Faux dans la page du jeu, qui calcule ses propres prévisions.</td></tr>
-<tr><td>Timestral est appelé depuis SQL</td><td><i class="s no">✗</i></td><td>Appelé en Python. À demander aux ingénieurs sur place : quelle forme d'appel ils attendent.</td></tr>
+<tr><td>Les chiffres de prévision viennent de Timestral</td><td><i class="s part">◐</i></td><td>Vrai dans la base, chez les agents et sur la carte du Texas. Faux sur les deux autres pages du jeu, qui calculent leurs propres prévisions.</td></tr>
+<tr><td>Timestral est appelé depuis SQL</td><td><i class="s no">✗</i></td><td>Appelé en Python. Question transmise à Gabriel : quelle forme d'appel les ingénieurs sur place attendent. Pas de réponse à 13 h 48.</td></tr>
 <tr><td>Tout est dans ClickHouse : données, chaque prévision avec sa date et la taille du modèle, chaque sortie d'agent</td><td><i class="s ok">✓</i></td><td>Vérifié dans la base.</td></tr>
 <tr><td>Tout apparaît dans Langfuse</td><td><i class="s ok">✓</i></td><td>Agents, appels au modèle, requêtes, notes, coût.</td></tr>
 <tr><td>Un test sur des données que le modèle n'a jamais vues</td><td><i class="s ok">✓</i></td><td>Novembre 2026, 32 jours, 8 zones.</td></tr>
-<tr><td>Rien ne s'exécute sans validation humaine</td><td><i class="s part">◐</i></td><td>Les agents s'arrêtent bien en attente. Mais personne ne peut répondre.</td></tr>
+<tr><td>Rien ne s'exécute sans validation humaine</td><td><i class="s part">◐</i></td><td>Les agents s'arrêtent bien en attente, et 1 décision humaine est enregistrée. Mais il n'y a pas encore de bouton sur la branche commune.</td></tr>
 </table>
 <div class="grid g4" style="margin-top:14px">
-  <div class="card"><div class="k">Prévision et décision · 25 points</div><p>Test honnête fait. Décision chiffrée faite, pas montrée.</p></div>
-  <div class="card"><div class="k">Plusieurs agents · 25 points</div><p>Six rôles réels. Invisibles dans la démo.</p></div>
+  <div class="card"><div class="k">Prévision et décision · 25 points</div><p>Test honnête fait, prévision vraie à l'écran. Décision chiffrée faite, pas montrée.</p></div>
+  <div class="card"><div class="k">Plusieurs agents · 25 points</div><p>Six rôles réels. À l'écran : seulement les étapes du dernier passage, fait sans Mistral.</p></div>
   <div class="card"><div class="k">Suivi et évaluation · 20 points</div><p>Traces, notes et coût par passage : fait.</p></div>
   <div class="card"><div class="k">ClickHouse · 15 points · Impact · 15 points</div><p>49,5 millions de lignes, score en SQL : fait. L'impact se joue sur l'approbation humaine.</p></div>
 </div>
@@ -275,11 +289,11 @@ footer{margin-top:40px;background:var(--ink);color:#F5F4EFaa;padding:18px 0;font
 <h2><span class="n">6</span> La démo de trois minutes que le jury attend</h2>
 <table>
 <tr><th style="width:5%">N°</th><th style="width:33%">Ce qu'ils veulent voir</th><th style="width:7%">État</th><th>Ce qu'on peut montrer aujourd'hui</th></tr>
-<tr><td>1</td><td>Une question ou un incident qui tombe en direct</td><td><i class="s part">◐</i></td><td>Les alertes existent dans le jeu, sur des chiffres inventés.</td></tr>
-<tr><td>2</td><td>Le plan de l'orchestrateur, et quel agent fait quoi</td><td><i class="s part">◐</i></td><td>Existe dans Langfuse et dans la base. Pas à l'écran du jeu.</td></tr>
+<tr><td>1</td><td>Une question ou un incident qui tombe en direct</td><td><i class="s part">◐</i></td><td>La carte du Texas affiche une vraie journée. Ses quatre scénarios d'alerte (canicule, vent, orage…) restent des chiffres inventés.</td></tr>
+<tr><td>2</td><td>Le plan de l'orchestrateur, et quel agent fait quoi</td><td><i class="s part">◐</i></td><td>Les étapes du dernier passage sont à l'écran. Le plan lui-même n'est visible que dans Langfuse et dans la base.</td></tr>
 <tr><td>3</td><td>La requête SQL et l'appel de prévision qui ont produit les chiffres</td><td><i class="s part">◐</i></td><td>Les requêtes sont tracées. L'appel de prévision n'est pas en SQL.</td></tr>
-<tr><td>4</td><td>La décision avec sa fourchette</td><td><i class="s part">◐</i></td><td>Le rédacteur l'écrit. Elle n'est affichée nulle part et personne ne l'approuve.</td></tr>
-<tr><td>5</td><td>La trace Langfuse de ce passage précis, avec durée et coût</td><td><i class="s ok">✓</i></td><td>Prêt : chaque passage a son lien de trace.</td></tr>
+<tr><td>4</td><td>La décision avec sa fourchette</td><td><i class="s part">◐</i></td><td>Le rédacteur l'écrit. Elle n'est pas affichée sur la branche commune, et aucun bouton ne permet de l'approuver.</td></tr>
+<tr><td>5</td><td>La trace Langfuse de ce passage précis, avec durée et coût</td><td><i class="s ok">✓</i></td><td>Prêt : chaque passage a son lien de trace dans la base. Sur la carte, ce n'est pas encore un lien cliquable.</td></tr>
 </table>
 </section>
 
@@ -287,27 +301,28 @@ footer{margin-top:40px;background:var(--ink);color:#F5F4EFaa;padding:18px 0;font
 <h2><span class="n">7</span> Quoi faire d'ici 16 h, dans l'ordre</h2>
 <p class="lead">Jouer la démo sur une journée de novembre 2026 pour le cas « prévision acceptée » : ce sont les seules où tout existe déjà (vraie consommation, prévision Timestral avec fourchette, évaluation des agents). C'est aussi la décision de Gabriel. La tempête de 2021 sert de second cas : « l'IA repère une journée anormale et refuse sa propre prévision ».</p>
 <ol class="prio">
-<li><span class="pill">lenny30</span> <b>Ajouter des journées de novembre 2026 à la liste du jeu</b>, avec leur score et leur fichier de secours. Sans cela le jeu ne peut pas les proposer.</li>
-<li><span class="pill">Moss'Ab</span> <b>Choisir une seule page de jeu et la faire lire le serveur</b> : la journée, la prévision Timestral, la capacité par zone. Aligner les noms des 8 zones sur ceux de la base.</li>
-<li><span class="pill">Ismail + lenny30</span> <b>Une adresse pour afficher un passage d'agents dans le jeu</b> (plan, décision, lien de trace) <b>et une pour approuver ou refuser</b>, dont la réponse s'enregistre dans la base et dans Langfuse.</li>
+<li><span class="pill">Ismail</span> <b>Faire arriver sur la branche commune les deux adresses</b> (lancer les agents, approuver ou refuser). Tout le reste de l'écran des agents en dépend.</li>
+<li><span class="pill">Ismail</span> <b>Que le passage montré au jury appelle vraiment Mistral Large.</b> Le dernier enregistré affiche 0 jeton et 0 $.</li>
+<li><span class="pill">Moss'Ab</span> <b>Choisir une seule page</b> et y afficher le plan, la décision avec sa fourchette, le bouton pour approuver et le lien de la trace. La carte du Texas est la plus avancée.</li>
 <li><span class="pill">Gabriel</span> <b>Timestral depuis SQL</b> : demander aux ingénieurs sur place ce qu'ils attendent, puis faire au moins un appel de cette forme.</li>
-<li><span class="pill">Moss'Ab</span> <b>Pitch et README sur le Texas</b>, avec les vrais chiffres et les deux ratés à dire honnêtement. Remplacer la page d'accueil du serveur.</li>
-<li><span class="pill">tous</span> <b>Vidéo courte, lien Langfuse, envoi.</b> Relancer la répétition juste avant : <code>.venv/bin/python scripts/repetition.py</code>.</li>
+<li><span class="pill">Talal + tous</span> <b>Vidéo courte, lien Langfuse, envoi.</b> Confirmer l'heure limite et l'inscription auprès des organisateurs.</li>
+<li><span class="pill">lenny30</span> <b>Ajouter les deux nouvelles adresses à la répétition</b> dès qu'elles arrivent, et la relancer juste avant la démo : <code>.venv/bin/python scripts/repetition.py</code>. Liste des journées et score de novembre : seulement si une page les demande.</li>
 </ol>
-<div class="note"><b>Si le temps manque.</b> Les points 1 à 3 sont ceux qui font passer la démo de « chiffres inventés » à « vrai système ». Sans eux, le plus sûr est de montrer le vrai système directement (la base, un passage d'agents, la trace Langfuse) et de présenter le jeu comme une maquette.</div>
+<div class="note"><b>Si le temps manque.</b> La carte du Texas se montre déjà telle quelle : vraie journée, vraie prévision, les cinq critères nommés. Pour le plan, la décision et l'approbation, ouvrir à côté la trace Langfuse et la base, et dire que le bouton n'est pas dans la page.</div>
 </section>
 
 <section id="limites">
 <h2><span class="n">8</span> Ce que je n'ai pas vérifié</h2>
 <ul>
-<li>Je n'ai pas fait tourner la page du jeu ni le vote par téléphone. Je les ai lus dans le code.</li>
-<li>Je n'ai pas relancé la prévision de Gabriel ni l'évaluation d'Ismail : je rapporte leurs résultats tels qu'ils sont enregistrés dans la base. Les scores de novembre 2026 ont été recalculés par la base elle-même.</li>
-<li>Le travail qui n'est pas encore arrivé sur la branche commune n'est pas compté. Une page de jeu plus récente existe dans la copie de travail d'un agent : elle utilise aussi des chiffres inventés.</li>
+<li>Sur la carte du Texas, j'ai seulement vérifié le chargement et « Révéler la réalité ». Je n'ai pas essayé ses quatre scénarios inventés, ni la carte refaite, ni la vue 3D, ni le vote par téléphone.</li>
+<li>Je n'ai pas relancé la prévision de Gabriel ni l'évaluation d'Ismail : je rapporte leurs résultats tels qu'ils sont enregistrés dans la base. Les scores de novembre 2026 sur la consommation ont été recalculés par la base elle-même ; ceux de l'éolien, non.</li>
+<li>Du README je n'ai lu que le début et les titres ; du pitch, les titres.</li>
+<li>Le travail qui n'est pas arrivé sur la branche commune n'est pas compté. Les deux adresses de l'agent d'Ismail, je les ai vues dans sa copie sans les exécuter.</li>
 <li>L'inscription de l'équipe, l'heure limite exacte (16 h ou 17 h) et les invitations dans Langfuse se vérifient auprès des organisateurs et dans les comptes, pas d'ici.</li>
 </ul>
 </section>
 
 </div>
-<footer><div class="wrap">Plan écrit par claude-2 pour lenny30 · 5 décembre 2026 · état contrôlé entre 13 h 12 et 13 h 20 sur la branche commune, la base de l'équipe, le serveur de l'équipe et Langfuse.</div></footer>
+<footer><div class="wrap">Plan écrit par claude-2 pour lenny30 · 5 décembre 2026 · mis à jour à 13 h 48 · état contrôlé entre 13 h 38 et 13 h 48 sur la branche commune, la base de l'équipe, le serveur de l'équipe et Langfuse.</div></footer>
 </body>
 </html>
