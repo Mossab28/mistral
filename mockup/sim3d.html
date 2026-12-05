@@ -134,7 +134,7 @@ document.addEventListener('click', async e => {
   if (e.target.id === 'next') { const ks = Object.keys(S.SCENARIOS), n = ks[(ks.indexOf(scenario) + 1) % ks.length]; votes = {}; round++; await api('api/round', { scenario: n, phase: 'vote', round }); set({ scenario: n, phase: 'vote', round }); }
   if (e.target.id === 'reset') { votes = {}; await api('api/reset', {}); set({ scenario: 'heat', phase: 'vote', round: 1 }); }
 });
-async function pollVotes() { const v = await api('api/votes'); if (v) { votes = v.mean || {}; $('pl').textContent = v.players; $('vt').textContent = v.votes; hud(); } }
+async function pollVotes() { const r = await api('api/round'); if (r && (r.round !== round || r.phase !== phase || r.scenario !== scenario)) { if (r.round !== round) votes = {}; set({ scenario: r.scenario, phase: r.phase, round: r.round }); } const v = await api('api/votes'); if (v) { votes = v.mean || {}; $('pl').textContent = v.players; $('vt').textContent = v.votes; hud(); } }
 async function init() {
   const r = await api('api/round'); if (r) { scenario = r.scenario; phase = r.phase; round = r.round; data = S.generate(scenario, 7); }
   const base = new URLSearchParams(location.search).get('pub') || location.origin + location.pathname.replace(/[^/]*$/, '');

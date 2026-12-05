@@ -7,6 +7,7 @@ import json, os, sys, threading, time
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
+ALLOWED = {"three.min.js", "da-mistral", "favicon.ico"}  # seuls fichiers servis en plus de sim*
 LOCK = threading.Lock()
 STATE = {"phase": "vote", "scenario": "heat", "round": 1, "updated": time.time()}
 VOTES = {}  # round -> {client -> {zone -> adj}}
@@ -47,6 +48,13 @@ class H(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         p = self.path.split("?")[0]
+        if p in ("/", "/index.html"):
+            self.send_response(302)
+            self.send_header("Location", "/sim-carte.html")
+            self.end_headers()
+            return
+        if not p.startswith("/api/") and p.lstrip("/").split("/")[0] not in ALLOWED and not p.lstrip("/").startswith("sim"):
+            return self._json({"error": "not found"}, 404)
         if p == "/api/round":
             with LOCK:
                 return self._json({**STATE, "players": len(VOTES.get(STATE["round"], {}))})
@@ -67,6 +75,8 @@ class H(SimpleHTTPRequestHandler):
                 VOTES.setdefault(STATE["round"], {}).setdefault(client, {})[zone] = adj
                 return self._json({"ok": True})
             if p == "/api/round":
+                if "round" in b and b["round"] != STATE["round"]:
+                    VOTES.clear()
                 for k in ("phase", "scenario", "round"):
                     if k in b:
                         STATE[k] = b[k]
@@ -74,7 +84,7 @@ class H(SimpleHTTPRequestHandler):
                 return self._json(STATE)
             if p == "/api/reset":
                 VOTES.clear()
-                STATE.update(phase="vote", round=1, updated=time.time())
+                STATE.update(phase="wait", scenario="calm", round=0, updated=time.time())
                 return self._json(STATE)
         self._json({"error": "not found"}, 404)
 

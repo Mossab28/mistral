@@ -41,7 +41,7 @@ function spark(z, data) {
   return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><polyline points="${p}" fill="none" stroke="#FF4F12" stroke-width="2"/></svg>`;
 }
 function render() {
-  const sc = S.SCENARIOS[cur.scenario]; if (!sc) return;
+  const sc = S.SCENARIOS[cur.scenario]; if (!sc) { $('title').textContent = 'Tout va bien…'; $('sub').textContent = 'Le réseau du Texas'; $('news').style.display = 'none'; $('zones').innerHTML = ''; $('wait').style.display = 'block'; $('wait').innerHTML = 'Attendez la prochaine alerte.<br>Regardez l’écran.'; return; }
   const data = S.generate(cur.scenario, 7);
   $('title').textContent = cur.phase === 'vote' ? 'Corrigez le modèle' : cur.phase === 'reveal' ? 'Résultat' : 'Manche suivante…';
   $('sub').textContent = 'Manche ' + cur.round + ' · ' + sc.name;
