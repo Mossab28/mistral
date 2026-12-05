@@ -115,6 +115,20 @@ def backtest():
     return json.loads(path.read_text())
 
 
+@app.get("/api/grid/day")
+def grid_day(date: str = "2021-02-15", dataset: str = "ercot"):
+    """Track 3 : charge réelle et prévision des 8 zones du Texas pour une journée (lu dans ClickHouse)."""
+    from ahead import store
+
+    try:
+        out = store.grid_day(date, dataset)
+    except Exception as e:
+        raise HTTPException(503, f"ClickHouse indisponible : {e!r}"[:300])
+    if not out["zones"]:
+        raise HTTPException(404, "aucune donnée pour cette date")
+    return out
+
+
 if WEB.exists():
     app.mount("/", StaticFiles(directory=WEB, html=True), name="web")
 else:

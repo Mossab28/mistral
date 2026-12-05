@@ -16,14 +16,15 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def _load_dotenv() -> None:
-    env = ROOT / ".env"
-    if not env.exists():
-        return
-    for line in env.read_text().splitlines():
-        line = line.split("#", 1)[0].strip() if not line.strip().startswith("#") else ""
-        if "=" in line:
-            k, v = line.split("=", 1)
-            os.environ.setdefault(k.strip(), v.strip())
+    # .env d'abord, puis var/local.env (ignoré par git) : sur le canvas, .env est parfois vidé par l'outillage.
+    for env in (ROOT / ".env", ROOT / "var" / "local.env"):
+        if not env.exists():
+            continue
+        for line in env.read_text().splitlines():
+            line = line.split("#", 1)[0].strip() if not line.strip().startswith("#") else ""
+            if "=" in line:
+                k, v = line.split("=", 1)
+                os.environ.setdefault(k.strip(), v.strip())
 
 
 _load_dotenv()

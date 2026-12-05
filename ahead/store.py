@@ -79,3 +79,44 @@ def agent_row(run_id: str, seq: int, agent: str, output: Any = "", input: Any = 
 
 def save_agent_run(*args, **kw) -> None:
     ch_client().insert("agent_runs", [agent_row(*args, **kw)], column_names=AGENT_COLS)
+
+
+def grid_day(date: str, dataset: str = "ercot", history_days: int = 2) -> dict:
+    """Une journée (UTC) pour le jeu : par zone, historique, charge réelle heure par heure et prévision.
+
+    Prévision = dernière prévision stockée dans series_forecasts dont as_of précède la journée ; à défaut,
+    le naïf saisonnier (même heure 7 jours plus tôt), signalé par forecast_source.
+    """
+    d0 = pd.Timestamp(date, tz="UTC").normalize()
+    d1 = d0 + pd.Timedelta(days=1)
+    obs = _ch_df("SELECT series_id, ts, value FROM series FINAL WHERE dataset = {d:String} "
+                 "AND ts >= {a:DateTime} AND ts < {b:DateTime} ORDER BY series_id, ts",
+                 {"d": dataset, "a": _aware(d0 - pd.Timedelta(days=max(history_days, 7))), "b": _aware(d1)})
+    fc = _ch_df("SELECT series_id, target_ts, argMax(median, created_at) AS median, argMax(q10, created_at) AS q10, "
+                "argMax(q90, created_at) AS q90, argMax(model_id, created_at) AS model_id, "
+                "argMax(run_id, created_at) AS run_id FROM series_forecasts WHERE dataset = {d:String} "
+                "AND as_of <= {a:DateTime} AND target_ts >= {a:DateTime} AND target_ts < {b:DateTime} "
+                "GROUP BY series_id, target_ts ORDER BY series_id, target_ts",
+                {"d": dataset, "a": _aware(d0), "b": _aware(d1)})
+    zones = []
+    for sid, g in obs.groupby("series_id"):
+        s = g.set_index("ts")["value"]
+        day = s[s.index >= d0]
+        hist = s[(s.index < d0) & (s.index >= d0 - pd.Timedelta(days=history_days))]
+        f = fc[fc["series_id"] == sid] if len(fc) else fc
+        if len(f):
+            src, model, run = "stored", f["model_id"].iloc[0], f["run_id"].iloc[0]
+            ft, med = list(f["target_ts"]), list(f["median"])
+            q10 = [None if pd.isna(x) else round(float(x), 1) for x in f["q10"]]
+            q90 = [None if pd.isna(x) else round(float(x), 1) for x in f["q90"]]
+        else:
+            naive = s.reindex(day.index - pd.Timedelta(days=7))
+            src, model, run, ft, med, q10, q90 = "seasonal_naive", "", "", list(day.index), list(naive.values), None, None
+        zones.append({"zone": sid, "unit": "MW", "peak_7d": round(float(s[s.index < d0].max()), 1) if len(hist) else None,
+                      "history": {"ts": [t.isoformat() for t in hist.index], "value": [round(float(x), 1) for x in hist]},
+                      "actual": {"ts": [t.isoformat() for t in day.index], "value": [round(float(x), 1) for x in day]},
+                      "forecast": {"ts": [pd.Timestamp(t).isoformat() for t in ft],
+                                   "median": [None if pd.isna(x) else round(float(x), 1) for x in med],
+                                   "q10": q10, "q90": q90},
+                      "forecast_source": src, "model_id": model, "run_id": run})
+    return {"dataset": dataset, "date": d0.date().isoformat(), "tz": "UTC", "zones": zones}
