@@ -89,11 +89,32 @@ def save_agent_run(*args, **kw) -> None:
     ch_client().insert("agent_runs", [agent_row(*args, **kw)], column_names=AGENT_COLS)
 
 
+NAIVE = {"naive", "seasonal_naive", "seasonal-naive-7d", "persistence", ""}
+
+
+def pick_run(fc: pd.DataFrame) -> pd.DataFrame:
+    """Un seul run par zone pour la journée, afin que l'étiquette (run_id, model_id) dise vrai.
+
+    Ordre : vrai modèle (ni engine ni model_id naïf) > avec covariables > plus d'heures couvertes > plus récent.
+    Dans le run retenu, une ligne par heure : la prévision émise le plus tard avant cette heure.
+    """
+    if not len(fc):
+        return fc
+    fc = fc.copy()
+    fc["is_model"] = ~(fc["engine"].isin(NAIVE) | fc["model_id"].isin(NAIVE))
+    fc["has_cov"] = fc["covariates"].fillna("") != ""
+    runs = fc.groupby(["series_id", "run_id"]).agg(is_model=("is_model", "min"), has_cov=("has_cov", "max"),
+                                                   n=("target_ts", "nunique"), last=("created_at", "max")).reset_index()
+    best = runs.sort_values(["is_model", "has_cov", "n", "last"]).groupby("series_id").tail(1)[["series_id", "run_id"]]
+    fc = fc.merge(best, on=["series_id", "run_id"])
+    fc = fc.sort_values(["as_of", "created_at"]).groupby(["series_id", "target_ts"]).tail(1)
+    return fc.sort_values(["series_id", "target_ts"]).reset_index(drop=True)
+
+
 def grid_day(date: str, dataset: str = "ercot", history_days: int = 2) -> dict:
     """Une journée (UTC) pour le jeu : par zone, historique, charge réelle heure par heure et prévision.
 
-    Prévision = pour chaque heure, la prévision stockée émise avant cette heure (as_of < target_ts) ; un modèle
-    passe devant une référence naïve, la version avec covariables devant celle sans, puis la plus récente ; à défaut,
+    Prévision = un seul run stocké par zone (voir pick_run) ; à défaut,
     le naïf saisonnier (même heure 7 jours plus tôt), signalé par forecast_source.
     """
     d0 = pd.Timestamp(date, tz="UTC").normalize()
@@ -109,12 +130,10 @@ def grid_day(date: str, dataset: str = "ercot", history_days: int = 2) -> dict:
     if obs is None:
         obs = _ch_df("SELECT series_id, ts, value FROM series FINAL WHERE dataset = {d:String} "
                      "AND ts >= {a:DateTime} AND ts < {b:DateTime} ORDER BY series_id, ts", win)
-    fc = _ch_df("SELECT series_id, target_ts, argMax(median, k) AS median, argMax(q10, k) AS q10, "
-                "argMax(q90, k) AS q90, argMax(model_id, k) AS model_id, "
-                "argMax(run_id, k) AS run_id FROM (SELECT *, (engine NOT IN ('naive', 'seasonal_naive', 'persistence'), covariates != '', as_of, created_at) AS k FROM series_forecasts) WHERE dataset = {d:String} "
-                "AND as_of < target_ts AND target_ts >= {a:DateTime} AND target_ts < {b:DateTime} "
-                "GROUP BY series_id, target_ts ORDER BY series_id, target_ts",
-                {"d": dataset, "a": _aware(d0), "b": _aware(d1)})
+    fc = pick_run(_ch_df(
+        "SELECT series_id, run_id, target_ts, as_of, median, q10, q90, engine, model_id, covariates, created_at "
+        "FROM series_forecasts WHERE dataset = {d:String} AND as_of < target_ts "
+        "AND target_ts >= {a:DateTime} AND target_ts < {b:DateTime}", {"d": dataset, "a": _aware(d0), "b": _aware(d1)}))
     zones = []
     for sid, g in obs.groupby("series_id"):
         s = g.set_index("ts")["value"].interpolate().ffill().bfill()  # NaN des changements d'heure
@@ -124,7 +143,8 @@ def grid_day(date: str, dataset: str = "ercot", history_days: int = 2) -> dict:
         hist = s[(s.index < d0) & (s.index >= d0 - pd.Timedelta(days=history_days))]
         f = fc[fc["series_id"] == sid] if len(fc) else fc
         if len(f):
-            src, model, run = "stored", f["model_id"].iloc[0], f["run_id"].iloc[0]
+            model, run = f["model_id"].iloc[0], f["run_id"].iloc[0]
+            src = "stored" if bool(f["is_model"].iloc[0]) else "stored_naive"
             ft, med = list(f["target_ts"]), list(f["median"])
             q10 = [None if pd.isna(x) else round(float(x), 1) for x in f["q10"]]
             q90 = [None if pd.isna(x) else round(float(x), 1) for x in f["q90"]]

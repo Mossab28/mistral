@@ -24,3 +24,16 @@ def test_load_series_fills_nan(monkeypatch):
     monkeypatch.setattr(store, "_ch_df", lambda q, p: df.iloc[::-1].copy())
     out = store.load_series("ercot", "COAST", "2021-03-14T03:00Z", 4)
     assert list(out["value"]) == [1.0, 2.0, 3.0, 3.0]
+
+
+def test_pick_run_one_true_model_per_zone():
+    t = pd.date_range("2021-02-15", periods=2, freq="h", tz="UTC")
+    rows = []
+    for run, eng, mid, created in (("real", "timestral", "mistralai/Timestral-28M", "2026-12-05 10:00"),
+                                   ("fake", "timestral", "seasonal_naive", "2026-12-05 12:00")):
+        for x in t:
+            rows.append({"series_id": "COAST", "run_id": run, "target_ts": x, "as_of": t[0] - pd.Timedelta(hours=1),
+                         "median": 1.0, "q10": None, "q90": None, "engine": eng, "model_id": mid, "covariates": "",
+                         "created_at": pd.Timestamp(created, tz="UTC")})
+    out = store.pick_run(pd.DataFrame(rows))
+    assert list(out["run_id"]) == ["real", "real"] and bool(out["is_model"].all())
