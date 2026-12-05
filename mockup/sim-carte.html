@@ -120,6 +120,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#6fcfe0;font-family:va
 #ctx .dots{position:absolute;left:0;right:0;bottom:16px;display:flex;gap:8px;justify-content:center}
 #ctx .dots i{width:12px;height:12px;border-radius:9px;background:#e6d9c0;transition:all .3s}
 #ctx .dots i.on{background:var(--o);width:34px}
+#live{left:22px;bottom:22px;max-width:330px;font:500 15px/1.3 var(--font);transform:translateX(-130%);transition:transform .5s cubic-bezier(.2,1.4,.4,1);z-index:5}
+#live.on{transform:none}
+#live b{display:block;font:700 20px var(--font);color:var(--g)}
+#live small{display:block;margin-top:4px;font:700 11px "Space Mono",monospace;color:var(--mut)}
 </style>
 </head>
 <body>
@@ -131,6 +135,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#6fcfe0;font-family:va
   <div class="beat"><div class="ill">📱🔋🔋🔋</div><h2>Toi, tu as 3 batteries.</h2><p>Mets-les où l’IA se trompe. <b>Bats l’IA !</b></p></div>
   <div class="dots"><i></i><i></i><i></i></div>
 </div></div>
+<div class="card" id="live"></div>
 <div id="stake"><div id="big">—</div><div id="cd"></div>
   <div id="steps" hidden><span id="s1"></span><span id="s2"></span><span id="s3"></span></div><div id="alert" hidden></div></div>
 <div class="card" id="clock"><b id="hh">—</b><small id="hs">Prévision de Timestral</small></div>
@@ -368,7 +373,7 @@ const DAYS=window.SimDays.days, DUR={vote:10, reveal:35, next:50}, NRES=3, RES=0
 let round=0, t0=performance.now(), phase='calm', day=null, Z={}, aiPick=[], pick=[], counts={}, players=0, fails=[], aiFails=[], popAt={}, popped={}, dropAt={}, shakeT=-1e9, flashT=-1e9, hover=null;
 const MON=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
 const fmtDate=d=>{ const [y,m,dd]=d.split('-'); return `${+dd} ${MON[+m-1]} ${y}`; };
-function loadDay(i){ day=DAYS[i%DAYS.length]; Z={};
+function loadDay(i,d){ day=d||DAYS[i%DAYS.length]; Z={};
   for(const z of ZIDS){ const q=day.zones[z]; Z[z]={m:q.m/q.cap, lo:q.q10/q.cap, hi:q.q90/q.cap, a:q.a/q.cap, raw:q}; }
   aiPick=ZIDS.slice().sort((a,b)=>Z[b].hi-Z[a].hi).slice(0,NRES); }
 /* Vraies prévisions servies par le serveur de l'équipe (/api/grid/day, ClickHouse) ; sinon copie locale sim-days.js. */
@@ -393,9 +398,12 @@ function startRound(){ counts={}; players=0; pick=[]; fails=[]; aiFails=[]; popA
   setSteps(1); $('res').classList.remove('on');
   say('🔮 Comment ça marche ?'); }
 /* se caler sur la manche du serveur (même journée, même seconde) */
-function follow(r){ if(!r || !r.t0) return; const off=performance.now()-(r.now-r.t0)*1000;
+let liveOn=0;
+function applyLive(r){ const L=r&&r.live; if(!L || !L.ok || L.date!==day.date || liveOn===r.round || phase==='reveal') return; liveOn=r.round;
+  loadDay(0,{...day,zones:L.zones,model:L.model}); const b=$('live'); b.innerHTML=`<b>⚡ Prévision en direct</b>Timestral (Mistral) vient de calculer cette journée<small>${L.rows||192} heures · ${String(L.seconds).slice(0,3).replace('.',',')} s · ${L.run_id}</small>`; b.classList.add('on'); }
+function follow(r){ if(!r || !r.t0) return; applyLive(r); const off=performance.now()-(r.now-r.t0)*1000;
   if(r.round===round){ if(Math.abs(off-t0)>400) t0=off; return; }
-  const di=DAYS.findIndex(d=>d.date===r.scenario); if(di<0) return; round=r.round; loadDay(di); startRound(); t0=off; }
+  const di=DAYS.findIndex(d=>d.date===r.scenario); if(di<0) return; round=r.round; loadDay(di); startRound(); t0=off; $('live').classList.remove('on'); applyLive(r); }
 function strike(){ phase='vote'; setSteps(2); shakeT=performance.now(); flashT=shakeT; const r=risky();
   $('bi').textContent= r.length>=4?'🚨':'⚡'; $('bh').textContent= r.length ? `${r.length} ville${r.length>1?'s':''} en danger !` : 'Journée calme… ?';
   $('bp').innerHTML= `📱 Sors ton téléphone et pose tes <b>${NRES} batteries 🔋</b>`;
