@@ -52,7 +52,7 @@ def _csv_news() -> pd.DataFrame:
         df[c] = pd.to_datetime(df[c], utc=True)
     df["importance"] = pd.to_numeric(df["importance"], errors="coerce").fillna(1).astype(int)
     df["verified"] = df["verified"].astype(str).str.lower().isin(["true", "1", "yes"])
-    return df.sort_values("available_at").reset_index(drop=True)
+    return df.sort_values(["available_at", "id"]).reset_index(drop=True)
 
 
 # ----------------------------------------------------------------------------- ClickHouse
@@ -90,13 +90,13 @@ def load_history(as_of, symbol: str | None = None, lookback_bars: int | None = N
     if settings.data_backend == "clickhouse":
         candles = _ch_df(
             "SELECT * FROM (SELECT symbol, start, end, open, high, low, close, volume, available_at, source "
-            "FROM candles WHERE symbol = {s:String} AND available_at <= {t:DateTime64(3)} "
+            "FROM candles WHERE symbol = {s:String} AND available_at <= {t:DateTime64(3, 'UTC')} "
             "ORDER BY start DESC LIMIT {n:UInt32}) ORDER BY start",
             {"s": symbol, "t": _naive(as_of), "n": n},
         )
         news = _ch_df(
             "SELECT id, symbol, published_at, available_at, title, text, category, importance, source, verified "
-            "FROM announcements WHERE symbol = {s:String} AND available_at <= {t:DateTime64(3)} ORDER BY available_at",
+            "FROM announcements WHERE symbol = {s:String} AND available_at <= {t:DateTime64(3, 'UTC')} ORDER BY available_at, id",
             {"s": symbol, "t": _naive(as_of)},
         ) if with_news else pd.DataFrame(columns=NEWS_COLS)
     else:
@@ -118,7 +118,7 @@ def load_future(as_of, symbol: str | None = None, n: int | None = None) -> pd.Da
     if settings.data_backend == "clickhouse":
         return _ch_df(
             "SELECT symbol, start, end, open, high, low, close, volume, available_at, source FROM candles "
-            "WHERE symbol = {s:String} AND start >= {t:DateTime64(3)} ORDER BY start LIMIT {n:UInt32}",
+            "WHERE symbol = {s:String} AND start >= {t:DateTime64(3, 'UTC')} ORDER BY start LIMIT {n:UInt32}",
             {"s": symbol, "t": _naive(t0), "n": n},
         )
     c = _csv_candles()
@@ -137,7 +137,7 @@ def all_candles(symbol: str | None = None) -> pd.DataFrame:
 def all_news(symbol: str | None = None) -> pd.DataFrame:
     symbol = symbol or settings.symbol
     if settings.data_backend == "clickhouse":
-        return _ch_df("SELECT * FROM announcements WHERE symbol = {s:String} ORDER BY available_at", {"s": symbol})
+        return _ch_df("SELECT * FROM announcements WHERE symbol = {s:String} ORDER BY available_at, id", {"s": symbol})
     n = _csv_news()
     return n[n.symbol == symbol].reset_index(drop=True)
 
