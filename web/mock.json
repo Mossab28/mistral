@@ -1,0 +1,102 @@
+{
+  "scenarios": [
+    {
+      "id": "nvda-platform-launch",
+      "title": "NVIDIA platform launch · 3 Dec 2026",
+      "symbol": "NVDA",
+      "tz": "America/New_York",
+      "as_of": "2026-12-03T16:55:00Z",
+      "announcement": {
+        "title": "NVIDIA unveils its next-generation accelerated computing platform",
+        "text": "NVIDIA introduced a new accelerated computing platform for AI factories, with availability and ecosystem details released in the public announcement.",
+        "source": "https://nvidianews.nvidia.com/",
+        "available_at": "2026-12-03T16:55:00Z",
+        "category": "product"
+      }
+    },
+    {
+      "id": "nvda-sovereign-ai",
+      "title": "NVIDIA sovereign AI partnership · 18 Nov 2026",
+      "symbol": "NVDA",
+      "tz": "America/New_York",
+      "as_of": "2026-11-18T15:30:00Z",
+      "announcement": {
+        "title": "NVIDIA and partners expand sovereign AI infrastructure",
+        "text": "A public partnership announcement described new sovereign AI infrastructure, deployment timelines and support for regional AI workloads.",
+        "source": "https://nvidianews.nvidia.com/",
+        "available_at": "2026-11-18T15:30:00Z",
+        "category": "partnership"
+      }
+    }
+  ],
+  "histories": {
+    "nvda-platform-launch": {
+      "as_of": "2026-12-03T16:55:00Z",
+      "tz": "America/New_York",
+      "candles": [
+        {"start":"2026-12-03T15:30:00Z","open":178.20,"high":178.52,"low":178.08,"close":178.41,"volume":284100,"vol_bps":23.5},
+        {"start":"2026-12-03T15:35:00Z","open":178.41,"high":178.69,"low":178.32,"close":178.62,"volume":251800,"vol_bps":11.8},
+        {"start":"2026-12-03T15:40:00Z","open":178.62,"high":178.75,"low":178.19,"close":178.28,"volume":263400,"vol_bps":19.0},
+        {"start":"2026-12-03T15:45:00Z","open":178.28,"high":178.44,"low":177.96,"close":178.04,"volume":298200,"vol_bps":13.5},
+        {"start":"2026-12-03T15:50:00Z","open":178.04,"high":178.39,"low":177.91,"close":178.31,"volume":312700,"vol_bps":15.2},
+        {"start":"2026-12-03T15:55:00Z","open":178.31,"high":178.67,"low":178.22,"close":178.58,"volume":276500,"vol_bps":15.1},
+        {"start":"2026-12-03T16:00:00Z","open":178.58,"high":178.91,"low":178.49,"close":178.83,"volume":302900,"vol_bps":14.0},
+        {"start":"2026-12-03T16:05:00Z","open":178.83,"high":179.04,"low":178.51,"close":178.60,"volume":335600,"vol_bps":12.8},
+        {"start":"2026-12-03T16:10:00Z","open":178.60,"high":178.82,"low":178.21,"close":178.35,"volume":348100,"vol_bps":14.0},
+        {"start":"2026-12-03T16:15:00Z","open":178.35,"high":178.77,"low":178.29,"close":178.69,"volume":321300,"vol_bps":19.1},
+        {"start":"2026-12-03T16:20:00Z","open":178.69,"high":179.12,"low":178.58,"close":179.02,"volume":367800,"vol_bps":18.4},
+        {"start":"2026-12-03T16:25:00Z","open":179.02,"high":179.36,"low":178.91,"close":179.27,"volume":389400,"vol_bps":14.0},
+        {"start":"2026-12-03T16:30:00Z","open":179.27,"high":179.41,"low":178.83,"close":178.96,"volume":412500,"vol_bps":17.3},
+        {"start":"2026-12-03T16:35:00Z","open":178.96,"high":179.08,"low":178.54,"close":178.65,"volume":438700,"vol_bps":17.3},
+        {"start":"2026-12-03T16:40:00Z","open":178.65,"high":179.20,"low":178.59,"close":179.11,"volume":465200,"vol_bps":25.7},
+        {"start":"2026-12-03T16:45:00Z","open":179.11,"high":179.73,"low":179.02,"close":179.61,"volume":521800,"vol_bps":27.9},
+        {"start":"2026-12-03T16:50:00Z","open":179.61,"high":180.12,"low":179.48,"close":179.94,"volume":608300,"vol_bps":18.4},
+        {"start":"2026-12-03T16:55:00Z","open":179.94,"high":180.48,"low":179.76,"close":180.31,"volume":742600,"vol_bps":20.5}
+      ],
+      "news": [
+        {"id":"nvda-platform-launch","symbol":"NVDA","published_at":"2026-12-03T16:55:00Z","available_at":"2026-12-03T16:55:00Z","title":"NVIDIA unveils its next-generation accelerated computing platform","text":"NVIDIA introduced a new accelerated computing platform for AI factories, with availability and ecosystem details released in the public announcement.","category":"product","importance":3,"source":"https://nvidianews.nvidia.com/","verified":true}
+      ]
+    },
+    "nvda-sovereign-ai": {
+      "as_of": "2026-11-18T15:30:00Z",
+      "tz": "America/New_York",
+      "candles": [
+        {"start":"2026-11-18T14:35:00Z","open":191.12,"high":191.58,"low":190.94,"close":191.41,"volume":318400,"vol_bps":15.1},
+        {"start":"2026-11-18T14:40:00Z","open":191.41,"high":191.73,"low":191.08,"close":191.20,"volume":295100,"vol_bps":11.0},
+        {"start":"2026-11-18T14:45:00Z","open":191.20,"high":191.66,"low":191.16,"close":191.55,"volume":281700,"vol_bps":18.3},
+        {"start":"2026-11-18T14:50:00Z","open":191.55,"high":191.92,"low":191.43,"close":191.81,"volume":302600,"vol_bps":13.6},
+        {"start":"2026-11-18T14:55:00Z","open":191.81,"high":192.08,"low":191.52,"close":191.63,"volume":337200,"vol_bps":9.4},
+        {"start":"2026-11-18T15:00:00Z","open":191.63,"high":191.88,"low":191.31,"close":191.42,"volume":354800,"vol_bps":10.9},
+        {"start":"2026-11-18T15:05:00Z","open":191.42,"high":191.97,"low":191.36,"close":191.85,"volume":382500,"vol_bps":22.4},
+        {"start":"2026-11-18T15:10:00Z","open":191.85,"high":192.16,"low":191.71,"close":192.03,"volume":401300,"vol_bps":9.4},
+        {"start":"2026-11-18T15:15:00Z","open":192.03,"high":192.27,"low":191.72,"close":191.84,"volume":419600,"vol_bps":9.9},
+        {"start":"2026-11-18T15:20:00Z","open":191.84,"high":192.31,"low":191.79,"close":192.19,"volume":447900,"vol_bps":18.2},
+        {"start":"2026-11-18T15:25:00Z","open":192.19,"high":192.58,"low":192.05,"close":192.44,"volume":493200,"vol_bps":13.0},
+        {"start":"2026-11-18T15:30:00Z","open":192.44,"high":192.71,"low":192.16,"close":192.29,"volume":526700,"vol_bps":7.8}
+      ],
+      "news": [
+        {"id":"nvda-sovereign-ai","symbol":"NVDA","published_at":"2026-11-18T15:30:00Z","available_at":"2026-11-18T15:30:00Z","title":"NVIDIA and partners expand sovereign AI infrastructure","text":"A public partnership announcement described new sovereign AI infrastructure, deployment timelines and support for regional AI workloads.","category":"partnership","importance":2,"source":"https://nvidianews.nvidia.com/","verified":true}
+      ]
+    }
+  },
+  "forecasts": {
+    "baseline": {
+      "run_id":"mock-baseline","scenario_id":"nvda-platform-launch","as_of":"2026-12-03T16:55:00Z","mode":"baseline","model_version":"persistence-1","duration_ms":18,
+      "forecast":{"times":["2026-12-03T17:00:00Z","2026-12-03T17:05:00Z","2026-12-03T17:10:00Z","2026-12-03T17:15:00Z","2026-12-03T17:20:00Z","2026-12-03T17:25:00Z"],"median":[42,43,44,44,45,45],"q10":[27,28,29,29,30,30],"q90":[57,58,59,59,60,60],"score":43.8,"threshold":58,"is_spike":false,"units":"bps","engine":"persistence"},
+      "decision":{"action":"monitor","rationale":"The persistence baseline stays below the development-set spike threshold. Continue monitoring because this simple condition does not use the announcement or Timestral's market context.","duration_minutes":30,"confidence":0.66,"status":"pending","source":"mistral-large-4-simulated"},
+      "trace_url":null
+    },
+    "market": {
+      "run_id":"mock-market","scenario_id":"nvda-platform-launch","as_of":"2026-12-03T16:55:00Z","mode":"market","model_version":"timestral-2026-10-15","duration_ms":1240,
+      "forecast":{"times":["2026-12-03T17:00:00Z","2026-12-03T17:05:00Z","2026-12-03T17:10:00Z","2026-12-03T17:15:00Z","2026-12-03T17:20:00Z","2026-12-03T17:25:00Z"],"median":[48,55,63,58,51,46],"q10":[30,35,40,36,32,28],"q90":[70,79,90,83,74,68],"score":53.5,"threshold":58,"is_spike":false,"units":"bps","engine":"timestral-market-mock"},
+      "decision":{"action":"monitor","rationale":"Market history points to elevated volatility, but the mean forecast median remains below the 58 bps spike threshold. Monitor the next six candles and keep the current order configuration.","duration_minutes":30,"confidence":0.74,"status":"pending","source":"mistral-large-4-simulated"},
+      "trace_url":"https://cloud.langfuse.com/"
+    },
+    "market_news": {
+      "run_id":"mock-market-news","scenario_id":"nvda-platform-launch","as_of":"2026-12-03T16:55:00Z","mode":"market_news","model_version":"timestral-2026-10-15","duration_ms":1580,
+      "forecast":{"times":["2026-12-03T17:00:00Z","2026-12-03T17:05:00Z","2026-12-03T17:10:00Z","2026-12-03T17:15:00Z","2026-12-03T17:20:00Z","2026-12-03T17:25:00Z"],"median":[62,78,96,88,74,65],"q10":[41,55,69,62,51,43],"q90":[85,105,128,118,101,88],"score":77.2,"threshold":58,"is_spike":true,"units":"bps","engine":"timestral-market-news-mock"},
+      "decision":{"action":"pause_new_orders","rationale":"The point-in-time product announcement raises the expected volatility regime: the 77.2 bps score exceeds the 58 bps threshold and the interval remains wide. Pause new simulated orders for 30 minutes while retaining existing risk controls.","duration_minutes":30,"confidence":0.87,"status":"pending","source":"mistral-large-4-simulated"},
+      "trace_url":"https://cloud.langfuse.com/"
+    }
+  }
+}

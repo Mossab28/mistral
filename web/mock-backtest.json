@@ -1,0 +1,11 @@
+{
+  "period":{"start":"2026-11-01","end":"2026-12-04"},
+  "n_windows":312,
+  "conditions":[
+    {"mode":"baseline","mae":24.8,"hits":31,"misses":17,"false_alarms":12,"coverage_q10_q90":0.61},
+    {"mode":"market","mae":17.6,"hits":39,"misses":9,"false_alarms":15,"coverage_q10_q90":0.79},
+    {"mode":"market_news","mae":12.4,"hits":44,"misses":4,"false_alarms":9,"coverage_q10_q90":0.86}
+  ],
+  "decision":{"pauses":53,"spikes_covered":"44 / 48"},
+  "generated_at":"2026-12-05T09:30:00Z"
+}
