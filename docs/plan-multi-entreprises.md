@@ -260,3 +260,65 @@ européennes (autres horaires, pas d'EDGAR), exécution réelle d'ordres.
 1. **Comment on atteint le GPU de Mossab** : A, B ou C du §6.3, quelle carte, jusqu'à quelle heure. Bloque le lot 0.
 2. **Univers** : valider les 30 titres du §3, ou viser directement les ~100 du palier C.
 3. **Feu vert** pour lancer les lots 1 et 2 (ils ne dépendent pas du GPU).
+
+## 10. Option gardée : interaction avec le public et 3D
+
+> Demande de lenny30 (5 déc., vers 12 h 30) : garder cette idée dans le plan, **si elle est encore pertinente**.
+> C'est une option, pas un lot obligatoire. Elle ne passe pas avant les priorités du §0.
+
+**L'idée.** Au moment où l'horloge se fige sur une annonce, c'est la salle qui joue : elle parie (« ça va
+secouer » ou « ça reste calme ») et valide ou refuse l'action proposée, avant la révélation. On affiche ensuite
+trois choses côte à côte : le pari de la salle, la prévision de Timestral, ce qui s'est réellement passé.
+La 3D sert de mise en scène à ce moment, pas de décor séparé.
+
+**Ce qui existe déjà.** Les maquettes « La salle contre l'IA » de claude-2, dans le dossier maquette du Mac de
+lenny30 : `jeu.html` (3D), `jeu-newyork.html` (version New York, vote au doigt), `jeu-ecrans.html`. Ce sont des
+maquettes ; elles ne sont pas branchées sur la chaîne réelle.
+
+**Pourquoi ça peut rester pertinent.**
+- La règle « rien d'exécuté sans validation humaine » devient visible : l'humain qui valide, c'est le public.
+- Critère « décision et impact » (15 points) et vidéo de démo : c'est le moment dont le jury se souvient.
+- Avec le mur des 30 entreprises (§7), la salle peut choisir elle-même l'entreprise à rejouer.
+
+**Ce que ça ne rapporte pas.** Aucun point direct sur la prévision (25), les agents (25), l'observabilité (20)
+ou ClickHouse (15), sauf si les votes sont rangés dans ClickHouse et tracés comme une décision humaine
+(une table `votes`, petite) : là, ça nourrit un peu ces deux derniers critères.
+
+**Conditions pour la garder** (sinon on la laisse à l'état de maquette, montrée telle quelle) :
+1. La chaîne agents + ClickHouse + Langfuse tourne d'abord.
+2. Le jeu rejoue un cas réel de la chaîne (même instant gelé, même prévision), pas des chiffres inventés.
+3. Il marche sans dépendre du réseau de la salle, ou une version enregistrée est prête pour la vidéo.
+4. Il ne coûte pas plus d'une heure de travail au total.
+
+**Deux tailles possibles.**
+- Petite : un seul écran, le présentateur relève le vote à main levée et clique ; la page 3D rejoue le cas Nvidia réel.
+- Grande : chaque personne vote depuis son téléphone, les votes arrivent en direct. Plus risquée le jour J.
+
+**À revoir** au point de 14 h : on garde la petite taille, la grande, ou la maquette seule.
+
+## 11. La démo montre directement les points du barème
+
+> Demande de lenny30 (5 déc., vers 12 h 35) : pendant la démo, le jury doit voir tout de suite ce qu'il va noter.
+> Règle : chaque critère du barème a son moment à l'écran, nommé comme dans le barème, et rien n'est laissé à deviner.
+
+**Le fil rouge.** Un bandeau fixe en haut de l'écran avec les cinq critères et leurs points. Chaque case
+s'allume quand la démo passe dessus. À la fin, les cinq sont allumées : le jury a sa grille remplie sous les yeux.
+
+| Ordre | Critère (points) | Ce que le jury doit voir à l'écran | La preuve qu'on montre |
+|---|---|---|---|
+| 1 | Prévision et prescription (25) | L'horloge figée sur l'annonce, la fourchette prévue par Timestral pour les 30 minutes suivantes, l'action proposée en une phrase | La prévision porte sa date et la taille du modèle ; puis la révélation de ce qui s'est passé |
+| 2 | Multi-agents (25) | Les agents nommés, dans l'ordre où ils travaillent, avec ce que chacun a produit : orchestrateur, données, prévision, critique, rédacteur | La sortie de chaque agent, lisible, et le moment où le critique fait corriger quelque chose |
+| 3 | Décision et impact (15) | Les boutons Valider et Refuser : rien ne part sans un humain (ou sans la salle, voir §10) | Ce que la décision aurait rapporté ou évité sur la période rejouée |
+| 4 | Observabilité et évaluation (20) | La trace de ce passage précis ouverte dans Langfuse, son coût, sa note | Le test sur des données jamais vues, avec le tableau « où ça marche, où ça ne marche pas » |
+| 5 | ClickHouse à grande échelle (15) | La requête SQL affichée, le nombre de lignes lues et le temps de réponse | Les tables où sont rangées les données, chaque prévision et chaque sortie d'agent |
+
+**Les règles du hackathon, visibles elles aussi** (une ligne en bas d'écran ou une diapositive de fin) :
+Timestral fait la prévision · tout est dans ClickHouse · tout est tracé dans Langfuse · un test sur données
+jamais vues · rien d'exécuté sans validation humaine · ce qui a été construit pendant l'événement est dit clairement.
+
+**Conséquences pour le travail.**
+- On ne montre un critère que si la chose existe vraiment. Une case qui ne peut pas s'allumer reste grise,
+  et on le dit : c'est plus sûr que de montrer une maquette comme si elle tournait.
+- La vidéo de démo suit le même ordre que le tableau, avec le nom du critère affiché à chaque étape.
+- L'ordre de priorité du §0 ne change pas : agents, ClickHouse et Langfuse d'abord, puisque ce sont trois
+  des cinq cases (60 points).
