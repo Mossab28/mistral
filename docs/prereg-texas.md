@@ -30,3 +30,21 @@ Remarque : avec la prévision météo à courte échéance (`historical-forecast
 1. Champion (ex-ante, météo prévue la veille) : MAPE par zone et total, perte quantile, couverture, IC 95 % bootstrap par jour contre le naïf J-7.
 2. Pour information, même modèle : univarié ; météo réelle (backcast, plafond) ; météo courte échéance.
 3. Références : naïf J-7, naïf J-1, ERCOT officiel (total réseau).
+
+## Éolien ERCOT (total réseau) — champion figé avant le test (5 déc., 13 h 35)
+Script : `scripts/texas_wind.py`. Même protocole (as_of minuit au Texas, 24 pas, contexte 2 048 h, dev juil.→oct. 2026).
+Métrique : nMAE = Σ|erreur| / Σ production (le MAPE explose quand le vent tombe près de zéro). Production moyenne dev : 12 350 MW.
+
+| Variante (dev, 123 jours) | nMAE | couverture q10–q90 | décision |
+|---|---|---|---|
+| naïf J-7 | 54,42 % | | référence |
+| naïf J-1 | 31,16 % | | référence |
+| Timestral-123M univarié | 19,85 % | 81,2 % | base |
+| 209M univarié | 19,65 % | 81,1 % | rejet (−1,0 %, gain marginal) |
+| + vent 10 m prévu la veille, 3 zones de parcs (FWES, WEST, NRTH) | 14,26 % | 79,7 % | gardé |
+| **+ vent prévu la veille, 8 zones** | **13,89 %** | **80,9 %** | **gardé (−2,6 %) = champion** |
+| 209M + vent 8 zones | 14,23 % | 79,9 % | rejet |
+| vent réel observé, 3 zones (plafond, non ex-ante) | 11,90 % | 80,5 % | information |
+
+**Champion éolien : Timestral-123M, contexte 2 048, covariables connues = vent 10 m prévu la veille des 8 villes de zone, médiane.**
+Sur le test : nMAE, couverture, IC 95 % bootstrap par jour contre le naïf J-1, une seule fois.
