@@ -40,6 +40,17 @@ def get(port: int, path: str):
     return code, data, time.time() - t
 
 
+def page(port: int, path: str):
+    """Comme get, mais rend le texte de la page (suit les redirections)."""
+    t = time.time()
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}{path}", timeout=60) as r:
+            code, body = r.status, r.read()
+    except urllib.error.HTTPError as e:
+        code, body = e.code, e.read()
+    return code, body.decode("utf-8", "replace"), time.time() - t
+
+
 def line(ok: bool, label: str, code: int, dt: float, detail: str = "") -> None:
     if not ok:
         fails.append(label)
@@ -113,8 +124,11 @@ def main() -> None:
         c, d, t = get(p1, "/api/grid/stats")
         line(c == 200 and d["rows_total"] > 49_000_000, "grid/stats", c, t,
              f"{d['rows_total']:,} lignes comptées en {d['ms']} ms".replace(",", " ") if c == 200 else "")
-        c, _, t = get(p1, "/")
-        line(c == 200, "/ (page du jeu)", c, t)
+        c, body, t = page(p1, "/")
+        line(c == 200 and "Texas" in body and "NVDA" not in body[:3000], "/ (page du jeu)", c, t,
+             "carte du Texas" if "Texas" in body else "ce n'est pas la page du Texas")
+        c, body, t = page(p1, "/jeu/sim-core.js")
+        line(c == 200 and len(body) > 1000, "/jeu/sim-core.js", c, t, f"{len(body)} caractères")
     finally:
         srv.terminate()
 
