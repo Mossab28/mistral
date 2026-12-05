@@ -335,6 +335,7 @@ class OrchestrateIn(BaseModel):
     date: str = "2026-11-17"
     budget_units: int = 4
     unit_mw: float = 500.0
+    live: bool = True  # les agents lisent la prévision Timestral calculée en direct (repli : run stocké)
 
 
 class ApproveIn(BaseModel):
@@ -342,8 +343,28 @@ class ApproveIn(BaseModel):
     approved: bool
 
 
-# jour -> (dataset, run de prévision déjà stocké). Aucun calcul Timestral ici (consigne de Moss'Ab).
+# jour -> (dataset, run de prévision déjà stocké). Hors 2021, les agents lisent la prévision Timestral en direct
+# (décision de Moss'Ab, 5 déc. ~16 h) : run live-<date> de moins de 10 min, sinon calcul à l'instant ; repli sur le champion.
 _STORED_2021 = {"2021-02-15": "texas-2021-02-15-c4d61f"}
+
+
+def _live_run_for(date: str) -> dict:
+    """Prévision Timestral en direct pour la journée : réutilise un run live-<date> complet de moins de 10 min
+    (celui que la carte vient de demander), sinon la calcule (ahead/live_forecast.py, ~3 s). Jamais d'exception."""
+    from ahead import live_forecast as lf
+    from ahead import store
+
+    try:
+        df = store._ch_df("SELECT run_id, count() AS n, any(model_id) AS m, max(created_at) AS at FROM series_forecasts "
+                          "WHERE dataset = 'ercot_eia' AND startsWith(run_id, {p:String}) "
+                          "AND created_at > now() - INTERVAL 10 MINUTE GROUP BY run_id HAVING n >= 192 "
+                          "ORDER BY at DESC LIMIT 1", {"p": f"live-{date}-"})
+        if len(df):
+            return {"run_id": df["run_id"].iloc[0], "model_id": df["m"].iloc[0], "reused": True}
+        r = lf.run(date)
+        return {"run_id": r["run_id"], "model_id": r["model_id"], "seconds": r["seconds"], "reused": False}
+    except Exception as e:  # GPU, tunnel ou base indisponible : les agents gardent la prévision stockée
+        return {"run_id": None, "error": repr(e)[:200]}
 
 
 @app.post("/api/grid/orchestrate")
@@ -359,6 +380,11 @@ def grid_orchestrate(body: OrchestrateIn):
         dataset, stored, as_of, exact = "ercot", _STORED_2021[d], f"{d} 00:00:00", False
     else:
         dataset, stored, as_of, exact = "ercot_eia", "texas-test-champion", f"{d} 05:00:00", True
+    fc_run, fc_exact, live = stored, exact, None
+    if body.live and d not in _STORED_2021:
+        live = _live_run_for(d)
+        if live.get("run_id"):
+            fc_run, fc_exact = live["run_id"], False
     be = orch.Backend.default()
     zones = ["COAST", "EAST", "FAR_WEST", "NORTH", "NORTH_C", "SOUTHERN", "SOUTH_C", "WEST"]
     try:
@@ -376,12 +402,13 @@ def grid_orchestrate(body: OrchestrateIn):
                   "mae_naive": float(np.mean(np.abs(nv - real) / real) * 100),
                   "coverage": float(np.mean((real >= lo) & (real <= hi)))}
         res = orch.run({"dataset": dataset, "as_of": as_of, "horizon": 24, "budget_units": body.budget_units,
-                        "unit_mw": body.unit_mw, "stored_run_id": stored, "stored_exact_as_of": exact,
+                        "unit_mw": body.unit_mw, "stored_run_id": fc_run, "stored_exact_as_of": fc_exact,
                         "capacity_mw": cap, "backtest": bt}, approve=lambda p: None, backend=be)
     except Exception as e:
         raise HTTPException(503, f"orchestrateur indisponible : {e!r}"[:300])
     return {"run_id": res.run_id, "status": res.status, "proposal": res.proposal, "critic": res.critic,
-            "capacity_mw": cap, "cost_usd": res.cost_usd, "trace_url": res.trace_url, "forecast_run": stored,
+            "capacity_mw": cap, "cost_usd": res.cost_usd, "trace_url": res.trace_url, "forecast_run": fc_run,
+            "forecast_live": live,
             "steps": [{k: st.get(k) for k in ("seq", "agent", "status", "model", "cost_usd", "ms")} for st in res.steps]}
 
 

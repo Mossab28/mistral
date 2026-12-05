@@ -125,7 +125,7 @@ export default {
   async fetch(req, env) {
     const p = new URL(req.url).pathname;
     if (p === "/" || p === "/index.html") return Response.redirect(new URL("/sim-carte.html", req.url).toString(), 302);
-    if (p.startsWith("/api/") || p === "/_relay") return env.ROOM.get(env.ROOM.idFromName("salle")).fetch(req);
+    if (p.startsWith("/api/") || p === "/_relay") return env.ROOM.get(env.ROOM.idFromName("salle-v2")).fetch(req);
     const a = ASSETS[p];
     if (a) return new Response(a[0], { headers: { "Content-Type": a[1], "Cache-Control": "no-cache" } });
     return J({ error: "not found" }, 404);
