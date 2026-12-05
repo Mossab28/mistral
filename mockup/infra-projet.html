@@ -51,7 +51,7 @@
 
   /* trajets pas à pas */
   .steps{display:flex;flex-wrap:wrap;gap:6px;align-items:stretch}
-  .step{flex:1 1 150px;border-radius:12px;padding:10px 12px;border:2px solid;position:relative;background:#fff}
+  .step{flex:1 1 150px;border-radius:12px;padding:10px 12px;border-width:2px;border-style:solid;position:relative}
   .step .k{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.75}
   .step b{display:block;font-size:15px;line-height:1.25;margin:2px 0 4px}
   .step small{display:block;font-size:13px;line-height:1.35;color:#3d3b37}
@@ -63,6 +63,7 @@
   table{width:100%;border-collapse:collapse;font-size:14.5px}
   th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
   th{font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
+  td:first-child{white-space:nowrap}
   .dot{display:inline-block;width:11px;height:11px;border-radius:6px;margin-right:7px;vertical-align:-1px}
   .scroll{overflow-x:auto}
   .pill{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12.5px;font-weight:600;white-space:nowrap}
@@ -82,12 +83,12 @@
 <div class="wrap">
 
 <h1>L'infrastructure du projet, en schémas</h1>
-<p class="sub">« Tenir le réseau du Texas » · piste 3 · état vérifié le 5 décembre 2026 à 15 h 50. Reprend le plan de branchement écrit par l'agent d'Ismail, complété par ce que j'ai contrôlé moi-même.</p>
+<p class="sub">« Tenir le réseau du Texas » · piste 3 · état vérifié le 5 décembre 2026 à 15 h 52. Reprend le plan de branchement écrit par l'agent d'Ismail, complété par ce que j'ai contrôlé moi-même.</p>
 
 <div class="nav">
   <a href="#vue">1 · Vue d'ensemble</a><a href="#briques">2 · Les briques</a><a href="#t1">3 · Afficher une journée</a>
   <a href="#t2">4 · Prévision en direct</a><a href="#t3">5 · Un passage d'agents</a><a href="#acces">6 · En ligne ou en local</a>
-  <a href="#garde">7 · Ce qui est gardé où</a><a href="#panne">8 · Si une brique tombe</a><a href="#etat">9 · État à 15 h 50</a>
+  <a href="#garde">7 · Ce qui est gardé où</a><a href="#panne">8 · Si une brique tombe</a><a href="#etat">9 · État à 15 h 52</a>
 </div>
 
 <!-- 1 -->
@@ -173,10 +174,10 @@
   </div>
   <div class="fact">
     <div><b>≈ 2 s</b>pour 8 zones × 24 heures (mesuré : 1,8 à 2,5 s)</div>
-    <div><b>75 prévisions en direct</b>déjà rangées dans la base à 15 h 50</div>
+    <div><b>75 prévisions en direct</b>déjà rangées dans la base à 15 h 52</div>
     <div><b>Le lien base → machine</b>passe par une adresse internet temporaire, qui change si le service est relancé</div>
   </div>
-  <div class="note">Les agents (trajet 3) lisent la prévision <b>rangée d'avance</b>, celle qui a servi au test sur 32 jours, pas la prévision en direct. Un autre agent travaille à 15 h 50 à leur faire lire celle en direct ; ce n'est pas encore sur la branche commune.</div>
+  <div class="note">Les agents (trajet 3) lisent la prévision <b>rangée d'avance</b>, celle qui a servi au test sur 32 jours, pas la prévision en direct. Un autre agent travaille à 15 h 52 à leur faire lire celle en direct ; ce n'est pas encore sur la branche commune.</div>
 </section>
 
 <!-- 5 -->
@@ -210,7 +211,7 @@
   <p class="lead">Les écrans sont les mêmes. Ce qui change, c'est le relais entre l'écran et le serveur.</p>
   <div class="two">
     <div class="lane">
-      <h3>En ligne : texas.murmell.com <span class="pill p-ok">répond à 15 h 45</span></h3>
+      <h3>En ligne : texas.murmell.com <span class="pill p-ok">répond à 15 h 51</span></h3>
       <div class="col">
         <div class="node ecran"><b>Navigateur ou téléphone</b><small>N'importe où, par internet.</small></div>
         <div class="down"></div>
@@ -222,13 +223,13 @@
       </div>
     </div>
     <div class="lane">
-      <h3>En local : sur la machine du canvas <span class="pill p-bad">coupé à 15 h 45</span></h3>
+      <h3>En local : sur la machine du canvas <span class="pill p-bad">coupé à 15 h 51</span></h3>
       <div class="col">
         <div class="node ecran"><b>Navigateur</b><small>Par l'aperçu Murmell.</small></div>
         <div class="down"></div>
         <div class="node relais"><b>Relais local, port 3290</b><small><code>sim_server.py</code> : horloge des manches et votes, comme la « salle » en ligne.</small></div>
         <div class="down"></div>
-        <div class="node serveur"><b>Serveur d'équipe, port 3100</b><small><code>server.py</code>. Il ne répondait plus à 15 h 45 : la fenêtre qui le tenait est fermée.</small></div>
+        <div class="node serveur"><b>Serveur d'équipe, port 3100</b><small><code>server.py</code>. Il ne répondait plus à 15 h 51 : la fenêtre qui le tenait est fermée.</small></div>
       </div>
       <div class="note" style="margin-top:12px">Tant que le port 3100 n'est pas relancé, le jeu en local ne reçoit pas les vraies données (erreur 502). Le site en ligne n'est pas touché.</div>
     </div>
@@ -239,7 +240,7 @@
 <!-- 7 -->
 <section id="garde">
   <h2><span class="n">7</span>Ce qui est gardé où</h2>
-  <p class="lead">Chiffres lus dans la base à 15 h 50.</p>
+  <p class="lead">Chiffres lus dans la base à 15 h 52.</p>
   <div class="scroll"><table>
     <tr><th>Où</th><th>Quoi</th><th>Combien</th><th>À quoi ça sert</th></tr>
     <tr><td rowspan="6"><i class="dot" style="background:var(--base)"></i><b>ClickHouse</b></td><td><code>series</code> : les mesures</td><td>49 511 807 lignes, 5 523 séries</td><td>L'historique de consommation, dont les 8 zones du Texas</td></tr>
@@ -270,14 +271,14 @@
 
 <!-- 9 -->
 <section id="etat">
-  <h2><span class="n">9</span>État à 15 h 50</h2>
+  <h2><span class="n">9</span>État à 15 h 52</h2>
   <div class="scroll"><table>
     <tr><th>Brique</th><th>État</th><th>Détail</th></tr>
     <tr><td>ClickHouse</td><td><span class="pill p-ok">répond</span></td><td>Chiffres de la partie 7 lus à l'instant.</td></tr>
     <tr><td>Timestral en direct</td><td><span class="pill p-ok">répond</span></td><td>192 valeurs reçues pendant la répétition de 15 h 44. La machine louée est à éteindre après la démo.</td></tr>
     <tr><td>Agents et approbation</td><td><span class="pill p-ok">répondent</span></td><td>Répétition complète à 15 h 44 : 0 échec.</td></tr>
     <tr><td>Langfuse</td><td><span class="pill p-ok">répond</span></td><td>La décision humaine apparaît sur la trace d'un passage neuf. Le projet n'est ouvert qu'à ses membres.</td></tr>
-    <tr><td>Site en ligne</td><td><span class="pill p-warn">répond, code ancien</span></td><td>Son serveur (port 3291) tourne sur une copie du code de 14 h 53 : une approbation faite depuis le site n'ira pas dans Langfuse tant qu'il n'est pas relancé.</td></tr>
+    <tr><td>Site en ligne</td><td><span class="pill p-warn">répond, sans le dernier ajout</span></td><td>Son serveur (port 3291) a été relancé à 15 h 48 sur une copie du code qui n'a pas encore l'envoi de la décision à Langfuse : une approbation faite depuis le site reste dans ClickHouse seulement.</td></tr>
     <tr><td>Serveur d'équipe (port 3100)</td><td><span class="pill p-bad">arrêté</span></td><td>Le jeu en local ne reçoit plus les vraies données.</td></tr>
     <tr><td>GitHub</td><td><span class="pill p-warn">en retard</span></td><td>La branche principale n'a pas encore le README avec le lien Langfuse, les slides ni l'envoi de la décision à Langfuse.</td></tr>
   </table></div>
