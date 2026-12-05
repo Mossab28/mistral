@@ -2,69 +2,76 @@
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Tenir le réseau · téléphone</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#FAFAF7;--ink:#141414;--mut:#6b6b66;--line:#e4e2da;--or:#FF4F12;--am:#FFAF00;--card:#fff}
-*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent}
-.wrap{max-width:480px;margin:0 auto;padding:16px 16px 40px}
-.bar{height:6px;background:linear-gradient(90deg,var(--or),var(--am));margin:0 -16px 14px}
-.tag{display:inline-block;font:600 11px ui-monospace,monospace;letter-spacing:.04em;text-transform:uppercase;background:var(--or);color:#fff;padding:3px 7px;border-radius:2px}
-h1{font-size:26px;line-height:1.1;margin:10px 0 6px;letter-spacing:-.02em}
-.news{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--or);padding:12px;margin:12px 0;font-size:15px}
-.z{background:var(--card);border:1px solid var(--line);margin:8px 0;padding:10px 12px}
-.zh{display:flex;justify-content:space-between;align-items:baseline;font-weight:600}
-.zh span{font:500 12px ui-monospace,monospace;color:var(--mut)}
-.spark{width:100%;height:34px;display:block;margin:6px 0 4px}
-.btns{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
-button{font:600 14px ui-monospace,monospace;padding:12px 0;background:var(--bg);border:1px solid var(--line);color:var(--ink);border-radius:2px}
-button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
-.state{padding:28px 0;text-align:center;color:var(--mut)}
-.big{font-size:40px;font-weight:700;color:var(--ink)}
-.pill{font:12px ui-monospace,monospace;color:var(--mut)}
+:root{--bg:#fff6e4;--card:#fffdf7;--ink:#5b4330;--mut:#9a8670;--or:#fa500f;--gr:#3fae5a;--red:#e2402b;--blue:#5aa0e8}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Fredoka",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:480px;margin:0 auto;padding:14px 14px 40px}
+.bar{height:7px;background:linear-gradient(90deg,#ffe295,#ffaf01,#ff8204,#fa500f,#e61300);margin:-14px -14px 14px}
+.tag{display:inline-block;font:700 11px ui-monospace,monospace;letter-spacing:.04em;text-transform:uppercase;background:var(--or);color:#fff;padding:4px 8px;border-radius:8px}
+h1{font-size:28px;line-height:1.05;margin:10px 0 4px}
+.sub{color:var(--mut);font-weight:500}
+.res{position:sticky;top:0;z-index:2;background:var(--bg);padding:10px 0;display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:18px}
+.res .b{font-size:26px;letter-spacing:2px}
+.z{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:3px solid transparent;border-radius:20px;margin:8px 0;padding:12px 14px;box-shadow:0 4px 0 rgba(91,67,48,.15);font:inherit;color:inherit}
+.z.risk{border-color:#ffd0b8}
+.z.on{border-color:var(--gr);background:#effbef}
+.z .n{flex:1}.z .n b{display:block;font-size:18px}.z .n small{color:var(--mut);font-weight:500}
+.g{position:relative;width:16px;height:52px;border-radius:8px;background:#f1e8d6;overflow:hidden;flex:none}
+.g i{position:absolute;left:0;right:0;bottom:0}.g u{position:absolute;left:0;right:0;background:rgba(90,160,232,.3)}.g s{position:absolute;left:-2px;right:-2px;height:3px;background:var(--red)}
+.pick{font-size:30px;width:40px;text-align:center;opacity:.25}.z.on .pick{opacity:1}
+.badge{display:inline-block;font-size:12px;font-weight:700;color:#fff;background:var(--or);border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:2px}
+.state{padding:36px 0;text-align:center;color:var(--mut);font-size:18px}
+.big{font-size:56px;font-weight:700;color:var(--ink)}
 </style></head><body><div class="wrap">
 <div class="bar"></div>
-<span class="tag" id="tag">La salle contre l’IA</span>
+<span class="tag">Tenir le réseau du Texas</span>
 <h1 id="title">Connexion…</h1>
-<div class="pill" id="sub"></div>
-<div id="news" class="news" style="display:none"></div>
-<div id="zones"></div>
+<div class="sub" id="sub"></div>
+<div id="game"></div>
 <div id="wait" class="state" style="display:none"></div>
 </div>
-<script src="sim-core.js"></script>
+<script src="sim-days.js"></script>
 <script>
-const S = SimCore, ADJ = [-10, -5, 0, 5, 10];
+const DAYS = SimDays.days, NRES = 3, ORDER = ['NORTH','NCENT','EAST','FWEST','WEST','SCENT','COAST','SOUTH'];
+const NAME = { NORTH:'Wichita Falls', NCENT:'Dallas', EAST:'Tyler', FWEST:'Midland', WEST:'Abilene', SCENT:'Austin', COAST:'Houston', SOUTH:'Corpus Christi' };
 let client; try { client = localStorage.cid || (localStorage.cid = Math.random().toString(36).slice(2, 10)); } catch (e) { client = Math.random().toString(36).slice(2, 10); }
 const mine = {}; let cur = { round: 0, phase: '', scenario: '' };
 const $ = id => document.getElementById(id);
-function spark(z, data) {
-  const t = S.testIndex, a = data.zones[z.id].net.slice(t - 23, t + 1), mn = Math.min(...a), mx = Math.max(...a), w = 300, h = 34;
-  const p = a.map((v, i) => (i / 23 * w).toFixed(1) + ',' + (h - 3 - (v - mn) / ((mx - mn) || 1) * (h - 6)).toFixed(1)).join(' ');
-  return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><polyline points="${p}" fill="none" stroke="#FF4F12" stroke-width="2"/></svg>`;
-}
+const MON = ['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+const fmt = d => { const [y, m, dd] = d.split('-'); return `${+dd} ${MON[+m - 1]}`; };
+const pct = v => Math.max(0, Math.min(100, (v - .85) / .3 * 100));
 function render() {
-  const sc = S.SCENARIOS[cur.scenario]; if (!sc) { $('title').textContent = 'Tout va bien…'; $('sub').textContent = 'Le réseau du Texas'; $('news').style.display = 'none'; $('zones').innerHTML = ''; $('wait').style.display = 'block'; $('wait').innerHTML = 'Attendez la prochaine alerte.<br>Regardez l’écran.'; return; }
-  const data = S.generate(cur.scenario, 7);
-  $('title').textContent = cur.phase === 'vote' ? 'Corrigez le modèle' : cur.phase === 'reveal' ? 'Résultat' : 'Manche suivante…';
-  $('sub').textContent = 'Manche ' + cur.round + ' · ' + sc.name;
-  $('news').style.display = 'block'; $('news').innerHTML = '<b>' + sc.head + '</b><br><span class="pill">' + sc.tip + '</span>';
-  if (cur.phase !== 'vote') { $('zones').innerHTML = ''; $('wait').style.display = 'block'; const n = Object.keys(mine[cur.round] || {}).length; $('wait').innerHTML = cur.phase === 'reveal' ? '<div class="big">' + n + '</div>zones corrigées par vous.<br>Regardez l’écran.' : 'Regardez l’écran.'; return; }
-  $('wait').style.display = 'none';
-  const hit = (S.IMPACT && S.IMPACT[cur.scenario]) || [];
-  $('zones').innerHTML = S.ZONES.slice().sort((a, b) => hit.includes(b.id) - hit.includes(a.id)).map(z => {
-    const v = (mine[cur.round] || {})[z.id], al = hit.includes(z.id);
-    return `<div class="z"${al ? ' style="border-color:var(--or);border-width:2px"' : ''}><div class="zh">${al ? '⚠️ ' : ''}${z.name}<span>${al ? 'en alerte : montez la prévision' : 'charge nette, 24 h'}</span></div>${spark(z, data)}
-    <div class="btns">${ADJ.map(a => `<button data-z="${z.id}" data-a="${a}" class="${v === a ? 'on' : ''}">${a > 0 ? '+' : ''}${a}%</button>`).join('')}</div></div>`;
-  }).join('');
+  const day = DAYS.find(d => d.date === cur.scenario);
+  if (!day) { $('title').textContent = 'Regardez l’écran'; $('sub').textContent = 'La prochaine journée arrive…'; $('game').innerHTML = ''; $('wait').style.display = 'block'; $('wait').innerHTML = '⏳<br>Attendez la prévision.'; return; }
+  const sel = mine[cur.round] || (mine[cur.round] = []);
+  $('sub').textContent = 'Journée du ' + fmt(day.date) + ' · prévision Timestral (Mistral)';
+  if (cur.phase !== 'vote') {
+    $('title').textContent = cur.phase === 'reveal' ? 'La vraie journée se joue !' : 'Prévision en cours…';
+    $('game').innerHTML = ''; $('wait').style.display = 'block';
+    $('wait').innerHTML = cur.phase === 'reveal' ? `<div class="big">${'🔋'.repeat(sel.length) || '—'}</div>Vos réserves : ${sel.map(z => NAME[z]).join(', ') || 'aucune'}.<br>Regardez l’écran !` : 'Regardez l’écran.';
+    return;
+  }
+  $('title').textContent = 'Posez vos 3 réserves'; $('wait').style.display = 'none';
+  const Z = ORDER.map(id => { const q = day.zones[id]; return { id, m: q.m / q.cap, lo: q.q10 / q.cap, hi: q.q90 / q.cap }; }).sort((a, b) => b.hi - a.hi);
+  $('game').innerHTML = `<div class="res"><span>Réserves</span><span class="b">${'🔋'.repeat(NRES - sel.length)}${'▫️'.repeat(sel.length)}</span></div>` +
+    Z.map(z => { const on = sel.includes(z.id), risk = z.m >= .99, maybe = !risk && z.hi > 1;
+      return `<button class="z ${risk ? 'risk' : ''} ${on ? 'on' : ''}" data-z="${z.id}">
+        <div class="g"><u style="bottom:${pct(z.lo)}%;height:${pct(z.hi) - pct(z.lo)}%"></u><i style="height:${pct(z.m)}%;background:${z.m > 1 ? 'var(--or)' : 'var(--blue)'}"></i><s style="bottom:${pct(1)}%"></s></div>
+        <div class="n"><b>${NAME[z.id]}${risk ? '<span class="badge">RISQUE</span>' : maybe ? '<span class="badge" style="background:#ffaf01">?</span>' : ''}</b><small>prévu ${Math.round(z.m * 100)} % de la capacité (jusqu’à ${Math.round(z.hi * 100)} %)</small></div>
+        <div class="pick">🔋</div></button>`; }).join('');
 }
-document.addEventListener('click', async e => {
-  const b = e.target.closest('button[data-z]'); if (!b) return;
-  const z = b.dataset.z, a = +b.dataset.a; (mine[cur.round] = mine[cur.round] || {})[z] = a; render();
-  try { await fetch('api/vote', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ client, zone: z, adj: a }) }); } catch (e) {}
+document.addEventListener('click', e => {
+  const b = e.target.closest('button[data-z]'); if (!b || cur.phase !== 'vote') return;
+  const z = b.dataset.z, sel = mine[cur.round] || (mine[cur.round] = []), i = sel.indexOf(z); let adj;
+  if (i >= 0) { sel.splice(i, 1); adj = 0; } else { if (sel.length >= NRES) send(sel.shift(), 0); sel.push(z); adj = 1; }
+  if (navigator.vibrate) navigator.vibrate(20); render(); send(z, adj);
 });
+function send(zone, adj) { fetch('api/vote', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ client, zone, adj }) }).catch(() => {}); }
 async function poll() {
-  try {
-    const r = await (await fetch('api/round', { cache: 'no-store' })).json();
-    if (r.round !== cur.round || r.phase !== cur.phase || r.scenario !== cur.scenario) { cur = r; render(); }
-  } catch (e) { $('title').textContent = 'Hors connexion'; }
+  try { const r = await (await fetch('api/round', { cache: 'no-store' })).json();
+    if (r.round !== cur.round || r.phase !== cur.phase || r.scenario !== cur.scenario) { cur = r; render(); } }
+  catch (e) { $('title').textContent = 'Hors connexion'; }
 }
-poll(); setInterval(poll, 1500);
+poll(); setInterval(poll, 1200);
 </script></body></html>
