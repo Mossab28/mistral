@@ -84,31 +84,89 @@
 @keyframes sobPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
 @keyframes sobFall{from{transform:translateY(-20px) rotate(0)}to{transform:translateY(380px) rotate(540deg);opacity:.2}}
 @keyframes sobBlink{0%,100%{opacity:1}50%{opacity:.35}}
-@media (prefers-reduced-motion:reduce){#sob *{transition-duration:1ms!important;animation-duration:1ms!important}}
+
+/* ===== cadres modernes : pile à 5 couches (mesh animé → contenu → étalonnage → grain → vignette), verre, ressorts ===== */
+#sob{background:#fff6e4}
+#sob .ill{border-radius:32px;background:#fff1d6;border:1px solid rgba(255,255,255,.85);
+  box-shadow:0 30px 60px -30px rgba(170,70,0,.55),0 2px 0 rgba(255,255,255,.9) inset;isolation:isolate}
+#sob .mesh{position:absolute;inset:0;z-index:0;overflow:hidden}
+#sob .mesh i{position:absolute;border-radius:50%;filter:blur(38px);opacity:.85}
+#sob .mesh i:nth-child(1){width:120%;height:90%;left:-35%;top:-30%;background:radial-gradient(circle,#ffaf01aa,transparent 62%);animation:sobDrift1 9s ease-in-out infinite alternate}
+#sob .mesh i:nth-child(2){width:110%;height:90%;right:-40%;bottom:-35%;background:radial-gradient(circle,#fa500f66,transparent 64%);animation:sobDrift2 11s ease-in-out infinite alternate}
+#sob .mesh i:nth-child(3){width:70%;height:60%;left:20%;top:30%;background:radial-gradient(circle,#ffe29599,transparent 66%);animation:sobDrift1 7s ease-in-out infinite alternate-reverse}
+#sob .fx{position:relative;z-index:2;width:100%;height:100%;display:flex;align-items:center;justify-content:center;animation:sobFloat 5s ease-in-out infinite alternate}
+#sob .grade{position:absolute;inset:0;z-index:3;pointer-events:none;background:#fa500f;mix-blend-mode:soft-light;opacity:.08}
+#sob .grain{position:absolute;inset:-50%;z-index:4;pointer-events:none;opacity:.07;mix-blend-mode:multiply;animation:sobGrain .6s steps(4) infinite;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.6'/%3E%3C/svg%3E")}
+#sob .vig{position:absolute;inset:0;z-index:5;pointer-events:none;background:radial-gradient(ellipse at center,transparent 58%,rgba(120,50,0,.08) 100%)}
+/* surfaces en verre (cartes ville, lignes du verdict, compteur, podium) */
+#sob .zc,#sob .row,#sob .res,#sob .av,#sob .pod{background:rgba(255,255,255,.66);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);
+  border:1px solid rgba(255,255,255,.95);box-shadow:0 18px 36px -18px rgba(150,60,0,.45),0 1px 0 #fff inset}
+#sob .zc.on{background:rgba(232,250,236,.82);border:3px solid var(--gr)}
+#sob .pod.win{background:linear-gradient(#ffe08a,#ffbe4d);border-color:#fff3c4}
+#sob .meter{background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.9);box-shadow:0 10px 24px -14px rgba(150,60,0,.5)}
+#sob .bld i{background:rgba(255,255,255,.85);box-shadow:0 14px 26px -14px rgba(150,60,0,.55)}
+/* sur-titre en pastille, titre révélé mot à mot, un mot mis en avant */
+#sob .eye{display:inline-flex;align-items:center;gap:7px;background:rgba(250,80,15,.09);border-radius:999px;padding:5px 11px;letter-spacing:.1em}
+#sob .eye:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--or);box-shadow:0 0 0 3px rgba(250,80,15,.18)}
+#sob h2{letter-spacing:-.02em}
+#sob h2 .w{display:inline-block;opacity:0;transform:translateY(18px) scale(.96);filter:blur(4px)}
+#sob .st.on h2 .w{animation:sobWord .55s var(--spring) forwards;animation-delay:calc(.18s + var(--k)*55ms)}
+#sob h2 .hl{position:relative;display:inline-block;color:#fff;padding:0 .2em;margin:0 .04em;isolation:isolate}
+#sob h2 .hl:before{content:"";position:absolute;inset:.08em -.02em .02em;border-radius:.32em;background:var(--or);z-index:-1;transform:scaleX(0);transform-origin:left;box-shadow:0 8px 20px -8px rgba(250,80,15,.7)}
+#sob .st.on h2 .hl:before{animation:sobPill .5s var(--out) forwards;animation-delay:calc(.45s + var(--k)*55ms)}
+#sob .txt>p,#sob .txt>.eye{opacity:0;transform:translateY(12px)}
+#sob .st.on .txt>.eye{animation:sobUp .45s var(--out) .05s forwards}
+#sob .st.on .txt>p{animation:sobUp .5s var(--out) .55s forwards}
+/* sortie plus rapide que l'entrée */
+#sob .st.past{transition:opacity .2s,transform .25s cubic-bezier(.7,0,.84,0)}
+/* barre du bas : icônes SVG dans les couleurs du thème, halo sur l'étape en cours seulement */
+#sob .path .ms{background:#f3e6cc;color:#b9a27c}#sob .path .ms svg{width:14px;height:14px}
+#sob .path .ms.done{background:#ffd98a;color:#8a5a00}
+#sob .path .ms.cur{background:var(--or);color:#fff;box-shadow:0 0 0 5px rgba(250,80,15,.16),0 0 22px rgba(250,80,15,.55)}
+#sob .rb{background:#1f1712;box-shadow:0 12px 24px -12px rgba(0,0,0,.6)}
+#sob .cta{border-radius:20px;background:linear-gradient(180deg,#ff6a1f,#fa500f);box-shadow:0 4px 0 #c43c08,0 18px 36px -14px rgba(250,80,15,.7)}
+@keyframes sobDrift1{to{transform:translate(18%,12%) scale(1.12)}}
+@keyframes sobDrift2{to{transform:translate(-16%,-10%) scale(1.15)}}
+@keyframes sobFloat{from{transform:translateY(-3px)}to{transform:translateY(3px)}}
+@keyframes sobGrain{0%{transform:translate(0,0)}25%{transform:translate(-6%,4%)}50%{transform:translate(5%,-5%)}75%{transform:translate(-3%,-7%)}100%{transform:translate(4%,6%)}}
+@keyframes sobWord{to{opacity:1;transform:none;filter:none}}
+@keyframes sobPill{to{transform:scaleX(1)}}
+@keyframes sobUp{to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#sob *{transition-duration:1ms!important;animation-duration:1ms!important;animation-delay:0s!important}}
 `;
   const STEPS = [
-    { ic: '🏝️', eye: 'Le problème', h: 'Le Texas a <u>son propre</u> réseau électrique.', p: 'S’il manque de courant, personne ne peut l’aider : <b>coupure</b>.',
+    { ic: '🏝️', eye: 'Le problème', h: 'Le Texas a *son propre* réseau électrique.', p: 'S’il manque de courant, personne ne peut l’aider : <b>coupure</b>.',
       ill: `<div class="city" id="s1c"><div class="bld"><i style="height:62px"></i><i style="height:92px"></i><i style="height:74px"></i><i style="height:50px"></i></div><span class="boom" id="s1b">⚡</span></div>
             <div style="position:absolute;bottom:34px;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:6px"><div class="meter"><b id="s1m"></b><s></s></div><span class="lim">— limite de la ville</span></div>` },
-    { ic: '🤖', eye: 'La prévision', h: 'Chaque jour, l’IA Mistral prévoit la conso de chaque ville.', p: '<b>🔥 EN DANGER</b> elle est sûre · <b>🤔 peut-être</b> elle hésite',
+    { ic: '🤖', eye: 'La prévision', h: 'Chaque jour, l’*IA Mistral* prévoit la conso de chaque ville.', p: '<b>🔥 EN DANGER</b> elle est sûre · <b>🤔 peut-être</b> elle hésite',
       ill: `<div style="display:flex;flex-direction:column;gap:10px;align-items:center">
               <div style="display:flex;gap:10px"><div class="zc" id="s2a"><div class="nm">Austin</div><span class="tg">🔥 EN DANGER</span></div><div class="zc" id="s2b"><div class="nm">Dallas</div><span class="tg q">🤔 peut-être</span></div></div>
               <div class="zc" id="s2c"><div class="nm">Houston</div><span class="tg ok">😎 ça va</span></div>
               <div id="s2t" style="font-weight:600;font-size:14px;text-align:center;min-height:38px;max-width:270px;transition:opacity .3s"></div></div>` },
-    { ic: '🔋', eye: 'Ton rôle', h: 'Toi, tu as 3 batteries.', p: 'Mets-les où l’IA se trompe. <b>Un tap sur une ville = une batterie</b> (+8 % de courant), 25 s.',
+    { ic: '🔋', eye: 'Ton rôle', h: 'Toi, tu as *3 batteries.*', p: 'Mets-les où l’IA se trompe. <b>Un tap sur une ville = une batterie</b> (+8 % de courant), 25 s.',
       ill: `<div class="res" id="s3r">Tes batteries <span>🔋</span><span>🔋</span><span>🔋</span></div>
             <div style="display:flex;gap:10px;margin-top:40px"><div class="zc in" id="s3a"><div class="nm">Austin</div><span class="tg">🔥 EN DANGER</span><span class="bt">🔋</span></div>
             <div class="zc in" id="s3b"><div class="nm">Midland</div><span class="tg">🔥 EN DANGER</span><span class="bt">🔋</span></div></div>
             <span class="finger" id="s3f">👆</span>` },
-    { ic: '⚡', eye: 'Le verdict', h: 'La vraie journée<br>tombe', p: 'On rejoue la <b>vraie</b> conso du Texas, heure par heure. Batterie au bon endroit = <b>ville sauvée</b>.',
+    { ic: '⚡', eye: 'Le verdict', h: 'La *vraie* journée tombe', p: 'On rejoue la <b>vraie</b> conso du Texas, heure par heure. Batterie au bon endroit = <b>ville sauvée</b>.',
       ill: `<div style="display:flex;flex-direction:column;align-items:center;gap:12px"><div><div class="clock" id="s4k">00:00</div><div class="trk"><i id="s4t"></i></div></div>
             <div class="row" id="s4a"><span>🔋</span><b>Austin</b><span class="pill" style="background:#3fae5a">Sauvée ✓</span></div>
             <div class="row" id="s4b"><span>⚡</span><b>Midland</b><span class="pill" style="background:#e2402b">Panne</span></div></div>` },
-    { ic: '🏆', eye: 'Le défi', h: 'Bats l’IA !', p: 'L’IA pose aussi ses 3 batteries. <b>Moins de pannes qu’elle = tu gagnes.</b> Résultat sur ton téléphone et sur l’écran.',
+    { ic: '🏆', eye: 'Le défi', h: '*Bats* l’IA !', p: 'L’IA pose aussi ses 3 batteries. <b>Moins de pannes qu’elle = tu gagnes.</b> Résultat sur ton téléphone et sur l’écran.',
       ill: `<span class="trophy" id="s5t">🏆</span><div class="vs" style="margin-top:56px">
               <div class="pl"><div class="av">🙋</div><div class="pod win" id="s5a">0</div><span class="cap">Toi</span></div>
               <div class="pl"><div class="av">🤖</div><div class="pod" id="s5b">0</div><span class="cap">L’IA</span></div></div>` }
   ];
+  const SVG = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+  const ICONS = [SVG('<path d="M3 17c2 0 2-1.5 4.5-1.5S10 17 12 17s2.5-1.5 4.5-1.5S19 17 21 17"/><path d="M12 13V4M12 4l5 3M12 4 7 7"/>'),
+    SVG('<path d="M3 17l5-5 4 3 7-8"/><path d="M15 7h4v4"/>'),
+    SVG('<rect x="7" y="5" width="10" height="16" rx="2"/><path d="M10 2h4M12 9v6M9 12h6"/>'),
+    SVG('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'),
+    SVG('<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 6h3a3 3 0 0 1-3 4M7 6H4a3 3 0 0 0 3 4"/>')];
+  // titre « mot à mot » ; le passage entre *…* est mis en avant (pastille orange qui se déroule derrière)
+  const words = h => { let k = 0; return h.split('*').map((seg, j) => { const ws = seg.split(' ').filter(Boolean).map(w => `<span class="w" style="--k:${k++}">${w}</span>`).join(' ');
+      return j % 2 ? `<span class="hl" style="--k:${k - 1}">${ws}</span>` : ws; }).join(' ').replace(/’ <span/g, '’<span'); };
   let el, i = 0, timers = [];
   const $ = id => document.getElementById(id);
   const later = (ms, f) => timers.push(setTimeout(f, ms));
@@ -159,9 +217,9 @@
     el = document.createElement('div'); el.id = 'sob'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Comment jouer'); el.className = 'bye';
     const n = STEPS.length;
     el.innerHTML = `<button class="skip" data-a="skip">Passer</button><div class="stage">` +
-      STEPS.map((s, k) => `<div class="st" data-k="${k}"><div class="ill">${s.ill}</div><div class="txt"><div class="eye">${k + 1}/${n} · ${s.eye}</div><h2>${s.h}</h2><p>${s.p}</p></div></div>`).join('') +
+      STEPS.map((s, k) => `<div class="st" data-k="${k}"><div class="ill"><div class="mesh"><i></i><i></i><i></i></div><div class="fx">${s.ill}</div><div class="grade"></div><div class="grain"></div><div class="vig"></div></div><div class="txt"><div class="eye">${k + 1}/${n} · ${s.eye}</div><h2>${words(s.h)}</h2><p>${s.p}</p></div></div>`).join('') +
       `</div><div class="nav"><button class="rb pv" data-a="prev" aria-label="Précédent">←</button>
-       <div class="path"><div class="ln"><i></i></div>${STEPS.map((s, k) => `<span class="ms" style="left:calc(12px + (100% - 24px) * ${k / (n - 1)})">${s.ic}</span>`).join('')}</div>
+       <div class="path"><div class="ln"><i></i></div>${STEPS.map((s, k) => `<span class="ms" style="left:calc(12px + (100% - 24px) * ${k / (n - 1)})">${ICONS[k]}</span>`).join('')}</div>
        <button class="cta" data-a="go">C’est parti 🔋</button><button class="rb nx" data-a="next" aria-label="Suivant">→</button></div>`;
     document.body.appendChild(el);
     el.addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (!a) return; const t = a.dataset.a; buzz(10);
