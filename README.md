@@ -45,7 +45,7 @@ La vue SQL `forecast_scores_eia` recalcule l'erreur, le naïf et la couverture d
 
 ## Limites à connaître
 
-- Timestral est appelé en Python ; les prévisions sont ensuite écrites dans ClickHouse. Il n'est pas appelé depuis SQL.
+- Les chiffres du test ont été produits par Timestral appelé en Python, puis écrits dans ClickHouse. L'appel depuis SQL existe pour la prévision en direct (`sql/timestral_from_sql.sql`, adresse `/api/grid/forecast-live`) et demande que la machine GPU du service soit allumée.
 - La ligne de capacité du jeu est une hypothèse : 95 % du pic de la zone sur les 7 jours précédents. Ce n'est pas la capacité réelle d'ERCOT.
 - Les agents proposent, rien n'est exécuté sur un vrai réseau.
 - Éolien (production totale d'ERCOT, mêmes 32 jours) : erreur de 20,8 % de la production contre 52,6 % pour « même heure la veille », mais la fourchette ne contient le réel que 71 % du temps pour une cible de 80 : elle est trop étroite. Une fourchette recalée sur les 28 jours précédents (run `texas-test-eolien-calibre`, même médiane) monte à 76,2 % ; ce recalage a été ajouté après avoir vu le résultat du test, il n'était pas dans le protocole écrit à l'avance.
