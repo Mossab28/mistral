@@ -50,7 +50,7 @@ h1{font-size:27px;line-height:1.05;margin:10px 0 2px}
 .badge{flex:none;font-size:11px;font-weight:700;color:#fff;background:var(--or);border-radius:999px;padding:2px 7px}
 .badge.r{animation:pulse 1s ease-in-out infinite alternate}
 .badge.q{background:var(--y)}
-/* jauge horizontale : remplissage animé, fourchette q10–q90, trait rouge = capacité */
+/* jauge horizontale : remplissage animé, fourchette q10-q90, trait rouge = capacité */
 .g{position:relative;height:10px;border-radius:6px;background:#f1e8d6;overflow:hidden}
 .g u{position:absolute;top:0;bottom:0;background:rgba(90,160,232,.28)}
 .g i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;width:0;transition:width .9s var(--out)}
@@ -156,8 +156,8 @@ button{touch-action:manipulation}
 <script src="sim-days.js"></script>
 <script src="sim-intro.js"></script>
 <script>
-const DAYS = SimDays.days, NRES = 3, RES = 0.08, ORDER = ['NORTH','NCENT','EAST','FWEST','WEST','SCENT','COAST','SOUTH'];
-const ROUND_S = 50, VOTE_AT = 10, REVEAL_AT = 35;     // même découpage que sim_server.py
+const DAYS = SimDays.days, NRES = 3, UNIT_MW = 500, ORDER = ['NORTH','NCENT','EAST','FWEST','WEST','SCENT','COAST','SOUTH'];
+const VOTE_AT = 10, THINK_AT = 35;     // même découpage que le serveur : 0-10 s prévision, 10-35 s votes, puis Mistral réfléchit, puis la vraie journée
 const NAME = { NORTH:'Wichita Falls', NCENT:'Dallas', EAST:'Tyler', FWEST:'Midland', WEST:'Abilene', SCENT:'Austin', COAST:'Houston', SOUTH:'Corpus Christi' };
 let client; try { client = localStorage.cid || (localStorage.cid = Math.random().toString(36).slice(2, 10)); } catch (e) { client = Math.random().toString(36).slice(2, 10); }
 const mine = {}; let cur = { round: 0, phase: '', scenario: '' }, skew = 0, shown = '';
@@ -170,8 +170,10 @@ const pct = v => Math.max(0, Math.min(100, (v - .85) / .3 * 100));
 const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const dayOf = () => (cur.live && cur.live.ok && cur.live.date === cur.scenario) ? { date: cur.scenario, zones: cur.live.zones } : DAYS.find(d => d.date === cur.scenario);   // prévision Timestral en direct si le serveur l'a calculée à temps
-const zonesOf = day => ORDER.map(id => { const q = day.zones[id]; return { id, m: q.m / q.cap, lo: q.q10 / q.cap, hi: q.q90 / q.cap, a: q.a / q.cap }; });
-const holds = (z, p) => z.a <= 1 + (p.includes(z.id) ? RES : 0);   // même règle que l'écran (sim-carte.html)
+const zonesOf = day => ORDER.map(id => { const q = day.zones[id]; return { id, cap: q.cap, actual: q.a, m: q.m / q.cap, lo: q.q10 / q.cap, hi: q.q90 / q.cap, a: q.a / q.cap }; });
+const holds = (z, p) => z.actual <= z.cap + UNIT_MW * p.filter(x => x === z.id).length;   // même règle que l'écran (sim-carte.html) ; Mistral peut mettre 2 batteries sur une ville
+const mistralPick = Z => { const m = cur.mistral; if (m && m.ok) return Object.entries(m.alloc || {}).flatMap(([z, n]) => Array(n).fill(z));
+  return Z.slice().sort((a, b) => b.hi - a.hi).slice(0, NRES).map(z => z.id); };   // agents injoignables : règle de la prévision Timestral
 
 /* ---------- rendu par phase (re-rendu complet seulement quand la phase change) ---------- */
 function render() {
@@ -179,19 +181,20 @@ function render() {
   if (key === shown) return; shown = key;
   $('game').innerHTML = ''; $('resbox').innerHTML = ''; $('wait').style.display = 'none';
   if (cur.phase === 'lobby' || cur.phase === 'intro') { $('title').textContent = cur.phase === 'intro' ? '🎬 Watch the big screen' : '✅ You\'re in!';
-    $('game').innerHTML = `<div class="lobby"><div class="ok">${cur.phase === 'intro' ? '🎬' : '👋'}</div><h2>${cur.phase === 'intro' ? 'How to play…' : 'Look at the big screen'}</h2><p>The host starts the game soon.<br>You'll get <b>3 batteries 🔋</b> to save cities.</p><div class="n">👥 <b id="onl">${cur.online || 1}</b> players in</div><br><button onclick="intro()">▶ How to play (25 s)</button></div>`; return; }
+    $('game').innerHTML = `<div class="lobby"><div class="ok">${cur.phase === 'intro' ? '🎬' : '👋'}</div><h2>${cur.phase === 'intro' ? 'How to play…' : 'Look at the big screen'}</h2><p>${cur.date ? `Game day: <b>${fmt(cur.date)}, ${cur.date.slice(0, 4)}</b><br>` : ''}You'll get <b>3 batteries 🔋</b> to save cities.<br>Then Mistral's AI agents play the same day.</p><div class="n">👥 <b id="onl">${cur.online || 1}</b> players in</div><br><button onclick="intro()">▶ How to play (25 s)</button></div>`; return; }
   if (!day) { $('title').textContent = 'Look at the big screen'; $('sub').textContent = 'Next day coming…'; waitView('Waiting for the forecast.'); return; }
   const sel = mine[cur.round] || (mine[cur.round] = []);
   $('sub').textContent = fmt(day.date) + ' · Mistral AI forecast';
   if (cur.phase === 'vote') return voteView(day, sel);
   if (cur.phase === 'reveal') return revealView(day, sel);
+  if (cur.phase === 'mistral') { $('title').textContent = '🤖 Mistral is thinking…'; return waitView(`<div class="big">Your batteries: ${sel.length ? sel.map(z => NAME[z]).join(', ') : 'none'}<small>👀 Watch the big screen: Mistral's agents are working live on the same day.</small></div>`); }
   $('title').textContent = '🔮 The AI is forecasting tomorrow…'; waitView('<div class="big">Get your finger ready 👆<small>3 batteries 🔋 · put them on the cities closest to the red line</small></div><button class="z" style="opacity:1;transform:none;margin:0 auto;min-height:0;display:inline-flex!important;padding:12px 18px!important" onclick="intro()">▶ How to play (25 s)</button>');
 }
 function waitView(msg) { const w = $('wait'); w.style.display = 'block'; w.innerHTML = `<div class="loader"><span></span><span></span><span></span></div>${msg}`; }
 
 function voteView(day, sel) {
-  $('title').textContent = '👆 Tap the cities closest to the red line';
-  $('resbox').innerHTML = `<div class="res" id="res"><span>Your batteries</span><div class="slots" id="slots">${'<div class="slot"></div>'.repeat(NRES)}</div></div><div class="hint" id="hint"></div><div class="rule">1 tap = 1 🔋 = red line <b>+8 %</b> · out of 🔋? the oldest one moves</div>`;
+  $('title').textContent = '👆 Where will reality break the line?';
+  $('resbox').innerHTML = `<div class="res" id="res"><span>Your batteries</span><div class="slots" id="slots">${'<div class="slot"></div>'.repeat(NRES)}</div></div><div class="hint" id="hint"></div><div class="rule">Tap to add a battery. Tap a full city to clear it. Each battery adds <b>500 MW</b> · blue band = where reality can land · Mistral answers after you</div>`;
   const Z = zonesOf(day).sort((a, b) => b.hi - a.hi);
   $('game').innerHTML = `<div class="grid">` + Z.map((z, i) => { const risk = z.m >= .99, maybe = !risk && z.hi > 1;
     return `<button class="z ${risk ? 'risk' : ''}" data-z="${z.id}" style="--i:${i}">
@@ -203,7 +206,7 @@ function voteView(day, sel) {
   paintSel(sel, false);
 }
 function paintSel(sel, anim) {
-  document.querySelectorAll('.z').forEach(b => { const on = sel.includes(b.dataset.z); b.classList.toggle('on', on); const t = b.querySelector('.bt'); if (t) t.textContent = on ? '🔋' : ''; const l = b.querySelector('.vg s'); if (l) { l.style.bottom = GY(on ? 1 + RES : 1); l.firstChild.textContent = on ? '+8%' : 'MAX'; } });
+  document.querySelectorAll('.z').forEach(b => { const count = sel.filter(z => z === b.dataset.z).length; b.classList.toggle('on', count > 0); const t = b.querySelector('.bt'); if (t) t.textContent = '🔋'.repeat(count); const l = b.querySelector('.vg s'); if (l) { l.style.bottom = GY(1 + UNIT_MW * count / dayOf().zones[b.dataset.z].cap); l.firstChild.textContent = count ? '+' + (UNIT_MW * count) + ' MW' : 'MAX'; } });
   const s = [...document.querySelectorAll('.slot')];
   s.forEach((el, k) => { const full = k < NRES - sel.length; const was = el.classList.contains('full');
     el.className = 'slot ' + (full ? 'full' : 'used'); el.textContent = full ? '🔋' : '';
@@ -228,13 +231,21 @@ document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('dblclick', e => e.preventDefault());
 document.addEventListener('click', e => {
   const b = e.target.closest('button[data-z]'); if (!b || cur.phase !== 'vote') return;
-  const z = b.dataset.z, sel = mine[cur.round] || (mine[cur.round] = []), i = sel.indexOf(z); let adj;
-  const now = performance.now(); if (now - (lastTap[z] || 0) < 450) return; lastTap[z] = now;   // double taps count once
-  const slots = [...document.querySelectorAll('.slot.full')];
-  if (i >= 0) { b.classList.remove('dup'); void b.offsetWidth; b.classList.add('dup'); buzz(8); const h = $('hint'); if (h) { h.textContent = 'Already charged ✓ — tap another city'; h.classList.add('on'); } return; }
-  if (sel.length >= NRES) send(sel.shift(), 0); sel.push(z); adj = 1; buzz([18, 30, 18]); try { SimIntro.sfx('pop'); } catch (_) {}
-  flyBattery(slots[slots.length - 1], b); ripple(b, e);
-  b.classList.add('in'); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump');
+  const z = b.dataset.z, sel = mine[cur.round] || (mine[cur.round] = []);
+  const count = sel.filter(x => x === z).length;
+  let adj = count + 1;
+  if (sel.length >= NRES) {
+    if (!count) return;
+    for (let i = sel.length - 1; i >= 0; i--) if (sel[i] === z) sel.splice(i, 1);
+    adj = 0;
+  } else {
+    const slots = [...document.querySelectorAll('.slot.full')];
+    sel.push(z);
+    buzz([18,30,18]);
+    try { SimIntro.sfx('pop'); } catch (_) {}
+    flyBattery(slots[slots.length - 1], b);
+    ripple(b,e);
+  }
   paintSel(sel, true); send(z, adj);
 });
 function send(zone, adj) { fetch('api/vote', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ client, zone, adj }) }).catch(() => {}); }
@@ -242,10 +253,10 @@ function send(zone, adj) { fetch('api/vote', { method: 'POST', headers: { 'Conte
 /* ---------- verdict personnel : suspense 0 h → 24 h, puis vos villes une à une ---------- */
 function revealView(day, sel) {
   $('title').textContent = '⚡ The real day…';
-  const Z = zonesOf(day), ai = Z.slice().sort((a, b) => b.hi - a.hi).slice(0, NRES).map(z => z.id);
+  const Z = zonesOf(day), ai = mistralPick(Z);
   const mineFails = Z.filter(z => !holds(z, sel)), aiFails = Z.filter(z => !holds(z, ai));
   // villes à montrer : vos réserves + toutes les pannes
-  const rows = [...sel.map(id => Z.find(z => z.id === id)), ...mineFails.filter(z => !sel.includes(z.id))];
+  const rows = [...[...new Set(sel)].map(id => Z.find(z => z.id === id)), ...mineFails.filter(z => !sel.includes(z.id))];
   $('game').innerHTML = `<div class="suspense"><div class="clock" id="clk">00:00</div><div class="track"><i id="trk"></i></div></div><div id="res2"></div>`;
   const t0 = performance.now(), D = reduce ? 1 : 2600;
   (function tick() { const k = Math.min(1, (performance.now() - t0) / D), h = Math.floor(k * 24);
@@ -255,11 +266,12 @@ function revealView(day, sel) {
     const out = rows.map((z, i) => { const p = sel.includes(z.id), ok = holds(z, sel);
       const [cls, ic, t] = !ok ? ['ko', '⚡', p ? 'Blackout despite 🔋' : 'Blackout'] : p && z.a > 1 ? ['ok', '🔋', 'Saved ✓'] : ['mid', '😌', 'Held (🔋 not needed)'];
       return `<div class="o ${cls}" style="--i:${i}"><span class="ic">${ic}</span><b>${NAME[z.id]}</b><span class="t">${t}</span></div>`; }).join('');
+    const opponent = cur.mistral?.ok && cur.mistral.model !== 'rule' ? 'Mistral' : 'Fallback rule';
     const n = mineFails.length, a = aiFails.length, win = sel.length && n < a, tie = sel.length && n === a;
     const d = (rows.length * 160 + 350) + 'ms';
     $('res2').innerHTML = (rows.length ? `<div class="out">${out}</div>` : `<div class="state">You placed no battery.</div>`) +
-      `<div class="score" style="--d:${d}"><div class="vs">You <b>${n}</b> 💥 &nbsp;VS&nbsp; AI <b>${a}</b> 💥</div>
-       <div class="w">${!sel.length ? 'Next round!' : win ? '🏆 You beat the AI!' : tie ? '🤝 Tie with the AI' : n === 0 ? '✨ Zero blackout!' : 'The AI did better this time'}</div></div>`;
+      `<div class="score" style="--d:${d}"><div class="vs">You <b>${n}</b> 💥 &nbsp;VS&nbsp; ${opponent} <b>${a}</b> 💥</div>
+       <div class="w">${!sel.length ? 'Look at the big screen!' : win ? '🏆 You win!' : tie ? '🤝 Tie' : n === 0 ? '✨ Zero blackout!' : opponent + ' wins'}</div></div>`;
     if (n) setTimeout(() => buzz([60, 40, 60]), rows.length * 160);
     if (win || (sel.length && n === 0)) setTimeout(() => { confetti(); buzz([20, 40, 20, 40, 80]); }, rows.length * 160 + 350);
   }
@@ -278,10 +290,10 @@ function tickTimer() {
   if (cur.phase === 'lobby' || cur.phase === 'intro') { $('tbar').style.transform = 'scaleX(0)'; $('sec').textContent = ''; }
   else if (cur.t0) {
     const e = Date.now() / 1000 + skew - cur.t0;
-    const [a, b, lbl] = cur.phase === 'vote' ? [VOTE_AT, REVEAL_AT, ''] : cur.phase === 'reveal' ? [REVEAL_AT, ROUND_S, 'next in '] : [0, VOTE_AT, ''];
-    const left = Math.max(0, b - e), k = Math.max(0, Math.min(1, left / (b - a))), sec = Math.ceil(left), hurry = cur.phase === 'vote' && left <= 5;
+    const [a, b, lbl] = cur.phase === 'vote' ? [VOTE_AT, THINK_AT, ''] : cur.phase === 'wait' ? [0, VOTE_AT, ''] : [0, 0, ''];
+    const left = Math.max(0, b - e), k = b > a ? Math.max(0, Math.min(1, left / (b - a))) : 0, sec = Math.ceil(left), hurry = cur.phase === 'vote' && left <= 5;
     $('tbar').style.transform = `scaleX(${k})`; $('timer').classList.toggle('hurry', hurry);
-    $('sec').textContent = cur.phase === 'vote' || cur.phase === 'reveal' ? lbl + sec + ' s' : '';
+    $('sec').textContent = cur.phase === 'vote' ? lbl + sec + ' s' : '';
     $('sec').classList.toggle('hurry', hurry);
     if (hurry && sec !== lastSec) { const sel = mine[cur.round] || [];
       if (sel.length < NRES && $('res')) { const r = $('res'); r.classList.remove('nudge'); void r.offsetWidth; r.classList.add('nudge');
@@ -296,7 +308,7 @@ async function poll() {
     if ($('onl') && r.online) $('onl').textContent = r.online;
     if (r.phase === 'intro' && (cur.phase !== 'intro' || r.t0 !== cur.t0)) { const sp = $('splash'); if (sp) sp.remove(); SimIntro.play({ sound: true }); }
     if (r.phase === 'wait' && cur.phase === 'intro' && SimIntro.isOpen) SimIntro.close();
-    if (r.round !== cur.round || r.phase !== cur.phase || r.scenario !== cur.scenario) { const cur0 = cur.phase; cur = r; if (r.phase === 'vote') { buzz(30); if (SimIntro.isOpen) SimIntro.notice('🗳️ Voting is open — tap to play!'); } render(); } else cur = r; }
+    if (r.round !== cur.round || r.phase !== cur.phase || r.scenario !== cur.scenario || r.date !== cur.date) { const cur0 = cur.phase; cur = r; if (r.phase === 'vote') { buzz(30); if (SimIntro.isOpen) SimIntro.notice('🗳️ Voting is open - tap to play!'); } render(); } else cur = r; }
   catch (e) { $('title').textContent = 'Offline'; }
 }
 /* ---------- accueil « comment jouer » : mockup/sim-onboard.js (s'ouvre seul la 1re fois, « ? » pour le revoir) ---------- */
