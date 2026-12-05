@@ -134,7 +134,7 @@ h1{font-size:27px;line-height:1.05;margin:10px 0 2px}
   <button class="skip" id="obSkip">Passer</button>
   <div class="slides">
     <div class="sl on"><span class="num">1 / 3</span><div class="ill"><span class="a1">💡</span><span class="a1" style="animation-delay:.4s">🏙️</span></div><h2>Le réseau du Texas<br>peut lâcher.</h2></div>
-    <div class="sl"><span class="num">2 / 3</span><div class="ill"><span class="a2">🔋</span><span class="a2">🔋</span><span class="a2">🔋</span></div><h2>Pose 3 piles<br>sur les villes en danger.</h2></div>
+    <div class="sl"><span class="num">2 / 3</span><div class="ill"><span class="a2">🔋</span><span class="a2">🔋</span><span class="a2">🔋</span></div><h2>Pose tes 3 batteries<br>sur les villes en danger.</h2></div>
     <div class="sl"><span class="num">3 / 3</span><div class="ill"><span class="a3">🙋</span><span class="vs">vs</span><span class="a3">🤖</span></div><h2>La vraie journée tombe.<br>Bats l’IA !</h2></div>
   </div>
   <div class="dots"><i class="on"></i><i></i><i></i></div>
@@ -162,18 +162,18 @@ function render() {
   const day = dayOf(), key = cur.round + cur.phase + cur.scenario;
   if (key === shown) return; shown = key;
   $('game').innerHTML = ''; $('resbox').innerHTML = ''; $('wait').style.display = 'none';
-  if (!day) { $('title').textContent = 'Regardez l’écran'; $('sub').textContent = 'La prochaine journée arrive…'; waitView('Attendez la prévision.'); return; }
+  if (!day) { $('title').textContent = 'Regarde l’écran'; $('sub').textContent = 'La prochaine journée arrive…'; waitView('Attends la prévision.'); return; }
   const sel = mine[cur.round] || (mine[cur.round] = []);
   $('sub').textContent = 'Journée du ' + fmt(day.date) + ' · prévision Timestral (Mistral)';
   if (cur.phase === 'vote') return voteView(day, sel);
   if (cur.phase === 'reveal') return revealView(day, sel);
-  $('title').textContent = 'Prévision en cours…'; waitView('Timestral prévoit la journée.<br>Préparez vos 3 réserves 🔋');
+  $('title').textContent = 'Prévision en cours…'; waitView('Timestral prévoit la journée.<br>Prépare tes 3 batteries 🔋');
 }
 function waitView(msg) { const w = $('wait'); w.style.display = 'block'; w.innerHTML = `<div class="loader"><span></span><span></span><span></span></div>${msg}`; }
 
 function voteView(day, sel) {
-  $('title').textContent = 'Posez vos 3 réserves';
-  $('resbox').innerHTML = `<div class="res" id="res"><span>Vos piles</span><div class="slots" id="slots">${'<div class="slot"></div>'.repeat(NRES)}</div></div><div class="hint" id="hint"></div>`;
+  $('title').textContent = 'Pose tes 3 batteries';
+  $('resbox').innerHTML = `<div class="res" id="res"><span>Tes batteries</span><div class="slots" id="slots">${'<div class="slot"></div>'.repeat(NRES)}</div></div><div class="hint" id="hint"></div>`;
   const Z = zonesOf(day).sort((a, b) => b.hi - a.hi);
   $('game').innerHTML = `<div class="grid">` + Z.map((z, i) => { const risk = z.m >= .99, maybe = !risk && z.hi > 1;
     return `<button class="z ${risk ? 'risk' : ''}" data-z="${z.id}" style="--i:${i}">
@@ -232,13 +232,13 @@ function revealView(day, sel) {
     if (k < 1) requestAnimationFrame(tick); else showOutcome(); })();
   function showOutcome() {
     const out = rows.map((z, i) => { const p = sel.includes(z.id), ok = holds(z, sel);
-      const [cls, ic, t] = !ok ? ['ko', '⚡', p ? 'Panne malgré la pile' : 'Panne'] : p && z.a > 1 ? ['ok', '🔋', 'Sauvée ✓'] : ['mid', '😌', 'Tenu (pile pas utile)'];
+      const [cls, ic, t] = !ok ? ['ko', '⚡', p ? 'Panne malgré la batterie' : 'Panne'] : p && z.a > 1 ? ['ok', '🔋', 'Sauvée ✓'] : ['mid', '😌', 'Tenu (batterie inutile)'];
       return `<div class="o ${cls}" style="--i:${i}"><span class="ic">${ic}</span><b>${NAME[z.id]}</b><span class="t">${t}</span></div>`; }).join('');
     const n = mineFails.length, a = aiFails.length, win = sel.length && n < a, tie = sel.length && n === a;
     const d = (rows.length * 160 + 350) + 'ms';
-    $('res2').innerHTML = (rows.length ? `<div class="out">${out}</div>` : `<div class="state">Vous n’avez posé aucune pile.</div>`) +
-      `<div class="score" style="--d:${d}"><div class="sub">Vous : <b>${n}</b> panne${n > 1 ? 's' : ''} · Timestral seule : <b>${a}</b></div>
-       <div class="w">${!sel.length ? 'Au prochain tour !' : win ? '🏆 Vous battez l’IA !' : tie ? '🤝 Égalité avec l’IA' : n === 0 ? '✨ Zéro panne !' : 'L’IA a fait mieux cette fois'}</div></div>`;
+    $('res2').innerHTML = (rows.length ? `<div class="out">${out}</div>` : `<div class="state">Tu n’as posé aucune batterie.</div>`) +
+      `<div class="score" style="--d:${d}"><div class="sub">Toi : <b>${n}</b> panne${n > 1 ? 's' : ''} · Timestral seule : <b>${a}</b></div>
+       <div class="w">${!sel.length ? 'Au prochain tour !' : win ? '🏆 Tu bats l’IA !' : tie ? '🤝 Égalité avec l’IA' : n === 0 ? '✨ Zéro panne !' : 'L’IA a fait mieux cette fois'}</div></div>`;
     if (n) setTimeout(() => buzz([60, 40, 60]), rows.length * 160);
     if (win || (sel.length && n === 0)) setTimeout(() => { confetti(); buzz([20, 40, 20, 40, 80]); }, rows.length * 160 + 350);
   }
@@ -263,7 +263,7 @@ function tickTimer() {
     $('sec').classList.toggle('hurry', hurry);
     if (hurry && sec !== lastSec) { const sel = mine[cur.round] || [];
       if (sel.length < NRES && $('res')) { const r = $('res'); r.classList.remove('nudge'); void r.offsetWidth; r.classList.add('nudge');
-        const h = $('hint'); h.textContent = `Encore ${NRES - sel.length} pile${NRES - sel.length > 1 ? 's' : ''} à poser !`; h.classList.add('on'); buzz(15); } }
+        const h = $('hint'); h.textContent = `Encore ${NRES - sel.length} batterie${NRES - sel.length > 1 ? 's' : ''} à poser !`; h.classList.add('on'); buzz(15); } }
     lastSec = sec;
   }
   requestAnimationFrame(tickTimer);
