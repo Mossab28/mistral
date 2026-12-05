@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Serveur du jeu « Tenir le réseau du Texas » : sert les pages sim* et tient l'horloge commune de la partie.
 Usage : python3 mockup/sim_server.py [port]   (défaut $PORT)
-Le serveur décide seul du rythme : une manche = 50 s (0-10 s prévision, 10-35 s votes, 35-50 s vraie journée),
-puis la journée suivante. Tous les écrans et téléphones suivent la même horloge, quel que soit leur nombre.
-API : GET /api/round · POST /api/vote {client,zone,adj} · GET /api/votes · POST /api/reset · GET /api/grid/* (relais vers $SIM_GRID_URL)
+L'animateur pilote la salle depuis le grand écran (sim-carte.html?admin=…) : mode « lobby » (QR + joueurs connectés),
+« intro » (cinématique sur l'écran et les téléphones), « play » (manches en boucle jusqu'à Stop).
+Une manche = 50 s (0-10 s prévision, 10-35 s votes, 35-50 s vraie journée), puis la journée suivante.
+API : GET /api/round[?c=client] · POST /api/vote {client,zone,adj} · GET /api/votes · POST /api/admin {action:lobby|intro|start|stop, key}
+      POST /api/reset · GET /api/grid/* (relais vers $SIM_GRID_URL). $SIM_ADMIN_KEY : clé exigée par /api/admin (aucune si vide).
 Tout est en mémoire : un redémarrage remet la salle à zéro."""
 import json, os, sys, threading, time, urllib.error, urllib.request
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -14,12 +16,25 @@ DAYS = ["2026-11-20", "2026-11-17", "2026-11-24"]       # journées réelles jou
 ROUND_S, VOTE_AT, REVEAL_AT = 50, 10, 35
 GRID = os.environ.get("SIM_GRID_URL", "http://127.0.0.1:3100")  # serveur de l'équipe (server.py) : /api/grid/day relayé tel quel
 LOCK = threading.Lock()
-CLOCK = {"round": 1, "t0": time.time()}
+CLOCK = {"round": 1, "t0": time.time(), "base": 1}
+MODE = {"mode": os.environ.get("SIM_MODE", "lobby"), "at": time.time()}   # lobby | intro | play
+SEEN = {}   # client -> dernière visite (téléphones connectés)
+ADMIN_KEY = os.environ.get("SIM_ADMIN_KEY", "")
 VOTES = {}  # round -> {client -> {zone -> adj}}
+
+
+def online():
+    now = time.time()
+    for c in [c for c, t in SEEN.items() if now - t > 8]:
+        del SEEN[c]
+    return len(SEEN)
 
 
 def state():
     now = time.time()
+    if MODE["mode"] != "play":
+        return {"mode": MODE["mode"], "phase": MODE["mode"], "round": CLOCK["round"], "scenario": "", "t0": MODE["at"], "now": now,
+                "players": 0, "online": online()}
     k = int((now - CLOCK["t0"]) // ROUND_S)
     if k > 0:
         CLOCK["round"] += k
@@ -29,8 +44,8 @@ def state():
     e = now - CLOCK["t0"]
     phase = "wait" if e < VOTE_AT else "vote" if e < REVEAL_AT else "reveal"
     rnd = CLOCK["round"]
-    return {"round": rnd, "scenario": DAYS[(rnd - 1) % len(DAYS)], "phase": phase, "t0": CLOCK["t0"], "now": now,
-            "players": len(VOTES.get(rnd, {}))}
+    return {"mode": "play", "round": rnd, "scenario": DAYS[(rnd - CLOCK["base"]) % len(DAYS)], "phase": phase, "t0": CLOCK["t0"], "now": now,
+            "players": len(VOTES.get(rnd, {})), "online": online()}
 
 
 def aggregate(rnd):
@@ -77,7 +92,10 @@ class H(SimpleHTTPRequestHandler):
         if not p.startswith("/api/") and p.lstrip("/").split("/")[0] not in ALLOWED and not p.lstrip("/").startswith("sim"):
             return self._json({"error": "not found"}, 404)
         if p == "/api/round":
+            c = self.path.partition("c=")[2].split("&")[0][:40]
             with LOCK:
+                if c:
+                    SEEN[c] = time.time()
                 return self._json(state())
         if p == "/api/votes":
             with LOCK:
@@ -109,15 +127,30 @@ class H(SimpleHTTPRequestHandler):
             if p == "/api/vote":
                 zone, client = str(b.get("zone", ""))[:12], str(b.get("client", ""))[:40]
                 adj = max(-15.0, min(15.0, float(b.get("adj", 0))))
+                SEEN[client] = time.time()
                 if st["phase"] != "vote" or not zone or not client:
                     return self._json({"ok": False, "phase": st["phase"]}, 409)
                 VOTES.setdefault(st["round"], {}).setdefault(client, {})[zone] = adj
                 return self._json({"ok": True})
             if p == "/api/round":  # anciens écrans : l'horloge est tenue par le serveur, on renvoie juste l'état
                 return self._json(st)
+            if p == "/api/admin":
+                if ADMIN_KEY and b.get("key") != ADMIN_KEY:
+                    return self._json({"ok": False, "error": "bad key"}, 403)
+                a = b.get("action")
+                if a in ("lobby", "stop"):
+                    MODE.update(mode="lobby", at=time.time()); VOTES.clear()
+                elif a == "intro":
+                    MODE.update(mode="intro", at=time.time())
+                elif a == "start":
+                    MODE.update(mode="play", at=time.time()); VOTES.clear()
+                    CLOCK.update(round=CLOCK["round"] + 1, t0=time.time()); CLOCK["base"] = CLOCK["round"]
+                else:
+                    return self._json({"ok": False, "error": "action ?"}, 400)
+                return self._json(state())
             if p == "/api/reset":
                 VOTES.clear()
-                CLOCK.update(round=1, t0=time.time())
+                CLOCK.update(round=1, t0=time.time(), base=1)
                 return self._json(state())
         self._json({"error": "not found"}, 404)
 

@@ -190,10 +190,36 @@ class DecisionReq(BaseModel):
     status: str
 
 
+_LIVE_MODEL: dict = {"at": 0.0, "model": None}
+
+
+def _live_timestral_model() -> str | None:
+    """Modèle chargé sur le service Timestral GPU (TIMESTRAL_SVC), celui des prévisions en direct. Cache 60 s."""
+    import os
+    import time
+    import urllib.request
+
+    svc = os.environ.get("TIMESTRAL_SVC", "").rstrip("/")
+    if not svc:
+        return None
+    if time.time() - _LIVE_MODEL["at"] < 60:
+        return _LIVE_MODEL["model"]
+    try:
+        with urllib.request.urlopen(f"{svc}/health", timeout=2) as r:
+            model = json.loads(r.read()).get("model")
+    except Exception:
+        model = None
+    _LIVE_MODEL.update(at=time.time(), model=model)
+    return model
+
+
 @app.get("/api/health")
 def health():
+    live = _live_timestral_model()
     return {"ok": True, "data_backend": settings.data_backend, "forecast_engine": settings.forecast_engine,
-            "timestral_model": settings.timestral_model, "mistral": settings.mistral_enabled,
+            # modèle des prévisions en direct (service GPU) ; à défaut, le réglage local du serveur
+            "timestral_model": live or settings.timestral_model, "timestral_live": live is not None,
+            "timestral_local_model": settings.timestral_model, "mistral": settings.mistral_enabled,
             "mistral_model": settings.mistral_model, "langfuse": settings.langfuse_enabled}
 
 
