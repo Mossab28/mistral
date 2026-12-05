@@ -64,7 +64,7 @@ Timestral n'est nécessaire que pour recalculer des prévisions (`scripts/foreca
 
 | Adresse | Contenu |
 |---|---|
-| `/` | le jeu, carte du Texas (`mockup/carte-texas.html`) |
+| `/` | le jeu (`mockup/sim-carte.html`) ; validation humaine des agents : `/jeu/sim-valider.html` |
 | `/api/grid/day?date=2026-11-20&dataset=ercot_eia` | par zone : historique, réel, prévision (médiane, q10, q90), capacité, modèle servi |
 | `/api/grid/scenarios`, `/api/grid/score?date=`, `/api/grid/runs`, `/api/grid/stats` | journées du jeu, scores, passages des agents, volumes |
 | `/api/health` | quelles briques sont branchées |
