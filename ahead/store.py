@@ -18,6 +18,7 @@ from .data import _ch_df, ch_client, to_utc
 
 FORECAST_COLS = ["run_id", "dataset", "series_id", "as_of", "step", "target_ts", "median", "q10", "q90", "unit",
                  "engine", "model_id", "model_size", "covariates"]
+CAPACITY_SHARE = 0.95
 AGENT_COLS = ["run_id", "seq", "agent", "status", "model", "input", "output", "tokens_in", "tokens_out", "cost_usd",
               "duration_ms", "trace_url"]
 
@@ -130,7 +131,12 @@ def grid_day(date: str, dataset: str = "ercot", history_days: int = 2) -> dict:
         else:
             naive = s.reindex(day.index - pd.Timedelta(days=7))
             src, model, run, ft, med, q10, q90 = "seasonal_naive", "", "", list(day.index), list(naive.values), None, None
-        zones.append({"zone": sid, "unit": "MW", "peak_7d": round(float(s[s.index < d0].max()), 1) if len(hist) else None,
+        peak = round(float(s[s.index < d0].max()), 1) if len(hist) else None
+        # Capacité de base = hypothèse de jeu, tirée du seul passé : 95 % du pic des 7 jours précédents.
+        # Au-delà, il faut de l'appoint. Ce n'est pas une capacité physique du réseau.
+        zones.append({"zone": sid, "unit": "MW", "peak_7d": peak,
+                      "capacity_mw": None if peak is None else round(CAPACITY_SHARE * peak, 1),
+                      "capacity_source": "hypothèse de jeu : 95 % du pic des 7 jours précédents",
                       "history": {"ts": [t.isoformat() for t in hist.index], "value": [round(float(x), 1) for x in hist]},
                       "actual": {"ts": [t.isoformat() for t in day.index], "value": [round(float(x), 1) for x in day]},
                       "forecast": {"ts": [pd.Timestamp(t).isoformat() for t in ft],
