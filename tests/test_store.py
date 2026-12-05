@@ -37,3 +37,16 @@ def test_pick_run_one_true_model_per_zone():
                          "created_at": pd.Timestamp(created, tz="UTC")})
     out = store.pick_run(pd.DataFrame(rows))
     assert list(out["run_id"]) == ["real", "real"] and bool(out["is_model"].all())
+
+
+def test_system_day_net_load_and_wind_forecast(monkeypatch):
+    d0 = pd.Timestamp("2026-11-20", tz="UTC"); idx = pd.date_range(d0, periods=24, freq="h")
+    obs = pd.concat([pd.DataFrame({"series_id": k, "ts": idx, "value": v}) for k, v in
+                     (("demand", 50000.0), ("wind", 12000.0), ("solar", 3000.0))])
+    fc = pd.DataFrame({"series_id": "wind", "run_id": "r", "target_ts": idx, "as_of": d0 - pd.Timedelta(hours=1),
+                       "median": 11000.0, "q10": 8000.0, "q90": 14000.0, "engine": "timestral",
+                       "model_id": "mistralai/Timestral-123M", "covariates": "wind", "created_at": d0})
+    monkeypatch.setattr(store, "_ch_df", lambda sql, p: fc if "series_forecasts" in sql else obs)
+    out = store.system_day(d0, d0 + pd.Timedelta(days=1))
+    assert out["net_load"] == [35000.0] * 24 and len(out["ts"]) == 24
+    assert out["wind_forecast"]["run_id"] == "r" and out["wind_forecast"]["q10"][0] == 8000.0

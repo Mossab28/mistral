@@ -163,4 +163,37 @@ def grid_day(date: str, dataset: str = "ercot", history_days: int = 2) -> dict:
                                    "median": [None if pd.isna(x) else round(float(x), 1) for x in med],
                                    "q10": q10, "q90": q90},
                       "forecast_source": src, "model_id": model, "run_id": run})
-    return {"dataset": dataset, "date": d0.date().isoformat(), "tz": "UTC", "zones": zones}
+    out = {"dataset": dataset, "date": d0.date().isoformat(), "tz": "UTC", "zones": zones}
+    if zones and dataset == "ercot_eia":
+        try:  # l'éolien est un plus : s'il manque, les zones sont servies quand même
+            out["system"] = system_day(d0, d1)
+        except Exception as e:
+            out["system_error"] = repr(e)[:200]
+    return out
+
+
+def system_day(d0: pd.Timestamp, d1: pd.Timestamp, dataset: str = "ercot_eia_total") -> dict:
+    """Total du réseau pour la journée : demande, éolien et solaire réels, prévision de l'éolien avec fourchette.
+
+    Charge nette = demande - éolien - solaire (ce que les centrales pilotables doivent fournir).
+    """
+    win = {"d": dataset, "a": _aware(d0), "b": _aware(d1)}
+    obs = _ch_df("SELECT series_id, ts, value FROM series FINAL WHERE dataset = {d:String} "
+                 "AND series_id IN ('demand', 'wind', 'solar') AND ts >= {a:DateTime} AND ts < {b:DateTime} "
+                 "ORDER BY series_id, ts", win)
+    idx = pd.date_range(d0, d1, freq="h", inclusive="left")
+    num = lambda xs: [None if pd.isna(x) else round(float(x), 1) for x in xs]
+    real = {sid: g.set_index("ts")["value"].reindex(idx) for sid, g in (obs.groupby("series_id") if len(obs) else [])}
+    out = {"unit": "MW", "ts": [t.isoformat() for t in idx]} | {k: num(v) for k, v in real.items()}
+    if {"demand", "wind", "solar"} <= set(real):
+        out["net_load"] = num(real["demand"] - real["wind"] - real["solar"])
+    fc = pick_run(_ch_df(
+        "SELECT series_id, run_id, target_ts, as_of, median, q10, q90, engine, model_id, covariates, created_at "
+        "FROM series_forecasts WHERE dataset = {d:String} AND series_id = 'wind' AND as_of < target_ts "
+        "AND target_ts >= {a:DateTime} AND target_ts < {b:DateTime}", win))
+    if len(fc):
+        f = fc.set_index("target_ts").reindex(idx)
+        out["wind_forecast"] = {"median": num(f["median"]), "q10": num(f["q10"]), "q90": num(f["q90"]),
+                                "run_id": fc["run_id"].iloc[0], "model_id": fc["model_id"].iloc[0],
+                                "covariates": fc["covariates"].iloc[0]}
+    return out
