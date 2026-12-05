@@ -1,0 +1,759 @@
+<!doctype html>
+<!--
+  Pitch deck « Ahead of Time — Hold the Texas grid » (track 3, The plant room).
+  Partie 1 : la technique, une slide par critère du barème officiel (slide « Evidence beats polish »
+  des consignes : 25 prévision et prescription, 25 multi-agents, 20 observabilité et éval,
+  15 ClickHouse à l'échelle, 15 décision et impact).
+  Partie 2 : la transition vers la salle (« qui prévoit mieux que Timestral ? ») qui ouvre le jeu.
+
+  Chiffres : copie figée de docs/pitch.md, docs/prereg-texas.md, de la run run_ebfa570f45
+  et de l'éval eval_orchestrator.py (29 jours). La page ne dépend d'aucun serveur.
+
+  Touches : → / espace / clic = suivant, ← = précédent, F = plein écran, L = français / anglais,
+  N = notes de l'orateur. Adresse : #3 pour ouvrir la slide 3, ?lang=fr pour le français.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ahead of Time — Hold the Texas grid</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#07070a; --bg2:#0e0e13; --card:#121218; --card2:#17171f;
+  --line:rgba(255,255,255,.07); --line2:rgba(255,255,255,.13);
+  --tx:#f5f4ee; --mut:#8d8d99; --faint:#55555f;
+  --y:#ffd800; --y2:#ffaf01; --am:#ff8204; --or:#fa500f; --red:#e61300; --cr:#c4001d;
+  --grad:linear-gradient(90deg,#ffd800,#ffaf01 22%,#ff8204 45%,#fa500f 68%,#e61300 88%,#c4001d);
+  --green:#3ddc97; --blue:#4aa8ff; --violet:#b98cff;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#000;color:var(--tx);font-family:var(--sans);overflow:hidden;-webkit-font-smoothing:antialiased}
+#viewport{position:fixed;inset:0;display:grid;place-items:center}
+#stage{width:1920px;height:1080px;position:absolute;left:50%;top:50%;margin:-540px 0 0 -960px;transform-origin:center center;background:var(--bg);overflow:hidden}
+
+/* ---------- fond : grille fine, lueur, grain ---------- */
+#stage::before{content:"";position:absolute;inset:0;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:96px 96px;mask-image:radial-gradient(ellipse 85% 75% at 50% 45%,#000 30%,transparent 100%);pointer-events:none}
+.glow{position:absolute;width:1300px;height:1300px;border-radius:50%;filter:blur(140px);opacity:.22;pointer-events:none;transition:transform 1.4s cubic-bezier(.2,.7,.1,1),opacity 1.4s}
+.glow.g1{background:radial-gradient(circle,#fa500f,transparent 62%);right:-420px;top:-520px}
+.glow.g2{background:radial-gradient(circle,#ffaf01,transparent 62%);left:-560px;bottom:-760px;opacity:.12}
+#grain{position:absolute;inset:0;opacity:.06;pointer-events:none;mix-blend-mode:overlay}
+
+/* ---------- chrome : marque, compteur, barre du barème ---------- */
+.top{position:absolute;left:96px;right:96px;top:52px;display:flex;align-items:center;justify-content:space-between;z-index:5;font-family:var(--mono);font-size:17px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.brand{display:flex;align-items:center;gap:18px}
+.pix{display:grid;grid-template-columns:repeat(5,7px);grid-auto-rows:7px;gap:1px}
+.pix i{display:block}
+.top b{color:var(--tx);font-weight:700}
+#counter{display:flex;gap:14px;align-items:center}
+#counter .bar{width:220px;height:2px;background:var(--line2);position:relative;overflow:hidden}
+#counter .bar i{position:absolute;inset:0 auto 0 0;background:var(--grad);transition:width .7s cubic-bezier(.2,.7,.1,1)}
+
+#rubric{position:absolute;left:96px;right:96px;bottom:44px;height:64px;display:flex;gap:10px;z-index:5;transition:opacity .6s,transform .6s}
+#rubric .lab{font-family:var(--mono);font-size:13px;letter-spacing:.18em;color:var(--faint);text-transform:uppercase;writing-mode:vertical-rl;transform:rotate(180deg);text-align:center;padding:0 6px}
+#rubric .c{flex:var(--w);border:1px solid var(--line2);border-radius:12px;display:flex;align-items:center;gap:14px;padding:0 20px;font-size:17px;color:var(--faint);position:relative;overflow:hidden;transition:all .6s cubic-bezier(.2,.7,.1,1);background:rgba(255,255,255,.015)}
+#rubric .c .p{font-family:var(--mono);font-weight:700;font-size:22px;color:var(--mut);transition:color .6s}
+#rubric .c .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rubric .c.on{color:#111;border-color:transparent;background:var(--grad);box-shadow:0 10px 50px -10px rgba(250,80,15,.65)}
+#rubric .c.on .p{color:#111}
+#rubric .c.done{color:var(--mut);border-color:rgba(250,80,15,.35)}
+#rubric .c.done .p{color:var(--am)}
+#rubric.hide{opacity:0;transform:translateY(30px)}
+
+/* ---------- slides ---------- */
+.slide{position:absolute;inset:0;padding:150px 96px 150px;display:flex;flex-direction:column;opacity:0;visibility:hidden;transition:opacity .55s,visibility 0s .55s}
+.slide.on{opacity:1;visibility:visible;transition:opacity .55s}
+.kick{font-family:var(--mono);font-size:19px;letter-spacing:.2em;text-transform:uppercase;color:var(--am);display:flex;gap:18px;align-items:center;margin-bottom:26px}
+.kick .pts{background:var(--grad);color:#111;font-weight:700;padding:6px 12px;border-radius:7px;letter-spacing:.06em}
+.kick .ln{flex:0 0 70px;height:1px;background:var(--am);opacity:.6}
+h1,h2{font-weight:800;letter-spacing:-.035em;line-height:.98}
+h2{font-size:58px;max-width:1700px}
+h2 em,h1 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{font-size:30px;line-height:1.4;color:#c9c8c0;max-width:1180px;margin-top:26px;font-weight:400}
+.lead b{color:var(--tx);font-weight:600}
+.src{font-family:var(--mono);font-size:15px;color:var(--faint);letter-spacing:.02em}
+.src b{color:var(--mut);font-weight:500}
+
+/* révélation en cascade */
+.rv{opacity:0;transform:translateY(26px);filter:blur(6px);transition:opacity .8s cubic-bezier(.2,.7,.1,1),transform .8s cubic-bezier(.2,.7,.1,1),filter .8s}
+.slide.on .rv{opacity:1;transform:none;filter:none;transition-delay:calc(var(--d,0) * 90ms + 120ms)}
+.frag{opacity:0;transform:translateY(30px) scale(.98);transition:all .7s cubic-bezier(.2,.7,.1,1)}
+.frag.in{opacity:1;transform:none}
+
+.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line2);border-radius:22px;padding:30px 34px;position:relative;overflow:hidden}
+.card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(600px 200px at 0 0,rgba(255,255,255,.05),transparent 70%)}
+.card h4{font-family:var(--mono);font-size:15px;letter-spacing:.16em;text-transform:uppercase;color:var(--mut);font-weight:500;margin-bottom:14px}
+.big{font-size:92px;font-weight:800;letter-spacing:-.045em;line-height:1}
+.big small{font-size:.45em;letter-spacing:-.02em;color:var(--mut);font-weight:600;margin-left:6px}
+.gr{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.note{font-size:19px;line-height:1.38;color:#b5b4ad;margin-top:10px}
+.note b{color:var(--tx);font-weight:600}
+.tag{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:14px;letter-spacing:.1em;text-transform:uppercase;padding:6px 11px;border-radius:999px;border:1px solid var(--line2);color:var(--mut)}
+.tag.g{color:var(--green);border-color:rgba(61,220,151,.35)}
+.tag.o{color:var(--am);border-color:rgba(255,130,4,.4)}
+.tag.r{color:#ff6b5b;border-color:rgba(255,80,60,.4)}
+.dot{width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 12px currentColor}
+
+/* barres horizontales */
+.hb{display:grid;grid-template-columns:300px 1fr 130px;align-items:center;gap:20px;margin:10px 0;font-size:21px}
+.hb .t{color:#cfcec6}
+.hb .t small{display:block;font-family:var(--mono);font-size:13px;color:var(--faint);letter-spacing:.04em;margin-top:3px}
+.hb .tr{height:34px;background:rgba(255,255,255,.04);border-radius:8px;overflow:hidden}
+.hb .tr i{display:block;height:100%;width:0;border-radius:8px;background:#3a3a46;transition:width 1.3s cubic-bezier(.2,.7,.1,1)}
+.hb.us .tr i{background:var(--grad);box-shadow:0 0 30px rgba(250,80,15,.5)}
+.hb.ok .tr i{background:#5b5b6a}
+.hb.best .tr i{background:repeating-linear-gradient(135deg,#2f6b55 0 10px,#285a48 10px 20px)}
+.hb .v{font-family:var(--mono);font-size:24px;font-weight:700;text-align:right}
+.hb.us .v{color:var(--am)}
+
+/* ---------- slide 1 : titre ---------- */
+#s1 h1{font-size:176px;margin-top:40px}
+#s1 .sub{font-size:40px;color:#d2d1c9;margin-top:40px;font-weight:500;letter-spacing:-.01em}
+#s1 .sub span{color:var(--am)}
+#s1 .stack{display:flex;gap:14px;margin-top:70px;flex-wrap:wrap}
+#s1 .stack div{border:1px solid var(--line2);border-radius:14px;padding:16px 22px;font-size:22px;display:flex;flex-direction:column;gap:4px;background:rgba(255,255,255,.02)}
+#s1 .stack small{font-family:var(--mono);font-size:13px;color:var(--faint);letter-spacing:.12em;text-transform:uppercase}
+#s1 .orb{position:absolute;right:60px;top:170px;width:700px;height:700px}
+
+/* ---------- slide 2 : le problème ---------- */
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:60px}
+.duo .card{padding:40px 44px;min-height:300px}
+.duo .card .ic{font-size:54px;margin-bottom:22px}
+.duo .card h3{font-size:42px;letter-spacing:-.025em;font-weight:700;margin-bottom:14px}
+.duo .card.lo{border-color:rgba(255,80,60,.35)}
+.duo .card.hi{border-color:rgba(255,175,1,.3)}
+.qline{margin-top:38px;display:flex;gap:16px;align-items:center;font-size:28px;color:#cfcec6}
+.qline b{color:var(--tx)}
+.qline .chip{font-family:var(--mono);font-size:20px;padding:10px 16px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid var(--line2);color:var(--tx)}
+
+
+/* ---------- du chiffre à la décision ---------- */
+#s2b h2{font-size:70px;max-width:1700px}
+.n2d{display:grid;grid-template-columns:1fr 80px 1.4fr;gap:18px;align-items:stretch;margin-top:36px}
+.n2d .card{padding:28px 34px}
+.n2d .fc .big{font-size:96px}
+.n2d .qrow{display:flex;justify-content:space-between;font-family:var(--mono);font-size:21px;padding:7px 0;border-top:1px solid var(--line);color:var(--mut)}
+.n2d .qrow b{color:var(--tx)}
+.n2d .qrow.cap b{color:#ff6b5b}
+.n2d .qrow.over b{color:var(--am)}
+.n2d .mini{width:100%;height:96px;margin-top:8px}
+.n2d .arrow{display:grid;place-items:center;font-size:80px;font-weight:300;color:var(--am)}
+.n2d blockquote{font-size:34px;line-height:1.3;font-weight:600;letter-spacing:-.015em;color:var(--tx)}
+.n2d mark{background:none;color:var(--am)}
+.n2d .alloc{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:22px}
+.n2d .alloc div{border:1px solid var(--line2);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:4px;background:rgba(255,255,255,.02)}
+.n2d .alloc span{font-family:var(--mono);font-weight:700;font-size:19px}
+.n2d .alloc small{font-family:var(--mono);font-size:12px;white-space:nowrap;color:var(--mut)}
+.n2d .alloc b{font-size:26px}
+.n2d .alloc .new{border-color:var(--am);background:rgba(255,130,4,.1);box-shadow:0 0 40px -10px rgba(250,80,15,.7)}
+
+/* ---------- slide 3 : architecture ---------- */
+.arch{margin-top:44px;position:relative;flex:1}
+.orch{display:flex;align-items:center;gap:20px;border:1px solid rgba(250,80,15,.5);border-radius:18px;padding:20px 28px;background:linear-gradient(90deg,rgba(250,80,15,.14),rgba(250,80,15,.03))}
+.orch .nm{font-size:30px;font-weight:700}
+.orch .md{font-family:var(--mono);font-size:16px;color:var(--am)}
+.orch .ds{font-size:21px;color:#c9c8c0;margin-left:auto}
+.pipe{display:grid;grid-template-columns:repeat(6,1fr);gap:18px;margin-top:22px;position:relative}
+.node{border:1px solid var(--line2);border-radius:18px;padding:22px 20px;background:var(--card);position:relative;min-height:238px;display:flex;flex-direction:column}
+.node .ix{font-family:var(--mono);font-size:14px;color:var(--faint)}
+.node .em{font-size:36px;margin:10px 0 8px}
+.node .nm{font-size:25px;font-weight:700;letter-spacing:-.01em}
+.node .md{font-family:var(--mono);font-size:14px;color:var(--am);margin-top:4px}
+.node .ds{font-size:18px;color:#b5b4ad;margin-top:10px;line-height:1.35}
+.node .crit{margin-top:auto;padding-top:12px;font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+.node.h{border-color:rgba(61,220,151,.45);background:linear-gradient(180deg,rgba(61,220,151,.1),var(--card))}
+.node.neg{border-color:rgba(185,140,255,.4)}
+.pipe .ar{position:absolute;top:50%;width:18px;height:2px;background:var(--am);opacity:.8}
+.bus{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:22px}
+.bus div{border:1px dashed var(--line2);border-radius:16px;padding:18px 26px;display:flex;align-items:center;gap:18px;font-size:21px;color:#c9c8c0}
+.bus b{font-size:24px;color:var(--tx)}
+.bus .tag{margin-left:auto}
+.flowline{position:absolute;left:0;right:0;top:-11px;height:2px;background:linear-gradient(90deg,transparent,var(--am),transparent);background-size:40% 100%;background-repeat:no-repeat;animation:flow 2.6s linear infinite;opacity:.9}
+@keyframes flow{from{background-position:-40% 0}to{background-position:140% 0}}
+
+/* ---------- grilles des critères ---------- */
+.g2{display:grid;grid-template-columns:1.25fr 1fr;gap:24px;margin-top:34px;flex:1;min-height:0}
+.col{display:flex;flex-direction:column;gap:20px;min-height:0}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.kpis .card{padding:22px 28px}
+.kpis .big{font-size:62px}
+
+/* agents */
+.roles{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.role{border:1px solid var(--line2);border-radius:16px;padding:18px 20px;background:var(--card)}
+.role .hd{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:700}
+.role .md{font-family:var(--mono);font-size:13px;color:var(--am);margin-top:4px}
+.role .ds{font-size:17px;color:#b0afa8;margin-top:8px;line-height:1.35}
+.role.neg{border-color:rgba(185,140,255,.45)}
+.role.hum{border-color:rgba(61,220,151,.5);background:linear-gradient(180deg,rgba(61,220,151,.1),var(--card))}
+.role.code{border-style:dashed}
+.chat{display:flex;flex-direction:column;gap:10px}
+.msg{border-radius:14px;padding:11px 16px;font-size:18px;line-height:1.35;max-width:92%}
+.msg small{display:block;font-family:var(--mono);font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
+.msg.a{background:rgba(255,130,4,.1);border:1px solid rgba(255,130,4,.3)}
+.msg.a small{color:var(--am)}
+.msg.b{background:rgba(185,140,255,.1);border:1px solid rgba(185,140,255,.3);align-self:flex-end}
+.msg.b small{color:var(--violet)}
+.msg.c{background:rgba(61,220,151,.08);border:1px solid rgba(61,220,151,.35)}
+.msg.c small{color:var(--green)}
+
+/* observabilité : trace */
+.trace{font-family:var(--mono);font-size:17px}
+.trace .row{display:grid;grid-template-columns:230px 1fr 120px;gap:14px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
+.trace .row span:first-child{color:#c9c8c0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trace .row .tl{height:14px;position:relative}
+.trace .row .tl i{position:absolute;top:0;bottom:0;border-radius:4px;background:var(--am);width:0;transition:width 1s cubic-bezier(.2,.7,.1,1)}
+.trace .row .tl i.m{background:var(--violet)}
+.trace .row .tl i.s{background:var(--blue)}
+.trace .row .tl i.h{background:var(--green)}
+.trace .row .t{text-align:right;color:var(--mut)}
+.days{display:grid;grid-template-columns:repeat(15,1fr);gap:6px;margin-top:6px}
+.days a{aspect-ratio:1;border-radius:7px;background:rgba(61,220,151,.18);border:1px solid rgba(61,220,151,.4);display:grid;place-items:center;font-family:var(--mono);font-size:13px;color:#9be8c6;text-decoration:none;transform:scale(.6);opacity:0;transition:transform .5s cubic-bezier(.3,1.6,.5,1),opacity .4s}
+.days a.d{background:rgba(255,130,4,.18);border-color:rgba(255,130,4,.5);color:#ffc07a}
+.days a.b{background:rgba(74,168,255,.18);border-color:rgba(74,168,255,.5);color:#a9d4ff}
+.slide.on .days a{transform:none;opacity:1}
+.legend{display:flex;gap:22px;margin-top:14px;font-size:16px;color:var(--mut)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:8px;vertical-align:-1px}
+
+/* clickhouse : code */
+pre.sql{font-family:var(--mono);font-size:15px;line-height:1.42;color:#d6d5cd;background:#0a0a0e;border:1px solid var(--line2);border-radius:18px;padding:26px 30px;white-space:pre;overflow:hidden}
+pre.sql .k{color:#ff9d4d}
+pre.sql .f{color:#7cc4ff}
+pre.sql .s{color:#9be8c6}
+pre.sql .c{color:#5d5d68}
+.tables{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tables div{border:1px solid var(--line2);border-radius:12px;padding:12px 16px;font-family:var(--mono);font-size:17px;color:var(--tx);background:var(--card)}
+.tables div small{display:block;font-family:var(--sans);font-size:15px;color:var(--mut);margin-top:3px}
+
+/* honnêteté */
+.miss{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:34px}
+.miss .card{padding:28px 32px}
+.miss .card h3{font-size:30px;letter-spacing:-.02em;margin:10px 0 8px;font-weight:700}
+.miss .vs{font-family:var(--mono);font-size:22px;color:var(--tx);margin-top:6px}
+.miss .vs b{color:var(--am)}
+
+/* transition */
+#s10{justify-content:center;align-items:center;text-align:center}
+#s10 .q{font-size:126px;font-weight:900;letter-spacing:-.045em;line-height:1;max-width:1650px}
+#s10 .hand{font-size:150px;display:inline-block;animation:wave 1.6s ease-in-out infinite;transform-origin:70% 90%}
+@keyframes wave{0%,100%{transform:rotate(0)}25%{transform:rotate(-14deg)}50%{transform:rotate(10deg)}75%{transform:rotate(-6deg)}}
+#s10 .hint{font-family:var(--mono);font-size:22px;letter-spacing:.2em;text-transform:uppercase;color:var(--mut);margin-top:40px}
+#s10 .check{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 50%,rgba(250,80,15,.35),var(--bg) 62%);opacity:0;pointer-events:none;transition:opacity .6s}
+#s10 .check.in{opacity:1;pointer-events:auto}
+#s10 .check h2{font-size:210px;letter-spacing:-.06em;max-width:none}
+#s10 .check .vs{display:flex;gap:40px;align-items:center;margin-top:40px;font-size:44px;font-weight:700}
+#s10 .check .vs span{padding:18px 34px;border-radius:18px;border:1px solid var(--line2);background:rgba(0,0,0,.35)}
+#s10 .check .vs i{font-style:normal;font-family:var(--mono);color:var(--am)}
+#s10 .go{margin-top:56px;display:inline-flex;align-items:center;gap:18px;font-size:34px;font-weight:700;color:#111;background:var(--grad);padding:24px 44px;border-radius:16px;text-decoration:none;box-shadow:0 20px 80px -10px rgba(250,80,15,.8);transition:transform .3s}
+#s10 .go:hover{transform:translateY(-3px)}
+#s10 .go span{transition:transform .3s}
+#s10 .go:hover span{transform:translateX(8px)}
+#s10 .check .src{margin-top:26px}
+
+/* notes de l'orateur */
+#notes{position:fixed;left:0;right:0;bottom:0;max-height:34vh;overflow:auto;background:rgba(10,10,14,.96);border-top:1px solid var(--line2);padding:18px 28px;font-size:17px;line-height:1.5;color:#d6d5cd;display:none;z-index:20}
+#notes.on{display:block}
+#notes h5{font-family:var(--mono);font-size:12px;letter-spacing:.16em;color:var(--am);text-transform:uppercase;margin-bottom:6px}
+#help{position:fixed;right:16px;bottom:12px;font-family:var(--mono);font-size:11px;color:#444;z-index:10;letter-spacing:.06em}
+
+/* ---------- DA : mélange Mistral (aplats, angles vifs, grille fine, blocs pixel) × notre dégradé ---------- */
+:root{--bg:#101013;--bg2:#1a1a1e;--card:#151518;--card2:#151518;--line:rgba(250,250,244,.06);--line2:#3a3a44;--tx:#fafaf4;--mut:#a1a1aa;--faint:#6d6d78;--r:6px}
+#stage::before{background-size:64px 64px;mask-image:none;opacity:.8}
+.glow{opacity:.1!important}
+.card,.msg,.role,.node,.miss .card,.duo .card,#rubric .c,.kick .pts,.days a,.hb .tr,.chip,.qline .chip,pre.sql,#s10 .go,.kpis .card{border-radius:var(--r)!important}
+.card{background:var(--card)!important;border:1px solid var(--line2)!important;box-shadow:none!important}
+.card::before{content:"";position:absolute;left:0;top:0;width:34px;height:3px;background:var(--grad)}
+h1,h2{letter-spacing:-.04em;font-weight:700}
+.kick{font-size:17px;letter-spacing:.14em;color:#ffaf01}
+.kick .pts{font-family:var(--mono);color:#101013}
+#rubric .c{background:transparent;border-color:var(--line2)}
+.pixbar{position:absolute;left:0;right:0;top:0;height:14px;display:flex;z-index:6;pointer-events:none}
+.pixbar i{flex:1;height:100%}
+.pixcol{position:absolute;right:0;top:140px;width:14px;display:flex;flex-direction:column;z-index:6;pointer-events:none}
+.pixcol i{height:34px;margin-bottom:6px}
+.src a{color:#ffaf01;text-decoration:underline;text-underline-offset:3px}</style>
+</head>
+<body>
+<div id="viewport"><div id="stage"><div class="pixbar"><i style="background:#ffd800;opacity:0.25"></i><i style="background:#ffd800;opacity:1"></i><i style="background:#ffd800;opacity:1"></i><i style="background:#ffd800;opacity:1"></i><i style="background:#ffd800;opacity:1"></i><i style="background:#ffd800;opacity:0.25"></i><i style="background:#ffd800;opacity:1"></i><i style="background:#ffd800;opacity:1"></i><i style="background:#ffaf01;opacity:1"></i><i style="background:#ffaf01;opacity:1"></i><i style="background:#ffaf01;opacity:0.25"></i><i style="background:#ffaf01;opacity:1"></i><i style="background:#ffaf01;opacity:1"></i><i style="background:#ffaf01;opacity:1"></i><i style="background:#ffaf01;opacity:1"></i><i style="background:#ffaf01;opacity:0.25"></i><i style="background:#ff8204;opacity:1"></i><i style="background:#ff8204;opacity:1"></i><i style="background:#ff8204;opacity:1"></i><i style="background:#ff8204;opacity:1"></i><i style="background:#ff8204;opacity:0.25"></i><i style="background:#ff8204;opacity:1"></i><i style="background:#ff8204;opacity:1"></i><i style="background:#ff8204;opacity:1"></i><i style="background:#fa500f;opacity:1"></i><i style="background:#fa500f;opacity:0.25"></i><i style="background:#fa500f;opacity:1"></i><i style="background:#fa500f;opacity:1"></i><i style="background:#fa500f;opacity:1"></i><i style="background:#fa500f;opacity:1"></i><i style="background:#fa500f;opacity:0.25"></i><i style="background:#fa500f;opacity:1"></i><i style="background:#e61300;opacity:1"></i><i style="background:#e61300;opacity:1"></i><i style="background:#e61300;opacity:1"></i><i style="background:#e61300;opacity:0.25"></i><i style="background:#e61300;opacity:1"></i><i style="background:#e61300;opacity:1"></i><i style="background:#e61300;opacity:1"></i><i style="background:#e61300;opacity:1"></i><i style="background:#c4001d;opacity:0.25"></i><i style="background:#c4001d;opacity:1"></i><i style="background:#c4001d;opacity:1"></i><i style="background:#c4001d;opacity:1"></i><i style="background:#c4001d;opacity:1"></i><i style="background:#c4001d;opacity:0.25"></i><i style="background:#c4001d;opacity:1"></i><i style="background:#c4001d;opacity:1"></i></div><div class="pixcol"><i style="background:#ffd800"></i><i style="background:#ffaf01"></i><i style="background:#ff8204"></i><i style="background:#fa500f"></i><i style="background:#e61300"></i><i style="background:#c4001d"></i></div>
+  <div class="glow g1"></div><div class="glow g2"></div>
+  <svg id="grain" width="100%" height="100%"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" stitchTiles="stitch"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>
+
+  <div class="top">
+    <div class="brand"><div class="pix" id="pix"></div><span><b>Ahead of Time</b> · Track 3 — The plant room</span></div>
+    <div id="counter"><span id="cnum">01 / 11</span><div class="bar"><i id="cbar"></i></div></div>
+  </div>
+
+  <!-- 1 · TITRE -->
+  <section class="slide" id="s1" data-r="-1">
+    <svg class="orb" viewBox="0 0 700 700" aria-hidden="true">
+      <defs><linearGradient id="og" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd800"/><stop offset=".5" stop-color="#fa500f"/><stop offset="1" stop-color="#c4001d"/></linearGradient></defs>
+      <g fill="none" stroke="url(#og)" stroke-width="1.2" opacity=".55">
+        <circle cx="350" cy="350" r="330" stroke-dasharray="2 10"/>
+        <circle cx="350" cy="350" r="260"/>
+        <circle cx="350" cy="350" r="190" stroke-dasharray="40 14"/>
+      </g>
+      <g id="orbcurve"></g>
+    </svg>
+    <div class="kick rv" style="--d:0"><span class="ln"></span><span data-fr="Mistral × ClickHouse × Langfuse · Paris, 5 déc. 2026">Mistral × ClickHouse × Langfuse · Paris, 5 Dec 2026</span></div>
+    <h1 class="rv" style="--d:1" data-fr="Tenir le réseau<br><em>du Texas.</em>">Hold the<br><em>Texas grid.</em></h1>
+    <p class="sub rv" style="--d:2" data-fr="Timestral prévoit. Des agents Mistral planifient. <span>Un humain signe.</span>">Timestral forecasts. Mistral agents plan. <span>A human signs.</span></p>
+    <div class="stack">
+      <div class="rv" style="--d:3"><small data-fr="prévision">forecast</small>Timestral-123M</div>
+      <div class="rv" style="--d:4"><small data-fr="orchestration">orchestration</small>Mistral Large</div>
+      <div class="rv" style="--d:5"><small data-fr="négociation">negotiation</small>Mistral Medium ×2</div>
+      <div class="rv" style="--d:6"><small data-fr="données · SQL">data · SQL</small>ClickHouse</div>
+      <div class="rv" style="--d:7"><small data-fr="traces · évals">traces · evals</small>Langfuse</div>
+    </div>
+  </section>
+
+  <!-- 2 · LE PROBLÈME -->
+  <section class="slide" id="s2" data-r="-1">
+    <div class="kick rv" style="--d:0"><span class="ln"></span><span data-fr="Le problème">The problem</span></div>
+    <h2 class="rv" style="--d:1" data-fr="Demain, 18 h. De combien d'électricité <em>le Texas aura-t-il besoin ?</em>">Tomorrow, 6 pm. How much power <em>will Texas need?</em></h2>
+    <div class="duo">
+      <div class="card lo rv" style="--d:2"><div class="ic">🌑</div><h3 data-fr="Trop bas : le noir.">Guess too low: darkness.</h3><p class="note" data-fr="Des zones coupées, comme en <b>février 2021</b>, quand ERCOT a dû délester tout l'État.">Zones go dark, like in <b>February 2021</b>, when ERCOT had to shed load across the state.</p></div>
+      <div class="card hi rv" style="--d:3"><div class="ic">💸</div><h3 data-fr="Trop haut : l'argent brûlé.">Guess too high: burnt money.</h3><p class="note" data-fr="On paie des centrales de réserve qui tournent <b>pour rien</b>.">You pay for reserve plants that run <b>for nothing</b>.</p></div>
+    </div>
+    <div class="qline rv" style="--d:4"><span class="chip" data-fr="8 zones ERCOT">8 ERCOT zones</span><span class="chip" data-fr="24 heures">24 hours</span><span class="chip" data-fr="4 × 500 MW de réserve">4 × 500 MW reserve</span><span data-fr="→ <b>une décision : où placer la réserve ?</b>">→ <b>one decision: where does the reserve go?</b></span></div>
+  </section>
+
+  <!-- 2b · DU CHIFFRE À LA DÉCISION (slide « What we want to see » des consignes), run_ebfa570f45 -->
+  <section class="slide" id="s2b" data-r="0,4">
+    <div class="kick rv" style="--d:0"><span class="ln"></span><span data-fr="Ce que le jury veut voir · du chiffre à la décision">What the jury wants to see · from a number to a decision</span></div>
+    <h2 class="rv" style="--d:1" data-fr="Une prévision. <em>Puis la phrase que nos agents écrivent.</em>">A forecast. <em>Then the sentence<br>our agents write.</em></h2>
+    <div class="n2d">
+      <div class="card fc rv" style="--d:2">
+        <h4 data-fr="Prévision · FAR_WEST · 20 nov. 2026 · pic à 14 h">Forecast · FAR_WEST · 20 Nov 2026 · peak at 2 pm</h4>
+        <div class="big"><span data-count="7428">0</span><small>MW</small></div>
+        <p class="note" data-fr="médiane Timestral-123M">Timestral-123M median</p>
+        <div class="qrow"><span>q90</span><b>7,623 MW</b></div>
+        <div class="qrow cap"><span data-fr="capacité">capacity</span><b>7,284 MW</b></div>
+        <div class="qrow over"><span data-fr="dépassement à q90">over at q90</span><b>+339 MW</b></div>
+        <svg class="mini" viewBox="0 0 520 150" aria-hidden="true">
+          <path d="M0 120 C60 115 100 95 150 70 C200 45 230 30 260 28 C300 26 330 40 380 70 C430 100 470 115 520 120 L520 132 C470 128 430 116 380 92 C330 66 300 56 260 58 C230 60 200 70 150 92 C100 112 60 126 0 130Z" fill="url(#og)" opacity=".2"/>
+          <path d="M0 125 C60 121 100 104 150 81 C200 58 230 44 260 43 C300 42 330 54 380 81 C430 108 470 122 520 126" fill="none" stroke="url(#og)" stroke-width="3"/>
+          <line x1="0" x2="520" y1="50" y2="50" stroke="#e61300" stroke-dasharray="7 7"/>
+          <text x="4" y="42" fill="#ff6b5b" font-family="JetBrains Mono" font-size="13" data-fr="capacité">capacity</text>
+        </svg>
+      </div>
+      <div class="arrow rv" style="--d:3">→</div>
+      <div class="card px rv" style="--d:4">
+        <h4 data-fr="Prescription · écrite par le rédacteur (mistral-medium), tour 2">Prescription · written by the drafter (mistral-medium), round 2</h4>
+        <blockquote data-fr="« Priorisation des zones avec les plus grands déficits (COAST, NORTH_C, SOUTH_C) et inclusion de <mark>FAR_WEST</mark> pour maximiser le gain net (<mark>339 MW</mark>) tout en respectant le budget. »">“Prioritise the zones with the largest deficits (COAST, NORTH_C, SOUTH_C) and include <mark>FAR_WEST</mark> to maximise the net gain (<mark>339 MW</mark>) while staying on budget.”</blockquote>
+        <div class="alloc">
+          <div><span>COAST</span><small>q90 14,301 · cap 13,765</small><b>⚡</b></div>
+          <div class="new"><span>FAR_WEST</span><small>q90 7,623 · cap 7,284</small><b>⚡</b></div>
+          <div><span>NORTH_C</span><small>q90 15,398 · cap 14,921</small><b>⚡</b></div>
+          <div><span>SOUTH_C</span><small>q90 8,915 · cap 8,528</small><b>⚡</b></div>
+        </div>
+        <p class="src" style="margin-top:16px" data-fr="Texte original en français, sans retouche · ClickHouse agent_runs, run_ebfa570f45, étape 7 · <b>approuvé par un humain</b> (étape 10)">Original text in French, translated · ClickHouse agent_runs, run_ebfa570f45, step 7 · <b>approved by a human</b> (step 10)</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 · ARCHITECTURE -->
+  <section class="slide" id="s3" data-r="-1">
+    <div class="kick rv" style="--d:0"><span class="ln"></span><span data-fr="Architecture">Architecture</span></div>
+    <h2 class="rv" style="--d:1" data-fr="Une question entre. <em>Une décision signée sort.</em>">One question in. <em>One signed decision out.</em></h2>
+    <div class="arch">
+      <div class="orch rv" style="--d:2"><span style="font-size:34px">🎼</span><div><div class="nm" data-fr="Orchestrateur">Orchestrator</div><div class="md">mistral-large-latest</div></div><div class="ds" data-fr="Planifie, distribue chaque étape, rend l'avis final">Plans, hands out each step, makes the final call</div></div>
+      <div class="pipe">
+        <div class="flowline"></div>
+        <div class="node rv" style="--d:3"><span class="ix">01</span><span class="em">🗄️</span><span class="nm" data-fr="Données">Data</span><span class="md">SQL · ClickHouse</span><span class="ds" data-fr="Historique jusqu'à minuit, jamais après">History up to midnight, never after</span><span class="crit">ClickHouse · 15</span></div>
+        <div class="node rv" style="--d:4"><span class="ix">02</span><span class="em">📈</span><span class="nm" data-fr="Prévision">Forecast</span><span class="md">Timestral-123M</span><span class="ds" data-fr="Médiane + bande q10–q90, 8 zones × 24 h">Median + q10–q90 band, 8 zones × 24 h</span><span class="crit" data-fr="Prévision · 25">Forecast · 25</span></div>
+        <div class="node rv" style="--d:5"><span class="ix">03</span><span class="em">🔍</span><span class="nm" data-fr="Critique">Critic</span><span class="md" data-fr="contrôle de la bande">band check</span><span class="ds" data-fr="Peut-on s'y fier ? Sinon : rejet">Can we trust it? If not: reject</span><span class="crit" data-fr="Éval · 20">Eval · 20</span></div>
+        <div class="node neg rv" style="--d:6"><span class="ix">04</span><span class="em">✍️ ⚖️</span><span class="nm" data-fr="Négociation">Negotiation</span><span class="md">mistral-medium ×2</span><span class="ds" data-fr="Rédacteur ⇄ critique, 2 tours max">Drafter ⇄ critic, 2 rounds max</span><span class="crit" data-fr="Multi-agents · 25">Multi-agent · 25</span></div>
+        <div class="node rv" style="--d:7"><span class="ix">05</span><span class="em">🛡️</span><span class="nm" data-fr="Garde-fou">Guardrail</span><span class="md" data-fr="code, pas de LLM">code, no LLM</span><span class="ds" data-fr="Vérifie budget et arithmétique">Checks budget and arithmetic</span><span class="crit" data-fr="Multi-agents · 25">Multi-agent · 25</span></div>
+        <div class="node h rv" style="--d:8"><span class="ix">06</span><span class="em">🧑</span><span class="nm" data-fr="Humain">Human</span><span class="md">waiting_human</span><span class="ds" data-fr="Approuve ou refuse. Rien ne part sans lui">Approves or refuses. Nothing ships without it</span><span class="crit" data-fr="Décision · 15">Decision · 15</span></div>
+      </div>
+      <div class="bus">
+        <div class="rv" style="--d:9"><span style="font-size:28px">🗄️</span><b>ClickHouse</b><span data-fr="données, prévisions, sorties d'agents, décisions">data, forecasts, agent outputs, decisions</span></div>
+        <div class="rv" style="--d:10"><span style="font-size:28px">🔭</span><b>Langfuse</b><span data-fr="1 trace par run, 1 étape par agent, coût, score">1 trace per run, 1 span per agent, cost, score</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 · PRÉVISION ET PRESCRIPTION -->
+  <section class="slide" id="s4" data-r="0">
+    <div class="kick rv" style="--d:0"><span class="pts">25 PTS</span><span data-fr="Critère 1 · Prévision et prescription">Criterion 1 · Forecast & prescription</span></div>
+    <h2 class="rv" style="--d:1" data-fr="<em>4,2 %</em> d'erreur par zone, sur des jours que Timestral n'a jamais vus.">
+      <em>4.2 %</em> error per zone, on days Timestral never saw.</h2>
+    <div class="g2">
+      <div class="col">
+        <div class="card rv" style="--d:2">
+          <h4 data-fr="Erreur moyenne par zone (MAPE) · plus court = mieux">Mean error per zone (MAPE) · shorter is better</h4>
+          <div class="hb us"><span class="t">Timestral-123M<small data-fr="zéro entraînement + météo prévue la veille">zero training + day-ahead weather</small></span><span class="tr"><i data-w="4.2"></i></span><span class="v">4.2 %</span></div>
+          <div class="hb"><span class="t" data-fr="Courbe de la veille">Yesterday's curve</span><span class="tr"><i data-w="6.4"></i></span><span class="v">6.4 %</span></div>
+          <div class="hb"><span class="t" data-fr="Même heure, semaine d'avant">Same hour last week</span><span class="tr"><i data-w="8.9"></i></span><span class="v">8.9 %</span></div>
+          <p class="src" style="margin-top:14px" data-fr="<b>Test pré-enregistré</b> · 32 jours, 1 nov. → 2 déc. 2026, après la sortie de Timestral (15 oct.) · champion figé avant le test (docs/prereg-texas.md) · holdout du jury : une commande (forecast_day.py &lt;date&gt;) prévoit, ClickHouse stocke, la vue SQL note"><b>Pre-registered test</b> · 32 days, 1 Nov → 2 Dec 2026, after Timestral's release (15 Oct) · champion frozen before the test (docs/prereg-texas.md) · judges' holdout: one command (forecast_day.py &lt;date&gt;) forecasts, ClickHouse stores, the SQL view scores</p>
+        </div>
+        <div class="card rv" style="--d:3">
+          <h4 data-fr="De la prévision à la prescription">From forecast to prescription</h4>
+          <p class="note" style="margin-top:0" data-fr="Là où <b>la bande q90 franchit la ligne de capacité</b>, il y a un risque. Un risque appelle une décision : <b>quelles zones reçoivent les 4 unités de réserve</b>. Chaque plan est <b>approuvé par un humain</b> avant d'être appliqué.">Where <b>the q90 band crosses the capacity line</b>, there is a risk. A risk calls for a decision: <b>which zones get the 4 reserve units</b>. Every plan is <b>approved by a human</b> before it applies.</p>
+        </div>
+      </div>
+      <div class="col">
+        <div class="kpis">
+          <div class="card rv" style="--d:3"><h4 data-fr="Bande q10–q90">q10–q90 band</h4><div class="big gr"><span data-count="79.5" data-dec="1">0</span><small>%</small></div><p class="note" data-fr="du réel dans la bande. Cible : <b>80 %</b>. Calibrée.">of reality inside the band. Target: <b>80 %</b>. Calibrated.</p></div>
+          <div class="card rv" style="--d:4"><h4 data-fr="Zones × heures">Zones × hours</h4><div class="big"><span data-count="192">0</span></div><p class="note" data-fr="valeurs par prévision, <b>8 zones × 24 h</b>, chacune avec sa bande.">values per forecast, <b>8 zones × 24 h</b>, each with its band.</p></div>
+        </div>
+        <div class="card rv" style="--d:5">
+          <h4 data-fr="Pas de fuite du futur">No leak from the future</h4>
+          <p class="note" style="margin-top:0" data-fr="La météo utilisée est la <b>prévision émise la veille</b>, pas la température observée. Avec l'observée : 4,10 % au lieu de 4,15 %.">The weather input is the <b>forecast issued the day before</b>, not the observed temperature. With observed: 4.10 % instead of 4.15 %.</p>
+        </div>
+        <div class="card rv" style="--d:6;border-color:rgba(255,80,60,.35)">
+          <h4 style="color:#ff8a7d" data-fr="Ce qu'on ne cache pas">What we don't hide</h4>
+          <p class="note" style="margin-top:0" data-fr="Le prévisionniste d'ERCOT reste meilleur sur le total de l'État : <b>1,1 % contre 2,1 %</b>. Mais il ne publie ni les 8 zones, ni de bande.">ERCOT's own forecaster still wins on the state total: <b>1.1 % vs 2.1 %</b>. But it publishes neither the 8 zones nor a band.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 · MULTI-AGENTS -->
+  <section class="slide" id="s5" data-r="1">
+    <div class="kick rv" style="--d:0"><span class="pts">25 PTS</span><span data-fr="Critère 2 · Conception multi-agents">Criterion 2 · Multi-agent design</span></div>
+    <h2 class="rv" style="--d:1" data-fr="Les agents débattent. <em>Le code vérifie. L'humain signe.</em>">The agents argue. <em>The code checks. The human signs.</em></h2>
+    <div class="g2" style="grid-template-columns:1.3fr 1fr">
+      <div class="col">
+        <div class="roles">
+          <div class="role rv" style="--d:2"><div class="hd">🎼 <span data-fr="Orchestrateur">Orchestrator</span></div><div class="md">Mistral Large</div><div class="ds" data-fr="Planifie et passe la main à chaque rôle">Plans and hands off to each role</div></div>
+          <div class="role rv" style="--d:3"><div class="hd">🗄️ <span data-fr="Données">Data</span></div><div class="md">SQL</div><div class="ds" data-fr="Interroge ClickHouse, coupé à minuit">Queries ClickHouse, cut at midnight</div></div>
+          <div class="role rv" style="--d:4"><div class="hd">📈 <span data-fr="Prévision">Forecast</span></div><div class="md">Timestral</div><div class="ds" data-fr="Médiane + bande, 8 zones">Median + band, 8 zones</div></div>
+          <div class="role rv" style="--d:5"><div class="hd">🔍 <span data-fr="Critique">Critic</span></div><div class="md" data-fr="rejoue les jours récents">replays recent days</div><div class="ds" data-fr="Peut <b>rejeter</b> la prévision">Can <b>reject</b> the forecast</div></div>
+          <div class="role neg rv" style="--d:6"><div class="hd">✍️ <span data-fr="Rédacteur">Drafter</span></div><div class="md">Mistral Medium</div><div class="ds" data-fr="Propose où va la réserve">Proposes where the reserve goes</div></div>
+          <div class="role neg rv" style="--d:7"><div class="hd">⚖️ <span data-fr="Critique d'allocation">Allocation critic</span></div><div class="md">Mistral Medium</div><div class="ds" data-fr="Conteste, 2 tours max">Challenges, 2 rounds max</div></div>
+          <div class="role code rv" style="--d:8"><div class="hd">🛡️ <span data-fr="Garde-fou">Guardrail</span></div><div class="md" data-fr="code Python">Python code</div><div class="ds" data-fr="Budget et chiffres vérifiés">Budget and numbers checked</div></div>
+          <div class="role hum rv" style="--d:9;grid-column:span 2"><div class="hd">🧑 <span data-fr="Humain : arrêt obligatoire">Human: mandatory stop</span></div><div class="md">status = waiting_human</div><div class="ds" data-fr="Le run s'arrête et attend. « J'approuve » ou « Je refuse » est écrit dans ClickHouse (agent_runs, human_decision).">The run stops and waits. "Approve" or "Refuse" is written to ClickHouse (agent_runs, human_decision).</div></div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="card rv" style="--d:4">
+          <h4 data-fr="Run réelle · 20 nov. 2026 · run_ebfa570f45">Real run · 20 Nov 2026 · run_ebfa570f45</h4>
+          <div class="chat">
+            <div class="msg a"><small data-fr="✍️ Rédacteur · tour 1">✍️ Drafter · round 1</small><span data-fr="COAST ×2 · NORTH_C · SOUTH_C">COAST ×2 · NORTH_C · SOUTH_C</span></div>
+            <div class="msg b"><small data-fr="⚖️ Critique · objection">⚖️ Critic · objection</small><span data-fr="« FAR_WEST gagne <b>339 MW</b> avec une centrale. COAST n'en perd que <b>37</b>. »">“FAR_WEST gains <b>339 MW</b> with one plant. COAST only loses <b>37</b>.”</span></div>
+            <div class="msg c"><small data-fr="✅ Plan final · tour 2">✅ Final plan · round 2</small><span data-fr="COAST · <b>FAR_WEST</b> · NORTH_C · SOUTH_C — le garde-fou valide les chiffres.">COAST · <b>FAR_WEST</b> · NORTH_C · SOUTH_C — the guardrail validates the numbers.</span></div>
+          </div>
+        </div>
+        <div class="card rv" style="--d:6">
+          <h4 data-fr="Ce qui rend la chaîne sûre">What makes the chain safe</h4>
+          <p class="note" style="margin-top:0" data-fr="Rôles séparés, passages de main explicites, <b>un critique qui peut dire non</b>, et <b>aucune action sans clic humain</b>. Si Mistral ne répond pas, l'étape est marquée <b>« rule »</b> et on le dit.">Separate roles, explicit handoffs, <b>a critic that can say no</b>, and <b>no action without a human click</b>. If Mistral doesn't answer, the step is labelled <b>"rule"</b> and we say so.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 · OBSERVABILITÉ ET ÉVALUATION -->
+  <section class="slide" id="s6" data-r="2">
+    <div class="kick rv" style="--d:0"><span class="pts">20 PTS</span><span data-fr="Critère 3 · Observabilité et évaluation">Criterion 3 · Observability & evaluation</span></div>
+    <h2 class="rv" style="--d:1" data-fr="Chaque run tracée. <em>Chaque run chiffrée. Chaque jour noté.</em>">Every run traced. <em>Every run priced. Every day scored.</em></h2>
+    <div class="g2" style="grid-template-columns:1fr 1fr">
+      <div class="col">
+        <div class="kpis">
+          <div class="card rv" style="--d:2"><h4 data-fr="Coût d'une run">Cost per run</h4><div class="big gr">$<span data-count="0.005" data-dec="3">0</span></div><p class="note" data-fr="<b>3 644</b> tokens Mistral">3,644 Mistral tokens</p></div>
+          <div class="card rv" style="--d:3"><h4 data-fr="Étapes dans Langfuse">Langfuse spans</h4><div class="big"><span data-count="25">0</span></div><p class="note" data-fr="<b>9,9 s</b> de travail d'agents">9.9 s of agent work</p></div>
+        </div>
+        <div class="card rv" style="--d:4;flex:1">
+          <h4><a href="https://cloud.langfuse.com/project/cmxacudtx0aqjad0jinggljo2/traces/38539c3f738205cd2fa8587de599543a" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" data-fr="Trace de run_ebfa570f45 (extrait) ↗">Trace of run_ebfa570f45 (excerpt) ↗</a></h4>
+          <div class="trace">
+            <div class="row"><span>orchestrator</span><span class="tl"><i data-l="0" data-w="40"></i></span><span class="t">4.0 s</span></div>
+            <div class="row"><span>data · SQL</span><span class="tl"><i class="s" data-l="40" data-w="3"></i></span><span class="t">0.3 s</span></div>
+            <div class="row"><span>forecast · Timestral</span><span class="tl"><i class="s" data-l="43" data-w="1"></i></span><span class="t">8×24</span></div>
+            <div class="row"><span>critic</span><span class="tl"><i data-l="44" data-w="1"></i></span><span class="t" style="white-space:nowrap">3.2 / 7.0 %</span></div>
+            <div class="row"><span>drafter ⇄ critic</span><span class="tl"><i class="m" data-l="45" data-w="55"></i></span><span class="t">5.5 s</span></div>
+            <div class="row"><span>human_decision</span><span class="tl"><i class="h" data-l="99" data-w="1"></i></span><span class="t">✅</span></div>
+          </div>
+          <p class="src" style="margin-top:14px" data-fr="<b>10 lignes</b> écrites dans ClickHouse, la dernière : « approved » · 5 déc. 2026, 15 h 16"><b>10 rows</b> written to ClickHouse, the last one: "approved" · 5 Dec 2026, 3:16 pm</p>
+          <p class="src" style="margin-top:16px;font-size:17px" data-fr="<b>3 traces publiques</b> pour le jury, toutes en Timestral-123M, chacune avec une décision humaine : ">
+            <b>3 public traces</b> for the jury, all Timestral-123M, each with a human decision: <a href="https://cloud.langfuse.com/project/cmxacudtx0aqjad0jinggljo2/traces/4c9922efb6e60ebc78fc019b5373ab82" target="_blank" rel="noopener">run_01e7eb78b2</a> · <a href="https://cloud.langfuse.com/project/cmxacudtx0aqjad0jinggljo2/traces/38539c3f738205cd2fa8587de599543a" target="_blank" rel="noopener">run_ebfa570f45</a> · <a href="https://cloud.langfuse.com/project/cmxacudtx0aqjad0jinggljo2/traces/d439e4132d86238ba4f247c6e14ef9f5" target="_blank" rel="noopener">run_c737448b48</a></p>
+        </div>
+      </div>
+      <div class="col">
+        <div class="card rv" style="--d:3">
+          <h4 data-fr="Évaluation notée · novembre 2026 rejoué">Scored evaluation · November 2026 replayed</h4>
+          <div style="display:flex;gap:40px;align-items:flex-end">
+            <div><div class="big"><span data-count="29">0</span></div><p class="note" data-fr="jours, <b>29 traces</b>">days, <b>29 traces</b></p></div>
+            <div><div class="big gr"><span data-count="13">0</span><small>¢</small></div><p class="note" data-fr="pour les 29 jours">for all 29 days</p></div>
+          </div>
+          <div class="days" id="days"></div>
+          <div class="legend"><span><i style="background:rgba(61,220,151,.5)"></i><span data-fr="agents = règle (25 j)">agents = rule (25 d)</span></span><span><i style="background:rgba(74,168,255,.6)"></i><span data-fr="agents meilleurs (2 j)">agents better (2 d)</span></span><span><i style="background:rgba(255,130,4,.6)"></i><span data-fr="règle meilleure (2 j)">rule better (2 d)</span></span></div>
+          <p class="src" style="margin-top:12px" data-fr="Chaque case ouvre sa trace Langfuse · scores dans Langfuse et dans la table <b>eval_runs</b>">Each square opens its Langfuse trace · scores in Langfuse and in table <b>eval_runs</b></p>
+        </div>
+        <div class="card rv" style="--d:5">
+          <h4 data-fr="Le critique, noté en direct">The critic, scored live</h4>
+          <p class="note" style="margin-top:0" data-fr="À chaque run, le critique rejoue la prévision sur les jours connus et la compare au naïf : <b>3,2 % contre 7,0 %</b> sur la run du 20 nov. Score envoyé à Langfuse.">On every run the critic replays the forecast on known days and compares it with the naive baseline: <b>3.2 % vs 7.0 %</b> on the 20 Nov run. Score pushed to Langfuse.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 · CLICKHOUSE -->
+  <section class="slide" id="s7" data-r="3">
+    <div class="kick rv" style="--d:0"><span class="pts">15 PTS</span><span data-fr="Critère 4 · ClickHouse à l'échelle">Criterion 4 · ClickHouse at scale</span></div>
+    <h2 class="rv" style="--d:1" data-fr="Le SQL fait le gros du travail. <em>Même la prévision.</em>">SQL does the heavy lifting. <em>Even the forecast.</em></h2>
+    <div class="g2" style="grid-template-columns:1fr 1.15fr">
+      <div class="col">
+        <div class="kpis">
+          <div class="card rv" style="--d:2"><h4 data-fr="Points horaires">Hourly points</h4><div class="big gr"><span data-count="49.5" data-dec="1">0</span><small>M</small></div><p class="note" data-fr="charge ERCOT, EIA, vent, solaire, météo">ERCOT load, EIA, wind, solar, weather</p></div>
+          <div class="card rv" style="--d:3"><h4 data-fr="Années d'historique">Years of history</h4><div class="big"><span data-count="17">0</span></div><p class="note" data-fr="de charge ERCOT, + flux EIA 2025–2026">of ERCOT load, + 2025–2026 EIA feed</p></div>
+        </div>
+        <div class="card rv" style="--d:4">
+          <h4 data-fr="Tout atterrit dans ClickHouse">Everything lands in ClickHouse</h4>
+          <div class="tables">
+            <div>series<small data-fr="données brutes, toutes zones">raw data, every zone</small></div>
+            <div>weather<small data-fr="météo prévue la veille">day-ahead weather</small></div>
+            <div>series_forecasts<small data-fr="quand, quel modèle, quelle taille">when, which model, which size</small></div>
+            <div>agent_runs<small data-fr="chaque sortie d'agent + décision">every agent output + decision</small></div>
+            <div>forecast_scores_eia<small data-fr="les scores = une vue SQL">scores = a SQL view</small></div>
+            <div>eval_runs<small data-fr="l'éval sur 29 jours">the 29-day evaluation</small></div>
+          </div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="rv" style="--d:3">
+<pre class="sql"><span class="c">-- Timestral called from SQL · sql/timestral_from_sql.sql</span>
+<span class="c">-- 1) ClickHouse pushes 2,048 h of history + weather</span>
+<span class="k">INSERT INTO FUNCTION</span> <span class="f">url</span>(<span class="s">'{svc}/job/{job}'</span>, <span class="s">'JSONEachRow'</span>)
+<span class="k">SELECT</span> series_id, ts,
+       <span class="f">if</span>(ts &lt; t0, value, <span class="k">NULL</span>) <span class="k">AS</span> value,  <span class="c">-- point-in-time</span>
+       temp_c <span class="k">AS</span> temp
+<span class="k">FROM</span> series <span class="k">LEFT JOIN</span> weather <span class="k">USING</span> (series_id, ts)
+<span class="k">WHERE</span> dataset = <span class="s">'ercot_eia'</span> <span class="k">AND</span> kind = <span class="s">'fc_d1'</span>;
+
+<span class="c">-- 2) ClickHouse reads the forecast back and stores it</span>
+<span class="k">INSERT INTO</span> series_forecasts
+<span class="k">SELECT</span> * <span class="k">FROM</span> <span class="f">url</span>(<span class="s">'{svc}/job/{job}'</span>, <span class="s">'JSONEachRow'</span>);
+
+<span class="c">-- 3) Scoring is SQL, not Python</span>
+<span class="k">SELECT</span> series_id,
+  <span class="f">avg</span>(<span class="f">abs</span>(median - value) / value) <span class="k">AS</span> mape,
+  <span class="f">avg</span>(value <span class="k">BETWEEN</span> q10 <span class="k">AND</span> q90) <span class="k">AS</span> coverage
+<span class="k">FROM</span> series_forecasts <span class="k">JOIN</span> series ...</pre>
+        </div>
+        <div class="card rv" style="--d:5">
+          <h4 data-fr="Mesuré">Measured</h4>
+          <p class="note" style="margin-top:0;font-size:17px;line-height:1.35" data-fr="<b>192 valeurs</b> Timestral-123M en <b>2,3 s</b> (mesuré une fois), de la requête SQL à la ligne stockée. Le service n'a <b>aucun accès</b> à la base : c'est ClickHouse qui l'appelle. Le backtest de 32 jours a été calculé en Python puis stocké ; lecture, jointure et score sont en SQL."><b>192 values</b> from Timestral-123M in <b>2.3 s</b> (measured once), SQL query to stored row. The service has <b>no access</b> to the database: ClickHouse calls it. The 32-day backtest itself ran in Python and was stored; reading, joining and scoring are SQL.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 · DÉCISION ET IMPACT -->
+  <section class="slide" id="s8" data-r="4">
+    <div class="kick rv" style="--d:0"><span class="pts">15 PTS</span><span data-fr="Critère 5 · Décision et impact">Criterion 5 · Decision & impact</span></div>
+    <h2 class="rv" style="--d:1" data-fr="<em>−55 %</em> d'énergie non servie, avec le même budget de réserve.">
+      <em>−55 %</em> energy not served, with the same reserve budget.</h2>
+    <div class="g2" style="grid-template-columns:1.4fr 1fr">
+      <div class="col">
+        <div class="card rv" style="--d:2;flex:1">
+          <h4 data-fr="Énergie non servie · 29 jours de novembre 2026 · MWh">Energy not served · 29 days of November 2026 · MWh</h4>
+          <div class="hb"><span class="t" data-fr="🚫 Personne<small>aucune réserve</small>">🚫 Nobody<small>no reserve at all</small></span><span class="tr"><i data-w="180406" data-max="180406"></i></span><span class="v">180,406</span></div>
+          <div class="hb"><span class="t" data-fr="➗ Partage égal<small>pareil partout</small>">➗ Equal split<small>the same everywhere</small></span><span class="tr"><i data-w="100686" data-max="180406"></i></span><span class="v">100,686</span></div>
+          <div class="hb us"><span class="t" data-fr="🤖 Nos agents<small>Mistral, avec négociation</small>">🤖 Our agents<small>Mistral, with negotiation</small></span><span class="tr"><i data-w="80854" data-max="180406"></i></span><span class="v">80,854</span></div>
+          <div class="hb ok"><span class="t" data-fr="📏 Règle gloutonne<small>code, sans LLM</small>">📏 Greedy rule<small>code, no LLM</small></span><span class="tr"><i data-w="72334" data-max="180406"></i></span><span class="v">72,334</span></div>
+          <div class="hb best"><span class="t" data-fr="🔮 Vision parfaite<small>impossible : la limite</small>">🔮 Perfect hindsight<small>impossible: the floor</small></span><span class="tr"><i data-w="36090" data-max="180406"></i></span><span class="v">36,090</span></div>
+          <p class="src" style="margin-top:12px" data-fr="scripts/eval_orchestrator.py · même budget de réserve chaque jour · table eval_runs">scripts/eval_orchestrator.py · same reserve budget every day · table eval_runs</p>
+        </div>
+      </div>
+      <div class="col">
+        <div class="kpis" style="grid-template-columns:1fr 1fr">
+          <div class="card rv" style="--d:3"><h4 data-fr="Évité">Avoided</h4><div class="big gr"><span data-count="55">0</span><small>%</small></div><p class="note" data-fr="vs aucune réserve">vs no reserve</p></div>
+          <div class="card rv" style="--d:4"><h4 data-fr="vs partage égal">vs equal split</h4><div class="big"><span data-count="20">0</span><small>%</small></div><p class="note" data-fr="de mieux">better</p></div>
+        </div>
+        <div class="card rv" style="--d:5">
+          <h4 data-fr="L'action d'un vrai opérateur">A real operator's action</h4>
+          <p class="note" style="margin-top:0" data-fr="« Placer 4 unités de 500 MW » affiché <b>à côté de son incertitude</b> : médiane, bande q10–q90, ligne de capacité, zone par zone.">"Place 4 units of 500 MW" shown <b>next to its uncertainty</b>: median, q10–q90 band, capacity line, zone by zone.</p>
+        </div>
+        <div class="card rv" style="--d:6;border-color:rgba(61,220,151,.4)">
+          <h4 style="color:var(--green)" data-fr="Rien ne touche le réseau seul">Nothing touches the grid alone</h4>
+          <p class="note" style="margin-top:0" data-fr="Le plan n'est appliqué qu'après le clic <b>« J'approuve »</b>. La décision est enregistrée à côté de la prévision qui l'a motivée.">The plan applies only after the <b>"Approve"</b> click. The decision is stored next to the forecast it was based on.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9 · HONNÊTETÉ -->
+  <section class="slide" id="s9" data-r="5">
+    <div class="kick rv" style="--d:0"><span class="ln"></span><span data-fr="Honnêteté sur les ratés · exigée par le barème">Honesty about the misses · asked by the rubric</span></div>
+    <h2 class="rv" style="--d:1" data-fr="Là où on perd. <em>Et on le dit.</em>">Where we lose. <em>And we say so.</em></h2>
+    <div class="miss">
+      <div class="card rv" style="--d:2"><span class="tag r"><span class="dot"></span>ERCOT</span><h3 data-fr="Le prévisionniste officiel gagne sur le total">The official forecaster wins on the total</h3><div class="vs">ERCOT <b>1.1 %</b> · <span data-fr="nous">us</span> <b>2.1 %</b></div><p class="note" data-fr="On le bat 7 jours sur 32. Lui est entraîné sur ce réseau ; nous, zéro entraînement, 8 zones et une bande.">We beat it 7 days out of 32. It is trained on this grid; we have zero training, 8 zones and a band.</p></div>
+      <div class="card rv" style="--d:3"><span class="tag o"><span class="dot"></span><span data-fr="Règle simple">Simple rule</span></span><h3 data-fr="Une règle gloutonne alloue mieux">A greedy rule allocates better</h3><div class="vs">72,334 <span data-fr="vs">vs</span> <b>80,854</b> MWh</div><p class="note" data-fr="Même plan 25 jours sur 29. Les agents apportent ce que la règle n'a pas : un plan lisible, contestable et signé.">Same plan 25 days out of 29. The agents bring what the rule lacks: a plan a human can read, challenge and sign.</p></div>
+      <div class="card rv" style="--d:4"><span class="tag g"><span class="dot"></span><span data-fr="15 fév. 2021">15 Feb 2021</span></span><h3 data-fr="Le critique rejette la prévision">The critic rejects the forecast</h3><div class="vs"><span data-fr="couverture de bande">band coverage</span> <b>10 %</b></div><p class="note" data-fr="Jour du blackout : la charge mesurée s'effondre. Le système dit « ne me faites pas confiance » au lieu d'agir.">Blackout day: measured load collapses. The system says "don't trust me" instead of acting.</p></div>
+      <div class="card rv" style="--d:5"><span class="tag o"><span class="dot"></span><span data-fr="Éolien">Wind</span></span><h3 data-fr="La bande éolienne est trop étroite">The wind band is too narrow</h3><div class="vs"><span data-fr="erreur">error</span> <b>20.8 %</b> vs 52.6 % · <span data-fr="couverture">coverage</span> <b>71 %</b></div><p class="note" data-fr="Cible 80 %. Prévision éolienne sur le total ERCOT seulement.">Target 80 %. Wind forecast on the ERCOT total only.</p></div>
+    </div>
+  </section>
+
+  <!-- 10 · TRANSITION VERS LA DÉMO -->
+  <section class="slide" id="s10" data-r="-2" data-frags="1">
+    <div class="rv" style="--d:0"><span class="hand">✋</span></div>
+    <div class="q rv" style="--d:1" data-fr="Qui ici pense prévoir le Texas <em class='gr'>mieux que Timestral</em> ?">Who here thinks they can forecast Texas <em class="gr">better than Timestral</em>?</div>
+    <div class="hint rv" style="--d:3" data-fr="Levez la main">Raise your hand</div>
+    <div class="check frag">
+      <h2 data-fr="Vérifions <em>ça.</em>">Let's <em>check.</em></h2>
+      <div class="vs"><span data-fr="👥 La salle">👥 The room</span><i>VS</i><span>🤖 Timestral + Mistral</span></div>
+      <a class="go" href="https://texas.murmell.com/" target="_blank" rel="noopener"><span data-fr="Lancer la partie">Start the game</span> <span>→</span></a>
+      <p class="src" data-fr="texas.murmell.com · scannez le QR à l'écran du jeu">texas.murmell.com · scan the QR on the game screen</p>
+    </div>
+  </section>
+
+  <div id="rubric">
+    <div class="lab" data-fr="Barème">Rubric</div>
+    <div class="c" style="--w:25"><span class="p">25</span><span class="n" data-fr="Prévision et prescription">Forecast & prescription</span></div>
+    <div class="c" style="--w:25"><span class="p">25</span><span class="n" data-fr="Multi-agents">Multi-agent design</span></div>
+    <div class="c" style="--w:20"><span class="p">20</span><span class="n" data-fr="Observabilité et éval">Observability & eval</span></div>
+    <div class="c" style="--w:15"><span class="p">15</span><span class="n" data-fr="ClickHouse à l'échelle">ClickHouse at scale</span></div>
+    <div class="c" style="--w:15"><span class="p">15</span><span class="n" data-fr="Décision et impact">Decision & impact</span></div>
+  </div>
+</div></div>
+
+<div id="notes"></div>
+<div id="help">← → · F plein écran · L FR/EN · N notes</div>
+
+<script>
+(() => {
+  const NOTES = [
+    "Opening (20 s). Tomorrow at 6 pm, Texas will need a certain amount of electricity. Nobody knows exactly how much. Ahead of Time is a control room for that decision.",
+    "Too low: zones go dark, as in February 2021. Too high: you pay for plants that run for nothing. 8 zones, 24 hours, one decision: where do the 4 reserve units of 500 MW go?",
+    "WHAT THE JURY ASKED FOR. Left: the number — FAR_WEST, 20 Nov, median 7,428 MW, q90 7,623, capacity 7,284: 339 MW over at q90. Right: the sentence the drafter actually wrote (real run, original in French): include FAR_WEST for the 339 MW. That sentence was approved by a human.",
+    "Six steps, one chain. Mistral Large orchestrates. Each step is labelled with the rubric line it earns: look at the bottom of each box. Everything lands in ClickHouse, everything is traced in Langfuse.",
+    "25 pts. Pre-registered test on 32 days after Timestral's release: it cannot have seen them. 4.2 % vs 6.4 % and 8.9 %. Band calibrated: 79.5 % for 80. Say the ERCOT gap yourself before the jury asks. Holdout: scripts/forecast_day.py must be checked on the demo machine before judging; do not promise it otherwise.",
+    "25 pts. Separate roles, explicit handoffs, a critic that can reject, two Medium agents negotiating at most two rounds, a guardrail in code, and a hard stop: waiting_human. Real run of 20 Nov: one plant moved from COAST to FAR_WEST.",
+    "20 pts. One run: 25 spans, half a cent, 3,644 tokens, 9.9 s. Scored eval: all of November 2026 replayed, 29 traces, 13 cents total. Click a square to open its trace if asked.",
+    "15 pts. 49.5 M hourly points, 17 years. Timestral is called FROM SQL with url(): ClickHouse pushes history, reads forecast back, scores in a SQL view. 192 values in 2.3 s, measured once. Be upfront: the 32-day backtest was produced in Python then stored; scoring is SQL.",
+    "15 pts. −55 % unserved energy, +20 % vs equal split. Nothing applies without the Approve click; the decision is stored next to its forecast.",
+    "The rubric asks for honesty about misses. ERCOT wins on the total. A greedy rule beats our agents: say it. Feb 2021: the critic rejects. Wind band too narrow. Then: and now, a question for the room…",
+    "TRANSITION. Ask the room, wait for hands. Click: 'Let's check.' Then click 'Start the game' and switch to the demo (game screen + QR)."
+  ];
+  const stage = document.getElementById('stage');
+  const slides = [...document.querySelectorAll('.slide')];
+  const rub = document.getElementById('rubric');
+  const rc = [...rub.querySelectorAll('.c')];
+  let cur = 0, frag = 0, lang = 'en';
+
+  /* logo pixel « M » en dégradé */
+  const M = ['10001','11011','10101','10001','10001'], C = ['#ffd800','#ffaf01','#ff8204','#fa500f','#e61300'];
+  document.getElementById('pix').innerHTML = M.map((r, y) => [...r].map(c => `<i style="background:${c === '1' ? C[y] : 'transparent'}"></i>`).join('')).join('');
+
+  /* courbe décorative + bande sur la slide titre */
+  (() => {
+    const g = document.getElementById('orbcurve'); const pts = [], up = [], lo = [];
+    for (let i = 0; i <= 48; i++) {
+      const x = 110 + i * 10, h = i / 48 * Math.PI * 2;
+      const y = 380 - 95 * Math.sin(h - 1.9) - 30 * Math.sin(2 * h) - (i > 24 ? 18 : 0);
+      pts.push([x, y]); const w = i > 24 ? (i - 24) * 2.6 + 6 : 6; up.push([x, y - w]); lo.push([x, y + w]);
+    }
+    const P = a => a.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+    const band = P(up.slice(24)) + ' ' + lo.slice(24).reverse().map(p => 'L' + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ') + 'Z';
+    g.innerHTML = `<path d="${band}" fill="url(#og)" opacity=".18"/>
+      <path d="${P(pts.slice(0, 25))}" fill="none" stroke="#8d8d99" stroke-width="3"/>
+      <path d="${P(pts.slice(24))}" fill="none" stroke="url(#og)" stroke-width="4" stroke-dasharray="1 0"/>
+      <line x1="110" x2="590" y1="250" y2="250" stroke="#e61300" stroke-width="1.5" stroke-dasharray="8 8" opacity=".7"/>
+      <line x1="350" x2="350" y1="200" y2="520" stroke="#fff" stroke-opacity=".25" stroke-dasharray="3 6"/>
+      <text x="356" y="535" fill="#8d8d99" font-family="JetBrains Mono" font-size="14">as_of 00:00</text>
+      <text x="480" y="242" fill="#ff6b5b" font-family="JetBrains Mono" font-size="14">capacity</text>`;
+  })();
+
+  /* grille des 29 jours : [jour, MWh sans réserve, MWh agents, MWh règle, trace Langfuse] (copie de mockup/sim-slides.html, table eval_runs) */
+  (() => {
+    const DAYS = [["02",21072,16710,10423,"e199be629365f4861e6a2fa2250b4380"],["03",179,68,68,"5ef6445a6d7852fe9a16e8063926c752"],
+["04",0,0,0,"a0558760e703828272673e82ca05b463"],["05",1228,0,0,"74b26837cecd5077a07d27b33ec455e8"],["06",1750,0,0,"32d47b6456ad482cad0feab686606bf2"],
+["07",0,0,0,"e908c80df7f52c423ba586a2e2adbee6"],["08",148,0,0,"1c71b6ee9c1435dbb0d36b3223725e26"],["09",34,0,0,"f73150722cc6f50c2ddb5864f0891fa4"],
+["10",3520,0,727,"0129a9e23221eedf66eb2d00dc64d387"],["11",15779,10420,10420,"c0036198f1a8a4750f149320457d9f8d"],["12",2146,65,65,"439514ce3f22085ce2b3a277a4db4685"],
+["13",2724,14,14,"10977d3c85b61f4267299015953b1509"],["14",602,0,0,"d58e1c2f6737a7be3cb348c3fc83efc2"],["15",6180,1401,1401,"cff90c5c10798f7992c45b57082d98ec"],
+["16",3511,1149,1795,"74d132062acb7c177ebfe1dead9b69e4"],["17",1093,0,0,"48ef736ac58b12dd5109912bee142f4c"],["18",1959,239,239,"c005f4bd7eaa8ca10375ee98a0c26bcd"],
+["19",1188,1016,1016,"b4597d940537450ac74ed3dd9a368584"],["20",5622,0,0,"11a685312cf007c89d9d45c9bc0e55a7"],["21",11555,4924,4924,"67543771efff75fc2cbfb7364a3d59a7"],
+["22",17133,7379,7379,"f8eec61042109d745a8810fae55b0a8d"],["23",9724,323,323,"f07e757414f93243cbf0e25a91d6f2ce"],["24",48672,22806,19200,"c5125e81d17dd3a2fb5d31351cdc869c"],
+["25",13118,7352,7352,"ce51b96dda08f8a1fa9f4c3b9b8c0085"],["26",4290,4130,4130,"471160de65492c2d6bc55d6b82cecb87"],["27",488,0,0,"4812545a1383189b50ead39363ea6743"],
+["28",95,0,0,"181e070ff1e9add01f2c4445f1dbb252"],["29",647,0,0,"4ac886f9d4fb77496b044d96494ed134"],["30",5949,2860,2860,"b506a29abb9b856e8177569d37ab1883"]];
+    const LF = "https://cloud.langfuse.com/project/cmxacudtx0aqjad0jinggljo2/traces/";
+    document.getElementById('days').innerHTML = DAYS.map(([d, none, ai, rule, tid], i) =>
+      `<a class="${ai < rule ? 'b' : ai > rule ? 'd' : ''}" href="${LF}${tid}" target="_blank" rel="noopener" style="transition-delay:${400 + i * 28}ms" title="${d} Nov · none ${none} MWh · agents ${ai} · rule ${rule}">${d}</a>`).join('');
+  })();
+
+  function fit() {
+    const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+    stage.style.transform = `scale(${s})`;
+  }
+  addEventListener('resize', fit); fit();
+
+  function count(el) {
+    const to = parseFloat(el.dataset.count), dec = +(el.dataset.dec || 0), t0 = performance.now(), dur = 1300;
+    const fmt = v => lang === 'fr' ? v.toLocaleString('fr-FR', { minimumFractionDigits: dec, maximumFractionDigits: dec }) : v.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    const step = now => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 4); el.textContent = fmt(to * e); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+
+  function animate(s) {
+    s.querySelectorAll('[data-count]').forEach(el => { el.textContent = '0'; setTimeout(() => count(el), 350); });
+    s.querySelectorAll('.hb .tr i').forEach(i => {
+      i.style.width = '0';
+      const max = parseFloat(i.dataset.max || 10);
+      setTimeout(() => i.style.width = (parseFloat(i.dataset.w) / max * 100) + '%', 450);
+    });
+    s.querySelectorAll('.trace .tl i').forEach(i => { i.style.left = i.dataset.l + '%'; i.style.width = '0'; setTimeout(() => i.style.width = i.dataset.w + '%', 500); });
+  }
+
+  function show(n, f = 0) {
+    n = Math.max(0, Math.min(slides.length - 1, n));
+    const changed = n !== cur || !slides[n].classList.contains('on');
+    slides.forEach((s, i) => s.classList.toggle('on', i === n));
+    cur = n; frag = f;
+    slides[n].querySelectorAll('.frag').forEach((el, i) => el.classList.toggle('in', i < frag));
+    if (changed) animate(slides[n]);
+    const rs = slides[n].dataset.r.split(',').map(Number), r = Math.max(...rs);
+    rub.classList.toggle('hide', r === -2);
+    rc.forEach((c, i) => { c.classList.toggle('on', rs.includes(i)); c.classList.toggle('done', !rs.includes(i) && (rs.length === 1 && r >= 0 && i < r || r === 5)); });
+    document.getElementById('cnum').textContent = String(n + 1).padStart(2, '0') + ' / ' + String(slides.length).padStart(2, '0');
+    document.getElementById('cbar').style.width = ((n + 1) / slides.length * 100) + '%';
+    document.querySelector('.g1').style.transform = `translate(${-n * 40}px, ${n * 30}px)`;
+    document.getElementById('notes').innerHTML = `<h5>Notes · ${n + 1}</h5>${NOTES[n] || ''}`;
+    history.replaceState(null, '', location.pathname + location.search + '#' + (n + 1));
+  }
+  function next() {
+    const fr = slides[cur].querySelectorAll('.frag').length;
+    if (frag < fr) { frag++; slides[cur].querySelectorAll('.frag').forEach((el, i) => el.classList.toggle('in', i < frag)); return; }
+    show(cur + 1);
+  }
+  function prev() {
+    if (frag > 0) { frag--; slides[cur].querySelectorAll('.frag').forEach((el, i) => el.classList.toggle('in', i < frag)); return; }
+    show(cur - 1);
+  }
+
+  /* bascule français / anglais : data-fr contient le HTML français, l'anglais est gardé au premier passage */
+  function setLang(l) {
+    lang = l; document.documentElement.lang = l;
+    document.querySelectorAll('[data-fr]').forEach(el => {
+      if (el.dataset.en === undefined) el.dataset.en = el.innerHTML;
+      el.innerHTML = l === 'fr' ? el.dataset.fr : el.dataset.en;
+    });
+    animate(slides[cur]);
+  }
+
+  addEventListener('keydown', e => {
+    if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); next(); }
+    else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); prev(); }
+    else if (e.key === 'Home') show(0);
+    else if (e.key === 'End') show(slides.length - 1);
+    else if (e.key.toLowerCase() === 'f') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
+    else if (e.key.toLowerCase() === 'l') setLang(lang === 'en' ? 'fr' : 'en');
+    else if (e.key.toLowerCase() === 'n') document.getElementById('notes').classList.toggle('on');
+  });
+  stage.addEventListener('click', e => {
+    if (e.target.closest('a')) return;
+    (e.clientX > innerWidth * 0.25 ? next : prev)();
+  });
+
+  const q = new URLSearchParams(location.search);
+  if (q.get('lang') === 'fr') setLang('fr');
+  const h = parseInt(location.hash.slice(1)); show(isNaN(h) ? 0 : h - 1);
+})();
+</script>
+</body>
+</html>
