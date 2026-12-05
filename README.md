@@ -1,4 +1,4 @@
-# Ahead of Time — Tenir le réseau du Texas
+# Ahead of Time - Tenir le réseau du Texas
 
 Hackathon Mistral × ClickHouse « Ahead of Time », Paris, 5 décembre 2026. Track 3, « The plant room ».
 
@@ -21,23 +21,30 @@ ClickHouse (series_forecasts, agent_runs, vues de score) ─► /api/grid/* ─�
 
 Schéma détaillé : `docs/architecture-track3.md`. Pitch : `docs/pitch.md`.
 
+## Démo Murmstral
+
+- [Jouer sur le grand écran](https://texas.murmell.com/)
+- [Ouvrir la démo guidée pour le jury](https://texas.murmell.com/demo)
+- [Ouvrir l’écran de validation humaine](https://texas.murmell.com/sim-valider.html)
+- [Consulter les slides de la démo](mockup/sim-slides.html)
+
 **Projet Langfuse** (toutes les traces des agents) : https://cloud.langfuse.com/project/cmxacudtx0aqjad0jinggljo2
-— exemple, la run complète du 20 novembre 2026 (25 étapes, approuvée par un humain) :
+- exemple, la run complète du 20 novembre 2026 (25 étapes, approuvée par un humain) :
 https://cloud.langfuse.com/project/cmxacudtx0aqjad0jinggljo2/traces/38539c3f738205cd2fa8587de599543a
 
 ## Résultat mesuré
 
 Test sur 32 jours × 8 zones, du 1er novembre au 2 décembre 2026, donc après la sortie de Timestral (15 octobre
-2026). La configuration a été choisie sur juillet–octobre 2026 et écrite avant le test (`docs/prereg-texas.md`,
+2026). La configuration a été choisie sur juillet-octobre 2026 et écrite avant le test (`docs/prereg-texas.md`,
 protocole dans `docs/plan-role-b.md`).
 
-| Prévision J+1 | Erreur moyenne par zone | Total du réseau | Réel dans la fourchette q10–q90 |
+| Prévision J+1 | Erreur moyenne par zone | Total du réseau | Réel dans la fourchette q10-q90 |
 |---|---|---|---|
 | **Timestral-123M, sans entraînement, avec la température prévue la veille** | **4,15 %** | 2,09 % | 79,5 % (cible 80) |
 | Timestral-123M sans météo | 4,79 % | 2,81 % | 76,7 % |
-| Naïf : la courbe de la veille | 6,44 % | 3,72 % | — |
-| Naïf : même heure, semaine d'avant | 8,86 % | 5,68 % | — |
-| Prévision officielle d'ERCOT (total seulement) | — | **1,11 %** | — |
+| Naïf : la courbe de la veille | 6,44 % | 3,72 % | - |
+| Naïf : même heure, semaine d'avant | 8,86 % | 5,68 % | - |
+| Prévision officielle d'ERCOT (total seulement) | - | **1,11 %** | - |
 
 Ce que le tableau dit, y compris contre nous :
 
@@ -94,8 +101,8 @@ Tables : `series`, `grid_load`, `weather`, `series_forecasts`, `agent_runs`. Vue
 
 ```bash
 .venv/bin/python scripts/ch.py < sql/schema.sql       # créer les tables
-.venv/bin/python scripts/load_grid.py                 # historique 2004–2021, éolien, solaire
-.venv/bin/python scripts/load_grid_recent.py          # EIA-930 2025–2026 ; ajouter « weather » pour la météo
+.venv/bin/python scripts/load_grid.py                 # historique 2004-2021, éolien, solaire
+.venv/bin/python scripts/load_grid_recent.py          # EIA-930 2025-2026 ; ajouter « weather » pour la météo
 .venv/bin/python scripts/repetition.py                # répétition complète sur un vrai serveur
 .venv/bin/python -m pytest -q
 ```
