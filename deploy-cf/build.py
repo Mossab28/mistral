@@ -18,7 +18,7 @@ assets = {"/" + f: [open(path(f), encoding="utf-8").read(), t] for f, t in FILES
 WORKER = r"""
 const ASSETS = __ASSETS__;
 const DAYS = ["2026-11-20", "2026-11-17", "2026-11-24"];   // mêmes journées que sim_server.py
-const ROUND_S = 30, VOTE_AT = 3, REVEAL_AT = 20;
+const ROUND_S = 50, VOTE_AT = 10, REVEAL_AT = 35;
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 
 export class Room {
