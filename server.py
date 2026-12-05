@@ -57,31 +57,90 @@ def _grid_stats() -> dict:
             "ms": round(1000 * (_time.time() - t)), "rows_read": int(r.summary.get("read_rows", 0))}
 
 
-def _grid_call(fn, *args):
+# Secours hors ligne : si ClickHouse ne répond pas, ces routes répondent à partir de data/grid/*.json
+# (les mêmes fichiers que le secours de /api/grid/day), avec l'en-tête X-Source: fichier de secours.
+_SCENARIOS_SECOURS = [
+    {"date": "2019-08-12", "title": "Canicule record", "kind": "canicule",
+     "why": "Record de consommation du Texas : 74 666 MW à 17 h."},
+    {"date": "2020-05-12", "title": "Journée ordinaire", "kind": "calme",
+     "why": "Temps doux, pic à 46 262 MW : la journée témoin."},
+    {"date": "2021-02-15", "title": "Tempête de février 2021", "kind": "froid",
+     "why": "Vague de froid : la consommation chute de 66 271 à 44 100 MW, coupures tournantes."},
+]
+
+
+def _grid_file(date: str) -> dict | None:
+    f = settings.data_dir / "grid" / f"{Path(str(date)).name}.json"
+    return json.loads(f.read_text()) if f.exists() else None
+
+
+def _scores_secours(date: str) -> list[dict]:
+    """Mêmes colonnes que forecast_scores, recalculées depuis le fichier de la journée (réel contre prévision)."""
+    day = _grid_file(date)
+    out = []
+    for z in (day or {}).get("zones", []):
+        fc, act = z.get("forecast") or {}, z.get("actual") or {}
+        real = dict(zip(act.get("ts", []), act.get("value", [])))
+        pts = [(real[t], m, lo, hi) for t, m, lo, hi in
+               zip(fc.get("ts", []), fc.get("median", []), fc.get("q10", []), fc.get("q90", []))
+               if real.get(t) is not None and m is not None]
+        if not pts:
+            continue
+        n = len(pts)
+        band = [(r, lo, hi) for r, _, lo, hi in pts if lo is not None and hi is not None]
+        out.append({"model_id": z.get("model_id"), "zone": z.get("zone"), "points": n,
+                    "mae_mw": round(sum(abs(r - m) for r, m, _, _ in pts) / n, 1),
+                    "mape_pct": round(100 * sum(abs(r - m) / r for r, m, _, _ in pts if r) / n, 2),
+                    # pas de fourchette (ex. naïf saisonnier) : None plutôt qu'un faux 0 %
+                    "dans_fourchette_pct": round(100 * sum(lo <= r <= hi for r, lo, hi in band) / len(band), 1)
+                    if band else None})
+    return sorted(out, key=lambda r: (str(r["model_id"]), str(r["zone"])))
+
+
+def _stats_secours() -> dict:
+    per: dict[str, list[int]] = {}
+    for f in sorted((settings.data_dir / "grid").glob("*.json")):
+        d = json.loads(f.read_text())
+        for z in d.get("zones", []):
+            n = sum(len((z.get(k) or {}).get("ts", [])) for k in ("history", "actual", "forecast"))
+            acc = per.setdefault(d.get("dataset", "?"), [0, 0])
+            acc[0] += n
+            acc[1] += 1
+    ds = [{"dataset": k, "rows": v[0], "series": v[1]} for k, v in sorted(per.items())]
+    return {"datasets": ds, "rows_total": sum(x["rows"] for x in ds), "ms": 0, "rows_read": 0,
+            "source": "fichier de secours"}
+
+
+def _grid_call(fn, *args, fallback=None):
     try:
         return fn(*args)
     except Exception as e:
+        if fallback is not None:
+            try:
+                return JSONResponse(fallback(), headers={"X-Source": "fichier de secours"})
+            except Exception:
+                pass
         raise HTTPException(503, f"ClickHouse indisponible : {e!r}"[:300])
 
 
 @app.get("/api/grid/scenarios")
 def grid_scenarios_route():
-    return _grid_call(_grid_scenarios)
+    return _grid_call(_grid_scenarios, fallback=lambda: _SCENARIOS_SECOURS)
 
 
 @app.get("/api/grid/score")
 def grid_score_route(date: str = "2021-02-15"):
-    return _grid_call(_grid_scores, date)
+    return _grid_call(_grid_scores, date, fallback=lambda: _scores_secours(date))
 
 
 @app.get("/api/grid/runs")
 def grid_runs_route(limit: int = 10):
-    return _grid_call(_grid_runs, max(1, min(limit, 200)))
+    return _grid_call(_grid_runs, max(1, min(limit, 200)), fallback=lambda: [])
 
 
 @app.get("/api/grid/stats")
 def grid_stats_route():
-    return _grid_call(_grid_stats)
+    return _grid_call(_grid_stats, fallback=_stats_secours)
 
 
 @app.middleware("http")
