@@ -21,6 +21,10 @@ ClickHouse (series_forecasts, agent_runs, vues de score) ─► /api/grid/* ─�
 
 Schéma détaillé : `docs/architecture-track3.md`. Pitch : `docs/pitch.md`.
 
+**Projet Langfuse** (toutes les traces des agents) : https://cloud.langfuse.com/project/cmxacudtx0aqjad0jinggljo2
+— exemple, la run complète du 20 novembre 2026 (25 étapes, approuvée par un humain) :
+https://cloud.langfuse.com/project/cmxacudtx0aqjad0jinggljo2/traces/38539c3f738205cd2fa8587de599543a
+
 ## Résultat mesuré
 
 Test sur 32 jours × 8 zones, du 1er novembre au 2 décembre 2026, donc après la sortie de Timestral (15 octobre

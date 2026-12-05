@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L'infrastructure du projet, en schémas</title>
+<style>
+  :root{
+    --bg:#f6f4ef; --card:#fff; --ink:#1c1b19; --mute:#6b6760; --line:#dedad1;
+    --ecran:#2f6fed; --ecran-bg:#eaf1ff;
+    --relais:#7a5af5; --relais-bg:#f0ecff;
+    --serveur:#1c1b19; --serveur-bg:#ecebe7;
+    --base:#d9a400; --base-bg:#fff6d6;
+    --gpu:#e8590c; --gpu-bg:#ffeadd;
+    --llm:#d6336c; --llm-bg:#ffe6ef;
+    --trace:#0c8f6f; --trace-bg:#e0f6ef;
+    --ok:#0c8f6f; --warn:#c77700; --bad:#c92a2a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:1120px;margin:0 auto;padding:28px 20px 80px}
+  h1{font-size:30px;line-height:1.15;margin:0 0 6px;letter-spacing:-.02em}
+  .sub{color:var(--mute);margin:0 0 22px}
+  h2{font-size:21px;margin:0 0 4px;letter-spacing:-.01em}
+  h2 .n{display:inline-block;min-width:30px;height:30px;line-height:30px;text-align:center;border-radius:15px;background:var(--ink);color:#fff;font-size:15px;margin-right:8px}
+  .lead{color:var(--mute);margin:0 0 16px}
+  section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin:0 0 18px}
+  code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:#f1efe9;border-radius:5px;padding:1px 5px}
+  .nav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+  .nav a{font-size:14px;color:var(--ink);text-decoration:none;background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 12px}
+
+  /* boîtes de schéma */
+  .row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:stretch}
+  .node{flex:1 1 170px;max-width:260px;border-radius:12px;padding:12px 14px;border:2px solid;background:#fff}
+  .node b{display:block;font-size:16px;line-height:1.25}
+  .node small{display:block;color:#3d3b37;font-size:13.5px;line-height:1.35;margin-top:4px}
+  .node .ou{display:inline-block;margin-top:8px;font-size:12px;font-weight:600;border-radius:999px;padding:2px 9px;background:rgba(0,0,0,.07)}
+  .wide{max-width:none;flex-basis:100%}
+  .ecran{border-color:var(--ecran);background:var(--ecran-bg)}
+  .relais{border-color:var(--relais);background:var(--relais-bg)}
+  .serveur{border-color:var(--serveur);background:var(--serveur-bg)}
+  .base{border-color:var(--base);background:var(--base-bg)}
+  .gpu{border-color:var(--gpu);background:var(--gpu-bg)}
+  .llm{border-color:var(--llm);background:var(--llm-bg)}
+  .trace{border-color:var(--trace);background:var(--trace-bg)}
+  .down{display:flex;flex-direction:column;align-items:center;margin:8px 0;color:var(--mute);font-size:13.5px;text-align:center}
+  .down::before{content:"";width:2px;height:16px;background:#9a958b}
+  .down::after{content:"▼";font-size:11px;color:#9a958b;line-height:1}
+  .down span{order:-1;margin-bottom:4px;background:#fff;border:1px dashed #b9b4a9;border-radius:999px;padding:2px 12px;color:var(--ink)}
+  .side{margin:12px auto 0;max-width:760px;border:2px dashed var(--gpu);border-radius:12px;padding:10px 14px;background:#fffaf6;font-size:14.5px}
+
+  /* trajets pas à pas */
+  .steps{display:flex;flex-wrap:wrap;gap:6px;align-items:stretch}
+  .step{flex:1 1 150px;border-radius:12px;padding:10px 12px;border-width:2px;border-style:solid;position:relative}
+  .step .k{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.75}
+  .step b{display:block;font-size:15px;line-height:1.25;margin:2px 0 4px}
+  .step small{display:block;font-size:13px;line-height:1.35;color:#3d3b37}
+  .to{flex:0 0 18px;display:flex;align-items:center;justify-content:center;color:#9a958b;font-size:18px}
+  .fact{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+  .fact div{flex:1 1 200px;background:#faf9f6;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px}
+  .fact b{display:block;font-size:19px}
+
+  table{width:100%;border-collapse:collapse;font-size:14.5px}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
+  td:first-child{white-space:nowrap}
+  .dot{display:inline-block;width:11px;height:11px;border-radius:6px;margin-right:7px;vertical-align:-1px}
+  .scroll{overflow-x:auto}
+  .pill{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12.5px;font-weight:600;white-space:nowrap}
+  .p-ok{background:#e0f6ef;color:#086650}.p-warn{background:#fff1d6;color:#8a5200}.p-bad{background:#ffe3e3;color:#a11d1d}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:820px){.two{grid-template-columns:1fr}.to{flex-basis:100%;transform:rotate(90deg);height:14px}}
+  .lane{border:1px solid var(--line);border-radius:14px;padding:14px;background:#fcfbf8}
+  .lane h3{margin:0 0 10px;font-size:16px}
+  .col{display:flex;flex-direction:column;align-items:stretch}
+  .col .node{max-width:none;flex:0 0 auto}
+  .note{background:#fff8e1;border:1px solid #f0d58a;border-radius:10px;padding:10px 14px;font-size:14.5px;margin-top:14px}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13.5px;color:#3d3b37;margin-top:14px}
+  footer{color:var(--mute);font-size:13.5px;margin-top:22px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>L'infrastructure du projet, en schémas</h1>
+<p class="sub">« Tenir le réseau du Texas » · piste 3 · état vérifié le 5 décembre 2026 à 15 h 52. Reprend le plan de branchement écrit par l'agent d'Ismail, complété par ce que j'ai contrôlé moi-même.</p>
+
+<div class="nav">
+  <a href="#vue">1 · Vue d'ensemble</a><a href="#briques">2 · Les briques</a><a href="#t1">3 · Afficher une journée</a>
+  <a href="#t2">4 · Prévision en direct</a><a href="#t3">5 · Un passage d'agents</a><a href="#acces">6 · En ligne ou en local</a>
+  <a href="#garde">7 · Ce qui est gardé où</a><a href="#panne">8 · Si une brique tombe</a><a href="#etat">9 · État à 15 h 52</a>
+</div>
+
+<!-- 1 -->
+<section id="vue">
+  <h2><span class="n">1</span>Vue d'ensemble</h2>
+  <p class="lead">Une règle tient tout : <b>aucun écran ne parle directement à la base, au modèle de prévision ou à Mistral</b>. Tout passe par une seule porte, le serveur du projet.</p>
+
+  <div class="row">
+    <div class="node ecran"><b>Le jeu (carte du Texas)</b><small>Le public place des batteries sur 8 zones avant de voir la consommation réelle.</small></div>
+    <div class="node ecran"><b>Le téléphone</b><small>Chaque personne de la salle vote depuis son téléphone.</small></div>
+    <div class="node ecran"><b>La validation humaine</b><small>Les agents proposent, un humain approuve ou refuse.</small></div>
+    <div class="node ecran"><b>Les slides</b><small>Une vraie run et l'évaluation sur 29 jours.</small></div>
+  </div>
+  <div class="down"><span>les écrans demandent tout à une seule adresse : <code>/api/grid/…</code></span></div>
+  <div class="row"><div class="node relais wide"><b>Le relais</b><small>Transporte les demandes des écrans jusqu'au serveur. Il tient aussi l'horloge commune des manches et compte les votes de la salle.</small></div></div>
+  <div class="down"></div>
+  <div class="row"><div class="node serveur wide"><b>Le serveur du projet</b><small>Un seul programme (<code>server.py</code>). Il reçoit chaque demande et sait à quelle brique s'adresser. C'est le standard téléphonique du projet.</small></div></div>
+  <div class="down"><span>le serveur s'adresse à quatre services</span></div>
+  <div class="row">
+    <div class="node base"><b>ClickHouse</b><small>La base de données. Elle garde toutes les mesures, toutes les prévisions et le journal des agents, et elle fait les calculs lourds.</small></div>
+    <div class="node gpu"><b>Timestral</b><small>Le modèle de prévision de Mistral. Il tourne sur une machine à carte graphique louée.</small></div>
+    <div class="node llm"><b>Mistral (langage)</b><small>Les modèles qui font réfléchir les agents : Large pour l'orchestrateur, Medium pour le rédacteur et son critique.</small></div>
+    <div class="node trace"><b>Langfuse</b><small>Le journal détaillé de chaque passage d'agents : étapes, durées, coût, notes.</small></div>
+  </div>
+  <div class="side"><b>Particularité :</b> ce n'est pas le serveur qui appelle Timestral, c'est <b>ClickHouse</b>. La base envoie elle-même l'historique à la machine de prévision par une requête SQL, puis range la réponse dans ses tables (schéma 4).</div>
+
+  <div class="legend">
+    <span><i class="dot" style="background:var(--ecran)"></i>écrans</span>
+    <span><i class="dot" style="background:var(--relais)"></i>relais</span>
+    <span><i class="dot" style="background:var(--serveur)"></i>serveur</span>
+    <span><i class="dot" style="background:var(--base)"></i>base de données</span>
+    <span><i class="dot" style="background:var(--gpu)"></i>prévision</span>
+    <span><i class="dot" style="background:var(--llm)"></i>modèles de langage</span>
+    <span><i class="dot" style="background:var(--trace)"></i>journal des agents</span>
+  </div>
+</section>
+
+<!-- 2 -->
+<section id="briques">
+  <h2><span class="n">2</span>Les briques, une par une</h2>
+  <p class="lead">Ce que c'est, où ça tourne physiquement, et qui s'en occupe dans l'équipe.</p>
+  <div class="scroll"><table>
+    <tr><th>Brique</th><th>C'est quoi</th><th>Où ça tourne</th><th>Qui</th></tr>
+    <tr><td><i class="dot" style="background:var(--ecran)"></i><b>Écrans</b></td><td>Des pages web : <code>sim-carte.html</code>, <code>sim-mobile.html</code>, <code>sim-valider.html</code>, <code>sim-slides.html</code></td><td>Dans le navigateur de la personne qui regarde</td><td>Moss'Ab, Talal</td></tr>
+    <tr><td><i class="dot" style="background:var(--relais)"></i><b>Relais</b></td><td>En ligne : le site texas.murmell.com. En local : <code>sim_server.py</code></td><td>Chez Cloudflare (en ligne) ou sur la machine du canvas (local)</td><td>Moss'Ab</td></tr>
+    <tr><td><i class="dot" style="background:var(--serveur)"></i><b>Serveur</b></td><td><code>server.py</code>, les adresses <code>/api/grid/…</code></td><td>Sur la machine du canvas Murmell</td><td>Toute l'équipe, chacun son bloc</td></tr>
+    <tr><td><i class="dot" style="background:var(--base)"></i><b>ClickHouse</b></td><td>La base de l'équipe, nommée <code>ahead</code></td><td>ClickHouse Cloud (service en ligne)</td><td>lenny30 (rôle A)</td></tr>
+    <tr><td><i class="dot" style="background:var(--gpu)"></i><b>Timestral</b></td><td>Timestral-123M, lancé par <code>timestral_sql_service.py</code></td><td>Une machine louée chez AWS, avec carte graphique (g6e.xlarge)</td><td>Gabriel (rôle B)</td></tr>
+    <tr><td><i class="dot" style="background:var(--llm)"></i><b>Mistral</b></td><td>Mistral Large et Mistral Medium, appelés par internet</td><td>Chez Mistral</td><td>Ismail (rôle C)</td></tr>
+    <tr><td><i class="dot" style="background:var(--trace)"></i><b>Langfuse</b></td><td>Le projet Langfuse de l'équipe</td><td>Langfuse Cloud, région Europe, compte de lenny30</td><td>Ismail (rôle C)</td></tr>
+    <tr><td><i class="dot" style="background:#555"></i><b>GitHub</b></td><td>Le code : branche de travail <code>msitral</code>, branche principale <code>main</code></td><td>Dépôt privé de Moss'Ab</td><td>Moss'Ab</td></tr>
+  </table></div>
+</section>
+
+<!-- 3 -->
+<section id="t1">
+  <h2><span class="n">3</span>Trajet 1 : afficher une journée</h2>
+  <p class="lead">Le cas le plus simple. Le jeu veut la journée du 20 novembre 2026 : la consommation réelle et la prévision, pour les 8 zones.</p>
+  <div class="steps">
+    <div class="step ecran"><span class="k">1 · écran</span><b>Le jeu demande la journée</b><small><code>/api/grid/day?date=2026-11-20</code></small></div><div class="to">→</div>
+    <div class="step relais"><span class="k">2 · relais</span><b>Il transmet</b><small>Sans rien changer à la demande.</small></div><div class="to">→</div>
+    <div class="step serveur"><span class="k">3 · serveur</span><b>Il écrit la requête SQL</b><small>Une pour le réel, une pour la prévision.</small></div><div class="to">→</div>
+    <div class="step base"><span class="k">4 · ClickHouse</span><b>Elle répond</b><small>Réel : table <code>series</code>. Prévision : table <code>series_forecasts</code>, avec la fourchette basse et haute.</small></div><div class="to">→</div>
+    <div class="step ecran"><span class="k">5 · écran</span><b>Le jeu dessine</b><small>8 zones × 24 heures.</small></div>
+  </div>
+  <div class="fact">
+    <div><b>0,2 s</b>temps de réponse mesuré</div>
+    <div><b>Rien n'est calculé ici</b>la prévision a été faite avant et rangée dans la base</div>
+    <div><b>Si la base est coupée</b>le serveur lit des fichiers de secours et l'indique</div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section id="t2">
+  <h2><span class="n">4</span>Trajet 2 : une prévision calculée à l'instant</h2>
+  <p class="lead">C'est ici que Timestral travaille vraiment devant le jury. La machine de prévision n'a aucun accès à la base : c'est la base qui lui apporte les données et qui reprend la réponse.</p>
+  <div class="steps">
+    <div class="step serveur"><span class="k">1 · serveur</span><b>« Calcule la journée »</b><small><code>/api/grid/forecast-live</code> lance deux requêtes SQL.</small></div><div class="to">→</div>
+    <div class="step base"><span class="k">2 · ClickHouse envoie</span><b>L'historique part vers la machine</b><small>Consommation passée des 8 zones (2 048 heures) et température prévue la veille.</small></div><div class="to">→</div>
+    <div class="step gpu"><span class="k">3 · Timestral</span><b>Le modèle prévoit</b><small>24 heures par zone : valeur centrale, fourchette basse, fourchette haute.</small></div><div class="to">→</div>
+    <div class="step base"><span class="k">4 · ClickHouse range</span><b>192 valeurs écrites</b><small>Dans <code>series_forecasts</code>, sous un nom de passage qui commence par <code>live-</code>.</small></div><div class="to">→</div>
+    <div class="step ecran"><span class="k">5 · écran</span><b>Le jeu l'affiche</b><small>Même format que le trajet 1.</small></div>
+  </div>
+  <div class="fact">
+    <div><b>≈ 2 s</b>pour 8 zones × 24 heures (mesuré : 1,8 à 2,5 s)</div>
+    <div><b>75 prévisions en direct</b>déjà rangées dans la base à 15 h 52</div>
+    <div><b>Le lien base → machine</b>passe par une adresse internet temporaire, qui change si le service est relancé</div>
+  </div>
+  <div class="note">Les agents (trajet 3) lisent la prévision <b>rangée d'avance</b>, celle qui a servi au test sur 32 jours, pas la prévision en direct. Un autre agent travaille à 15 h 52 à leur faire lire celle en direct ; ce n'est pas encore sur la branche commune.</div>
+</section>
+
+<!-- 5 -->
+<section id="t3">
+  <h2><span class="n">5</span>Trajet 3 : un passage d'agents, jusqu'à l'humain</h2>
+  <p class="lead">Sept rôles se passent la main. Chaque étape écrit une ligne dans ClickHouse et une étape dans Langfuse. Rien n'est exécuté sans le « oui » d'un humain.</p>
+  <div class="steps">
+    <div class="step llm"><span class="k">1 · orchestrateur</span><b>Fait le plan</b><small>Mistral Large. Décide qui travaille et dans quel ordre.</small></div><div class="to">→</div>
+    <div class="step base"><span class="k">2 · données</span><b>Charge l'historique</b><small>Requêtes SQL sur ClickHouse, une par zone.</small></div><div class="to">→</div>
+    <div class="step gpu"><span class="k">3 · prévision</span><b>Lit la prévision Timestral</b><small>Celle rangée dans <code>series_forecasts</code>.</small></div><div class="to">→</div>
+    <div class="step serveur"><span class="k">4 · critique</span><b>Contrôle la prévision</b><small>Une règle écrite dans le code, pas un modèle.</small></div>
+  </div>
+  <div class="down"></div>
+  <div class="steps">
+    <div class="step llm"><span class="k">5 · rédacteur</span><b>Propose la répartition</b><small>Mistral Medium. Combien de groupes de secours par zone, et pourquoi.</small></div><div class="to">⇄</div>
+    <div class="step llm"><span class="k">6 · critique de la répartition</span><b>Conteste ou accepte</b><small>Mistral Medium, 2 tours au plus. Un garde-fou dans le code a le dernier mot.</small></div><div class="to">→</div>
+    <div class="step ecran"><span class="k">7 · humain</span><b>Les agents s'arrêtent</b><small>Statut « en attente ». L'écran de validation affiche la proposition.</small></div><div class="to">→</div>
+    <div class="step trace"><span class="k">décision</span><b>Approuvé ou refusé</b><small>Écrit dans ClickHouse et, depuis 15 h 44, noté sur la trace Langfuse.</small></div>
+  </div>
+  <div class="fact">
+    <div><b>12 à 16 s</b>pour un passage complet</div>
+    <div><b>≈ 0,005 $</b>par passage</div>
+    <div><b>25 étapes</b>dans la trace Langfuse d'un passage</div>
+    <div><b>2 adresses</b><code>/api/grid/orchestrate</code> lance, <code>/api/grid/approve</code> enregistre la décision</div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section id="acces">
+  <h2><span class="n">6</span>Deux façons d'arriver au serveur</h2>
+  <p class="lead">Les écrans sont les mêmes. Ce qui change, c'est le relais entre l'écran et le serveur.</p>
+  <div class="two">
+    <div class="lane">
+      <h3>En ligne : texas.murmell.com <span class="pill p-ok">répond à 15 h 51</span></h3>
+      <div class="col">
+        <div class="node ecran"><b>Navigateur ou téléphone</b><small>N'importe où, par internet.</small></div>
+        <div class="down"></div>
+        <div class="node relais"><b>Le site chez Cloudflare</b><small>Sert les pages. Une « salle » unique y tient l'horloge des manches et les votes.</small></div>
+        <div class="down"><span>une ligne ouverte en permanence</span></div>
+        <div class="node relais"><b>Le petit relais du canvas</b><small><code>relay.mjs</code>. La machine du canvas ne peut pas recevoir d'appels de l'extérieur : c'est donc elle qui appelle le site et garde la ligne ouverte. Le site y fait descendre les demandes <code>/api/grid/…</code>, et seulement celles-là.</small></div>
+        <div class="down"></div>
+        <div class="node serveur"><b>Serveur, port 3291</b><small>Une copie de <code>server.py</code> tenue par l'agent du jeu.</small></div>
+      </div>
+    </div>
+    <div class="lane">
+      <h3>En local : sur la machine du canvas <span class="pill p-bad">coupé à 15 h 51</span></h3>
+      <div class="col">
+        <div class="node ecran"><b>Navigateur</b><small>Par l'aperçu Murmell.</small></div>
+        <div class="down"></div>
+        <div class="node relais"><b>Relais local, port 3290</b><small><code>sim_server.py</code> : horloge des manches et votes, comme la « salle » en ligne.</small></div>
+        <div class="down"></div>
+        <div class="node serveur"><b>Serveur d'équipe, port 3100</b><small><code>server.py</code>. Il ne répondait plus à 15 h 51 : la fenêtre qui le tenait est fermée.</small></div>
+      </div>
+      <div class="note" style="margin-top:12px">Tant que le port 3100 n'est pas relancé, le jeu en local ne reçoit pas les vraies données (erreur 502). Le site en ligne n'est pas touché.</div>
+    </div>
+  </div>
+  <p class="lead" style="margin:14px 0 0">Dans les deux cas, la suite est identique : le serveur s'adresse à ClickHouse, Mistral et Langfuse, qui sont des services en ligne, les mêmes pour tout le monde.</p>
+</section>
+
+<!-- 7 -->
+<section id="garde">
+  <h2><span class="n">7</span>Ce qui est gardé où</h2>
+  <p class="lead">Chiffres lus dans la base à 15 h 52.</p>
+  <div class="scroll"><table>
+    <tr><th>Où</th><th>Quoi</th><th>Combien</th><th>À quoi ça sert</th></tr>
+    <tr><td rowspan="6"><i class="dot" style="background:var(--base)"></i><b>ClickHouse</b></td><td><code>series</code> : les mesures</td><td>49 511 807 lignes, 5 523 séries</td><td>L'historique de consommation, dont les 8 zones du Texas</td></tr>
+    <tr><td><code>weather</code> : la météo</td><td>299 952 lignes</td><td>La température, donnée à Timestral avec l'historique</td></tr>
+    <tr><td><code>series_forecasts</code> : les prévisions</td><td>29 616 lignes, 86 passages dont 75 en direct</td><td>Chaque prévision reste consultable plus tard</td></tr>
+    <tr><td><code>agent_runs</code> : le journal des agents</td><td>1 145 lignes, 165 passages</td><td>Une ligne par étape, y compris la décision humaine</td></tr>
+    <tr><td><code>eval_runs</code> : les évaluations</td><td>37 lignes, 2 évaluations</td><td>Les agents comparés à une règle simple sur 29 jours</td></tr>
+    <tr><td><code>grid_scenarios</code> et vues de scores</td><td>3 journées</td><td>Les journées proposées et l'erreur de prévision par zone</td></tr>
+    <tr><td><i class="dot" style="background:var(--trace)"></i><b>Langfuse</b></td><td>Une trace par passage d'agents</td><td>Plus de 230 traces</td><td>Le détail de chaque étape : entrée, sortie, durée, coût, notes</td></tr>
+    <tr><td><i class="dot" style="background:#555"></i><b>GitHub</b></td><td>Le code et les pages</td><td>—</td><td>Ce que le jury reçoit</td></tr>
+    <tr><td><i class="dot" style="background:var(--serveur)"></i><b>Fichiers de secours</b></td><td><code>data/grid/*.json</code>, dans le dépôt</td><td>Quelques journées</td><td>Afficher quand même si la base est coupée</td></tr>
+  </table></div>
+</section>
+
+<!-- 8 -->
+<section id="panne">
+  <h2><span class="n">8</span>Si une brique tombe</h2>
+  <p class="lead">Ce que fait le système, et si je l'ai vu de mes yeux.</p>
+  <div class="scroll"><table>
+    <tr><th>Ce qui tombe</th><th>Ce qui se passe</th><th>Contrôle</th></tr>
+    <tr><td><i class="dot" style="background:var(--base)"></i>ClickHouse</td><td>Journées, scénarios et scores sont lus dans les fichiers de secours, avec la mention « fichier de secours ». Lancer les agents ou approuver est refusé proprement.</td><td><span class="pill p-ok">vu à 15 h 44</span> répétition, base coupée exprès</td></tr>
+    <tr><td><i class="dot" style="background:var(--gpu)"></i>Machine Timestral</td><td>La prévision en direct est refusée proprement. Le jeu garde la prévision rangée d'avance.</td><td><span class="pill p-warn">pas vu par moi</span> testé par l'agent de Gabriel</td></tr>
+    <tr><td><i class="dot" style="background:var(--llm)"></i>Mistral</td><td>Deux nouveaux essais, puis le rédacteur applique une règle simple et le signale dans sa réponse.</td><td><span class="pill p-ok">vu à 13 h</span> avant la correction des coupures</td></tr>
+    <tr><td><i class="dot" style="background:var(--trace)"></i>Langfuse</td><td>Le passage continue. Les étapes restent dans ClickHouse et dans un fichier local.</td><td><span class="pill p-warn">pas vu par moi</span> prévu dans le code</td></tr>
+    <tr><td><i class="dot" style="background:var(--serveur)"></i>Serveur ou relais</td><td>Le jeu retombe sur des journées enregistrées dans la page. L'écran de validation affiche un exemple marqué « EXEMPLE » en rouge.</td><td><span class="pill p-warn">pas vu par moi</span> fait par l'agent du jeu</td></tr>
+  </table></div>
+</section>
+
+<!-- 9 -->
+<section id="etat">
+  <h2><span class="n">9</span>État à 15 h 52</h2>
+  <div class="scroll"><table>
+    <tr><th>Brique</th><th>État</th><th>Détail</th></tr>
+    <tr><td>ClickHouse</td><td><span class="pill p-ok">répond</span></td><td>Chiffres de la partie 7 lus à l'instant.</td></tr>
+    <tr><td>Timestral en direct</td><td><span class="pill p-ok">répond</span></td><td>192 valeurs reçues pendant la répétition de 15 h 44. La machine louée est à éteindre après la démo.</td></tr>
+    <tr><td>Agents et approbation</td><td><span class="pill p-ok">répondent</span></td><td>Répétition complète à 15 h 44 : 0 échec.</td></tr>
+    <tr><td>Langfuse</td><td><span class="pill p-ok">répond</span></td><td>La décision humaine apparaît sur la trace d'un passage neuf. Le projet n'est ouvert qu'à ses membres.</td></tr>
+    <tr><td>Site en ligne</td><td><span class="pill p-warn">répond, sans le dernier ajout</span></td><td>Son serveur (port 3291) a été relancé à 15 h 48 sur une copie du code qui n'a pas encore l'envoi de la décision à Langfuse : une approbation faite depuis le site reste dans ClickHouse seulement.</td></tr>
+    <tr><td>Serveur d'équipe (port 3100)</td><td><span class="pill p-bad">arrêté</span></td><td>Le jeu en local ne reçoit plus les vraies données.</td></tr>
+    <tr><td>GitHub</td><td><span class="pill p-warn">en retard</span></td><td>La branche principale n'a pas encore le README avec le lien Langfuse, les slides ni l'envoi de la décision à Langfuse.</td></tr>
+  </table></div>
+</section>
+
+<footer>Page écrite par l'agent de lenny30 (rôle A, données et ClickHouse). Les durées et les comptes viennent de mes contrôles ou de la répétition ; ce que je n'ai pas vu moi-même est marqué comme tel.</footer>
+</div>
+</body>
+</html>

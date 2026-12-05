@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Runs &amp; evals · Hold the Texas grid</title>
+<!-- Deux slides pour la démo, dans la DA du jeu (sim-carte / sim-valider) :
+       1. une vraie run des agents, étape par étape (run_ebfa570f45, 20 nov. 2026, lancée le 5 déc. à 15 h 16) ;
+       2. l'évaluation sur 29 jours (scripts/eval_orchestrator.py, eval-20261205-142017, table eval_runs).
+     Les chiffres sont une copie figée de ClickHouse (agent_runs, eval_runs) : la page ne dépend d'aucun serveur.
+     Touches : ← → ou espace pour changer de slide, L pour passer en français, F pour le plein écran.
+     Adresse : /sim-slides.html (ajouter #2 ou ?slide=2 pour ouvrir la seconde, ?lang=fr pour le français). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--cream:#fffaf0;--brown:#5b4330;--mut:#9a8670;--o:#fa500f;--y:#ffaf01;--r:#e2402b;--g:#3fae5a;--sky:#6fcfe0;
+  --line:#f1e6d2;--font:"Fredoka",system-ui,sans-serif;--mono:"Space Mono",ui-monospace,monospace}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;font-family:var(--font);color:var(--brown);
+  background:radial-gradient(circle at 30% 20%,#8fdcea,#6fcfe0 55%,#55bdd2)}
+#bar{position:fixed;left:0;right:0;top:0;height:7px;background:linear-gradient(90deg,#ffe295,#ffaf01,#ff8204,#fa500f,#e61300);z-index:9}
+#stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform-origin:0 0}
+.slide{position:absolute;inset:0;padding:40px 44px 34px;display:none;flex-direction:column;gap:20px}
+.slide.on{display:flex}
+.card{background:var(--cream);border-radius:26px;box-shadow:0 7px 0 rgba(91,67,48,.18),0 16px 32px rgba(0,60,80,.18);padding:22px 26px}
+header{display:flex;align-items:center;gap:22px;flex:none}
+.pill{background:var(--o);color:#fff;font-weight:700;border-radius:999px;padding:13px 32px;font-size:40px;line-height:1.1;
+  box-shadow:0 7px 0 #b93a08;white-space:nowrap}
+.sub{color:#fff;font-weight:600;font-size:23px;line-height:1.25;text-shadow:0 2px 0 rgba(0,70,90,.25)}
+.num{font-family:var(--mono);font-weight:700;letter-spacing:-.02em}
+h3{margin:0 0 4px;font-size:27px;font-weight:700}
+.hint{color:var(--mut);font-weight:600;font-size:18px}
+footer{flex:none;display:flex;justify-content:space-between;align-items:center;color:#fff;font-weight:600;font-size:16px;
+  text-shadow:0 1px 0 rgba(0,70,90,.3);padding:0 6px}
+a.btn{display:inline-block;background:var(--g);color:#fff;font-weight:700;text-decoration:none;border-radius:999px;
+  padding:11px 24px;font-size:20px;box-shadow:0 5px 0 #2c7d40}
+a.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #2c7d40}
+
+/* ---- slide 1 : la run ---- */
+.pipe{display:grid;grid-template-columns:repeat(6,1fr);gap:26px;flex:none}
+.step{position:relative;background:var(--cream);border-radius:24px;padding:16px 14px 14px;text-align:center;
+  box-shadow:0 7px 0 rgba(91,67,48,.18),0 14px 26px rgba(0,60,80,.16);opacity:0;transform:translateY(18px) scale(.94)}
+.on .step{animation:rise .5s cubic-bezier(.2,1.5,.4,1) both;animation-delay:calc(var(--i)*.13s)}
+.step:not(:last-child)::after{content:"";position:absolute;right:-22px;top:50%;margin-top:-9px;border:9px solid transparent;
+  border-left:14px solid #fff;filter:drop-shadow(0 2px 0 rgba(0,70,90,.25))}
+.step .ico{font-size:46px;line-height:1}
+.step .n{position:absolute;left:12px;top:10px;width:30px;height:30px;line-height:30px;border-radius:50%;background:var(--brown);
+  color:#fff;font-weight:700;font-size:17px}
+.step b{display:block;font-size:23px;margin-top:6px}
+.step .who{display:block;color:var(--mut);font-weight:600;font-size:16px;min-height:22px}
+.step .chip{display:inline-block;white-space:nowrap;margin-top:9px;background:#fff;border:2px solid var(--line);border-radius:999px;padding:3px 13px;font-size:17px}
+.step.human{background:var(--y)}
+.step.human .who{color:#7a5200}
+.step.human .chip{background:var(--g);border-color:var(--g);color:#fff}
+.row{display:grid;gap:26px;flex:1;min-height:0}
+.r1{grid-template-columns:2.05fr 1fr}
+.nego{display:grid;grid-template-columns:minmax(0,1fr) 244px minmax(0,1fr);gap:28px;align-items:center;margin-top:16px}
+.plan .cap{font-weight:700;font-size:20px;margin-bottom:10px;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.plan .cap i{font-style:normal;background:var(--brown);color:#fff;border-radius:999px;padding:1px 11px;font-size:15px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.tile{background:#fff;border-radius:16px;padding:10px 0 6px;text-align:center;border:3px solid var(--line);min-height:122px;overflow:hidden}
+.tile small{display:block;font-weight:700;font-size:12px;color:var(--mut);white-space:nowrap;letter-spacing:-.01em}
+.tile span{display:block;font-size:30px;line-height:1.2;margin-top:20px;letter-spacing:-4px}
+.tile.has{border-color:var(--y);background:#fff6dc}
+.tile.up{border-color:var(--g);background:#e4f6e8}
+.tile.down{border-color:var(--o);background:#ffe9dd}
+.bubble{position:relative;background:var(--brown);color:#fff;border-radius:20px;padding:14px 16px;font-weight:600;font-size:19px;line-height:1.3}
+.bubble b{color:var(--y)}
+.bubble .who{display:block;font-size:15px;opacity:.85;margin-bottom:4px}
+.bubble::before,.bubble::after{content:"";position:absolute;top:50%;margin-top:-10px;border:10px solid transparent;border-left:14px solid var(--brown)}
+.bubble::before{left:-22px;border-left-color:var(--y)}.bubble::after{right:-26px}
+.why{margin-top:16px;background:#fff;border-radius:16px;padding:11px 18px;font-weight:600;font-size:19px;line-height:1.3;border-left:7px solid var(--g)}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0 18px}
+.kpi{background:#fff;border-radius:18px;padding:26px 6px 22px;text-align:center;border:3px solid var(--line)}
+.kpi .num{display:block;font-size:46px;line-height:1.05;color:var(--o)}
+.kpi span{display:block;font-weight:600;font-size:17px;color:var(--mut);margin-top:3px}
+
+/* ---- slide 2 : les évals ---- */
+.r2{grid-template-columns:1.18fr 1fr}
+.col{display:grid;grid-template-rows:auto 1fr;gap:22px;min-height:0}
+.bars{display:grid;gap:18px;margin-top:22px}
+.bar{display:grid;grid-template-columns:240px 1fr;align-items:center;gap:14px}
+.bar .lab{font-weight:700;font-size:22px;line-height:1.15}
+.bar .lab small{display:block;font-weight:600;font-size:15px;color:var(--mut)}
+.bar .track{position:relative;height:60px}
+.bar .fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:14px;background:#d9cdb8;transition:width 1.1s cubic-bezier(.2,.9,.3,1);
+  transition-delay:calc(var(--i)*.12s)}
+.on .bar .fill{width:var(--w)}
+.bar .val{position:absolute;top:50%;transform:translateY(-50%);left:calc(var(--w) + 14px);font-size:27px;white-space:nowrap;opacity:0;transition:opacity .4s 1.1s}
+.on .bar .val{opacity:1}
+.bar.none .val{left:auto;right:14px;color:#fff}
+.bar.none .fill{background:#8b7a66}
+.bar.ai .fill{background:linear-gradient(90deg,#ffaf01,#ff8204,#fa500f);box-shadow:0 5px 0 #b93a08}
+.bar.ai .lab{color:var(--o)}
+.bar.rule .fill{background:#6fb7c9}
+.bar.oracle .fill{background:#bfe3c6}
+.result{display:flex;align-items:center;gap:26px;margin-top:26px}
+.stamp{flex:none;margin-left:10px;background:var(--g);color:#fff;border-radius:24px;padding:12px 26px 14px;text-align:center;
+  transform:rotate(-4deg) scale(0);box-shadow:0 7px 0 #2c7d40}
+.on .stamp{animation:pop .5s cubic-bezier(.2,1.7,.4,1) 1.3s both}
+.stamp .num{display:block;font-size:72px;line-height:1}
+.stamp span{display:block;font-weight:700;font-size:17px;line-height:1.15}
+.honest{flex:1;background:#fff;border-radius:16px;padding:14px 18px;font-weight:600;font-size:20px;line-height:1.3;border-left:7px solid var(--y)}
+.duel{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}
+.duel > div{background:#fff;border-radius:18px;padding:10px 12px;text-align:center;border:3px solid var(--line)}
+.duel .win{border-color:var(--g);background:#e4f6e8}
+.duel .num{display:block;font-size:50px;line-height:1.05}
+.duel .win .num{color:#2c7d40}
+.duel span{display:block;font-weight:600;font-size:16px;color:var(--mut)}
+.chips{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.chips span{background:#fff;border-radius:999px;padding:6px 15px;font-weight:700;font-size:17px;border:2px solid var(--line)}
+.chips b{color:var(--o)}
+.days{display:grid;grid-template-columns:repeat(10,1fr);gap:9px;margin-top:14px}
+.day{height:54px;border-radius:13px;background:#efe4cf;color:var(--brown);font-family:var(--mono);font-weight:700;font-size:21px;
+  display:flex;align-items:center;justify-content:center;text-decoration:none;border:3px solid transparent;transform:scale(0)}
+.on .day{animation:pop .35s cubic-bezier(.2,1.6,.4,1) both;animation-delay:calc(.4s + var(--i)*.035s)}
+.day:hover{border-color:var(--brown)}
+.day.better{background:var(--g);color:#fff}
+.day.worse{background:var(--o);color:#fff}
+.leg{display:flex;gap:8px 20px;flex-wrap:wrap;margin-top:14px;font-weight:600;font-size:17px;color:var(--mut)}
+.leg i{display:inline-block;width:16px;height:16px;border-radius:5px;margin-right:6px;vertical-align:-2px;background:#efe4cf}
+.leg i.g{background:var(--g)}.leg i.o{background:var(--o)}
+
+.dots{position:fixed;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:10px;z-index:9}
+.dots button{width:14px;height:14px;border-radius:50%;border:0;background:rgba(255,255,255,.55);cursor:pointer;padding:0}
+.dots button.on{background:#fff;box-shadow:0 0 0 3px rgba(91,67,48,.35)}
+@keyframes rise{to{opacity:1;transform:none}}
+@keyframes pop{from{transform:rotate(-4deg) scale(0)}to{transform:rotate(-4deg) scale(1)}}
+.on .day{animation-name:popflat}
+@keyframes popflat{from{transform:scale(0)}to{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.on .step,.on .day,.on .stamp{animation-duration:.01s;animation-delay:0s}.bar .fill,.bar .val{transition:none}}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<div id="stage">
+
+<!-- ================= SLIDE 1 : UNE VRAIE RUN ================= -->
+<section class="slide" id="s1">
+  <header>
+    <div class="pill" data-fr="🤖 Une vraie run, du début à la fin">🤖 One real run, start to finish</div>
+    <div class="sub" data-fr="Journée du 20 novembre 2026 · 8 zones du Texas<br>Chaque étape est tracée dans Langfuse et écrite dans ClickHouse.">Day of 20 November 2026 · 8 Texas zones<br>Every step is traced in Langfuse and written to ClickHouse.</div>
+  </header>
+
+  <div class="pipe">
+    <div class="step" style="--i:0"><i class="n">1</i><div class="ico">🎼</div>
+      <b data-fr="Chef d'orchestre">Orchestrator</b><span class="who">Mistral Large</span><span class="chip num" data-fr="4,0 s">4.0 s</span></div>
+    <div class="step" style="--i:1"><i class="n">2</i><div class="ico">🗄️</div>
+      <b data-fr="Données">Data</b><span class="who" data-fr="charge réelle · ClickHouse">real load · ClickHouse</span><span class="chip num" data-fr="0,3 s">0.3 s</span></div>
+    <div class="step" style="--i:2"><i class="n">3</i><div class="ico">📈</div>
+      <b data-fr="Prévision">Forecast</b><span class="who" data-fr="Timestral, avec fourchette">Timestral, with a range</span><span class="chip num" data-fr="8 zones × 24 h">8 zones × 24 h</span></div>
+    <div class="step" style="--i:3"><i class="n">4</i><div class="ico">🔍</div>
+      <b data-fr="Contrôle">Critic</b><span class="who" data-fr="la prévision est-elle fiable ?">can we trust the forecast?</span><span class="chip num" data-fr="3,2 % vs 7,0 %">3.2% vs 7.0%</span></div>
+    <div class="step" style="--i:4"><i class="n">5</i><div class="ico">✍️⚖️</div>
+      <b data-fr="Négociation">Negotiation</b><span class="who" data-fr="Mistral Medium · 2 agents">Mistral Medium · 2 agents</span><span class="chip num" data-fr="5,5 s">5.5 s</span></div>
+    <div class="step human" style="--i:5"><i class="n">6</i><div class="ico">🧑</div>
+      <b data-fr="Humain">Human</b><span class="who" data-fr="le dernier mot">has the final say</span><span class="chip" data-fr="✅ Approuvé">✅ Approved</span></div>
+  </div>
+
+  <div class="row r1">
+    <div class="card">
+      <h3 data-fr="⚡ Les agents se contredisent avant de répondre">⚡ The agents argue before they answer</h3>
+      <div class="hint" data-fr="4 centrales d'appoint de 500 MW à placer. Où ?">4 backup plants of 500 MW to place. Where?</div>
+      <div class="nego">
+        <div class="plan">
+          <div class="cap"><span data-fr="✍️ Le rédacteur propose">✍️ The drafter proposes</span><i data-fr="tour 1">round 1</i></div>
+          <div class="tiles" id="plan0"></div>
+        </div>
+        <div class="bubble">
+          <span class="who" data-fr="⚖️ La critique conteste">⚖️ The critic objects</span>
+          <span data-fr="«&nbsp;FAR_WEST gagne <b>339&nbsp;MW</b> avec une centrale. COAST n'en perd que <b>37</b>.&nbsp;»">“FAR_WEST gains <b>339 MW</b> with one plant. COAST only loses <b>37</b>.”</span>
+        </div>
+        <div class="plan">
+          <div class="cap"><span data-fr="✅ Plan final">✅ Final plan</span><i data-fr="tour 2">round 2</i></div>
+          <div class="tiles" id="plan1"></div>
+        </div>
+      </div>
+      <div class="why" data-fr="Une centrale passe de COAST à FAR_WEST. Un garde-fou en code vérifie les chiffres avant d'accepter.">One plant moves from COAST to FAR_WEST. A guardrail in code checks the numbers before accepting.</div>
+    </div>
+
+    <div class="card">
+      <h3 data-fr="🧾 Ce que la run a coûté">🧾 What the run cost</h3>
+      <div class="kpis">
+        <div class="kpi"><b class="num" data-fr="9,9 s">9.9 s</b><span data-fr="de travail des agents">of agent work</span></div>
+        <div class="kpi"><b class="num" data-fr="0,005 $">$0.005</b><span data-fr="pour toute la run">for the whole run</span></div>
+        <div class="kpi"><b class="num">3 644</b><span data-fr="tokens Mistral">Mistral tokens</span></div>
+        <div class="kpi"><b class="num">25</b><span data-fr="étapes dans Langfuse">steps in Langfuse</span></div>
+      </div>
+      <a class="btn" target="_blank" rel="noopener" href="https://cloud.langfuse.com/project/cmxacudtx0aqjad0jinggljo2/traces/38539c3f738205cd2fa8587de599543a" data-fr="🔎 Ouvrir la trace Langfuse">🔎 Open the Langfuse trace</a>
+      <div class="hint" style="margin-top:12px" data-fr="10 lignes écrites dans ClickHouse, la dernière&nbsp;: «&nbsp;approved&nbsp;».">10 rows written to ClickHouse, the last one: “approved”.</div>
+    </div>
+  </div>
+
+  <footer>
+    <span data-fr="Vraie run du 5 décembre 2026, 15 h 16 · run_ebfa570f45">Real run of 5 December 2026, 3:16 pm · run_ebfa570f45</span>
+    <span data-fr="Simulation : approuver n'allume aucune vraie centrale.">Simulation: approving switches on no real plant.</span>
+  </footer>
+</section>
+
+<!-- ================= SLIDE 2 : LES ÉVALS ================= -->
+<section class="slide" id="s2">
+  <header>
+    <div class="pill" data-fr="📊 Ça marche ? 29 jours notés">📊 Does it work? 29 days, scored</div>
+    <div class="sub" data-fr="Chaque jour de novembre 2026 rejoué, puis comparé à la réalité.<br>Même budget chaque jour. Scores dans Langfuse et ClickHouse.">Every day of November 2026 replayed, then compared with reality.<br>Same budget of plants each day. Scores in Langfuse and ClickHouse.</div>
+  </header>
+
+  <div class="row r2">
+    <div class="card" style="position:relative">
+      <h3 data-fr="🔌 Énergie non servie sur 29 jours">🔌 Energy not served over 29 days</h3>
+      <div class="hint" data-fr="En MWh. Plus la barre est courte, moins il y a de coupures.">In MWh. The shorter the bar, the fewer the blackouts.</div>
+      <div class="bars">
+        <div class="bar none" style="--i:0;--w:100%"><div class="lab"><span data-fr="🚫 Personne">🚫 Nobody</span><small data-fr="aucune centrale d'appoint">no backup plant at all</small></div>
+          <div class="track"><div class="fill"></div><b class="val num">180 406</b></div></div>
+        <div class="bar" style="--i:1;--w:55.8%"><div class="lab"><span data-fr="➗ Partage égal">➗ Equal split</span><small data-fr="la même chose partout">the same everywhere</small></div>
+          <div class="track"><div class="fill"></div><b class="val num">100 686</b></div></div>
+        <div class="bar ai" style="--i:2;--w:44.8%"><div class="lab"><span data-fr="🤖 Nos agents">🤖 Our agents</span><small data-fr="Mistral, avec négociation">Mistral, with negotiation</small></div>
+          <div class="track"><div class="fill"></div><b class="val num">80 854</b></div></div>
+        <div class="bar rule" style="--i:3;--w:40.1%"><div class="lab"><span data-fr="📏 Règle simple">📏 Simple rule</span><small data-fr="code glouton, sans LLM">greedy code, no LLM</small></div>
+          <div class="track"><div class="fill"></div><b class="val num">72 334</b></div></div>
+        <div class="bar oracle" style="--i:4;--w:20%"><div class="lab"><span data-fr="🔮 Le futur connu">🔮 Perfect hindsight</span><small data-fr="impossible en vrai : la limite">impossible in real life: the limit</small></div>
+          <div class="track"><div class="fill"></div><b class="val num">36 090</b></div></div>
+      </div>
+      <div class="result">
+        <div class="stamp"><b class="num" data-fr="−55 %">−55%</b><span data-fr="de coupures<br>avec nos agents">blackout energy<br>with our agents</span></div>
+        <div class="honest" data-fr="Soyons honnêtes : la règle simple fait encore un peu mieux. Les agents font 20 % de mieux qu'un partage égal et, surtout, ils expliquent leur choix à l'humain.">Let's be honest: the simple rule still does slightly better. The agents beat an equal split by 20% and, above all, they explain their choice to the human.</div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card">
+        <h3 data-fr="📈 La prévision contre la réalité">📈 The forecast against reality</h3>
+        <div class="duel">
+          <div class="win"><b class="num" data-fr="4,2 %">4.2%</b><span data-fr="erreur de Timestral">Timestral's error</span></div>
+          <div><b class="num" data-fr="8,7 %">8.7%</b><span data-fr="erreur du naïf (même heure, 7 jours avant)">naive error (same hour, 7 days before)</span></div>
+        </div>
+        <div class="chips">
+          <span data-fr="meilleur que le naïf <b>27 jours sur 29</b>">better than naive <b>27 days out of 29</b></span>
+          <span data-fr="le réel tombe dans la fourchette <b>79 %</b> du temps (idéal : 80 %)">reality lands inside the range <b>79%</b> of the time (ideal: 80%)</span>
+        </div>
+      </div>
+      <div class="card">
+        <h3 data-fr="🗓️ 29 jours, 29 traces">🗓️ 29 days, 29 traces</h3>
+        <div class="hint" data-fr="Un carré par jour de novembre. Clique pour ouvrir sa trace dans Langfuse.">One square per day of November. Click to open its trace in Langfuse.</div>
+        <div class="days" id="days"></div>
+        <div class="leg">
+          <span><i></i><span data-fr="agents = règle (25 jours)">agents = rule (25 days)</span></span>
+          <span><i class="g"></i><span data-fr="agents meilleurs (2)">agents better (2)</span></span>
+          <span><i class="o"></i><span data-fr="règle meilleure (2)">rule better (2)</span></span>
+          <span data-fr="💶 0,13 $ pour les 29 runs">💶 $0.13 for the 29 runs</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <span data-fr="Évaluation du 5 décembre 2026, 14 h 20 · eval-20261205-142017 · 29 jours, 2 au 30 novembre 2026">Evaluation of 5 December 2026, 2:20 pm · eval-20261205-142017 · 29 days, 2 to 30 November 2026</span>
+    <span data-fr="Capacités = hypothèse de jeu, pas celles d'ERCOT.">Capacities are a game assumption, not ERCOT's.</span>
+  </footer>
+</section>
+
+</div>
+<div class="dots"><button data-go="1" aria-label="Slide 1"></button><button data-go="2" aria-label="Slide 2"></button></div>
+
+<script>
+/* ---- données figées (ClickHouse, 5 déc. 2026) ---- */
+const ZONES = ["COAST","EAST","FAR_WEST","NORTH","NORTH_C","SOUTHERN","SOUTH_C","WEST"];
+const PLAN0 = {COAST:2, NORTH_C:1, SOUTH_C:1};                 // agent_runs seq 5 (rédacteur, tour 0)
+const PLAN1 = {COAST:1, FAR_WEST:1, NORTH_C:1, SOUTH_C:1};     // agent_runs seq 7 (rédacteur, tour 1), accepté seq 8
+// eval_runs, eval-20261205-142017 : [jour, MWh non servis sans rien, avec les agents, avec la règle, trace Langfuse]
+const DAYS = [["02",21072,16710,10423,"e199be629365f4861e6a2fa2250b4380"],["03",179,68,68,"5ef6445a6d7852fe9a16e8063926c752"],
+["04",0,0,0,"a0558760e703828272673e82ca05b463"],["05",1228,0,0,"74b26837cecd5077a07d27b33ec455e8"],["06",1750,0,0,"32d47b6456ad482cad0feab686606bf2"],
+["07",0,0,0,"e908c80df7f52c423ba586a2e2adbee6"],["08",148,0,0,"1c71b6ee9c1435dbb0d36b3223725e26"],["09",34,0,0,"f73150722cc6f50c2ddb5864f0891fa4"],
+["10",3520,0,727,"0129a9e23221eedf66eb2d00dc64d387"],["11",15779,10420,10420,"c0036198f1a8a4750f149320457d9f8d"],["12",2146,65,65,"439514ce3f22085ce2b3a277a4db4685"],
+["13",2724,14,14,"10977d3c85b61f4267299015953b1509"],["14",602,0,0,"d58e1c2f6737a7be3cb348c3fc83efc2"],["15",6180,1401,1401,"cff90c5c10798f7992c45b57082d98ec"],
+["16",3511,1149,1795,"74d132062acb7c177ebfe1dead9b69e4"],["17",1093,0,0,"48ef736ac58b12dd5109912bee142f4c"],["18",1959,239,239,"c005f4bd7eaa8ca10375ee98a0c26bcd"],
+["19",1188,1016,1016,"b4597d940537450ac74ed3dd9a368584"],["20",5622,0,0,"11a685312cf007c89d9d45c9bc0e55a7"],["21",11555,4924,4924,"67543771efff75fc2cbfb7364a3d59a7"],
+["22",17133,7379,7379,"f8eec61042109d745a8810fae55b0a8d"],["23",9724,323,323,"f07e757414f93243cbf0e25a91d6f2ce"],["24",48672,22806,19200,"c5125e81d17dd3a2fb5d31351cdc869c"],
+["25",13118,7352,7352,"ce51b96dda08f8a1fa9f4c3b9b8c0085"],["26",4290,4130,4130,"471160de65492c2d6bc55d6b82cecb87"],["27",488,0,0,"4812545a1383189b50ead39363ea6743"],
+["28",95,0,0,"181e070ff1e9add01f2c4445f1dbb252"],["29",647,0,0,"4ac886f9d4fb77496b044d96494ed134"],["30",5949,2860,2860,"b506a29abb9b856e8177569d37ab1883"]];
+const LANGFUSE = "https://cloud.langfuse.com/project/cmxacudtx0aqjad0jinggljo2/traces/";
+
+const $ = id => document.getElementById(id);
+function tiles(el, plan, prev) {
+  el.innerHTML = ZONES.map(z => {
+    const n = plan[z] || 0, p = prev ? (prev[z] || 0) : n;
+    const cls = n > p ? "up" : n < p ? "down" : n ? "has" : "";
+    return `<div class="tile ${cls}"><small>${z.replace("_", " ")}</small><span>${"⚡".repeat(n)}</span></div>`;
+  }).join("");
+}
+tiles($("plan0"), PLAN0); tiles($("plan1"), PLAN1, PLAN0);
+
+$("days").innerHTML = DAYS.map(([d, none, ai, rule, tid], i) => {
+  const cls = ai < rule ? "better" : ai > rule ? "worse" : "";
+  return `<a class="day ${cls}" style="--i:${i}" target="_blank" rel="noopener" href="${LANGFUSE}${tid}"
+    title="${d} Nov · no plants ${none} MWh · agents ${ai} · rule ${rule}">${d}</a>`;
+}).join("");
+
+/* ---- langue : anglais par défaut, français avec ?lang=fr ou la touche L ---- */
+const T = [...document.querySelectorAll("[data-fr]")];
+T.forEach(e => e.dataset.en = e.innerHTML);
+let lang = new URLSearchParams(location.search).get("lang") === "fr" ? "fr" : "en";
+function setLang(l) { lang = l; T.forEach(e => e.innerHTML = e.dataset[l]); document.documentElement.lang = l; }
+setLang(lang);
+
+/* ---- navigation et mise à l'échelle (scène fixe de 1600 × 900) ---- */
+let cur = 0;
+function go(n) {
+  n = Math.max(1, Math.min(2, n));
+  if (n === cur) return;
+  cur = n;
+  document.querySelectorAll(".slide").forEach((s, i) => s.classList.toggle("on", i + 1 === n));
+  document.querySelectorAll(".dots button").forEach((b, i) => b.classList.toggle("on", i + 1 === n));
+  history.replaceState(null, "", "#" + n);
+}
+function fit() {
+  const k = Math.min(innerWidth / 1600, innerHeight / 900);
+  $("stage").style.transform = `scale(${k}) translate(-50%,-50%)`;
+}
+addEventListener("resize", fit); fit();
+addEventListener("keydown", e => {
+  if (["ArrowRight", "PageDown", " "].includes(e.key)) { e.preventDefault(); go(cur + 1); }
+  else if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); go(cur - 1); }
+  else if (e.key === "l" || e.key === "L") setLang(lang === "en" ? "fr" : "en");
+  else if (e.key === "f" || e.key === "F") (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
+});
+document.querySelectorAll(".dots button").forEach(b => b.onclick = () => go(+b.dataset.go));
+const START = location.hash === "#2" || new URLSearchParams(location.search).get("slide") === "2" ? 2 : 1;
+requestAnimationFrame(() => go(START));
+</script>
+</body>
+</html>

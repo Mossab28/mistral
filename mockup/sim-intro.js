@@ -1,12 +1,12 @@
 /* sim-intro.js : 25-second "how to play" cinematic, shared by the big screen (sim-carte.html) and the phone (sim-mobile.html).
-   One rule, shown with one picture: every city has a power gauge; past the red line = blackout; a battery pushes the line +8 %.
-   Music and sound effects are synthesised with WebAudio (no audio files). Needs a user gesture before play() for the sound.
+   One rule, shown with one picture: every city has a power gauge; past the red line = blackout; a battery adds 500 MW to the limit.
+   Arcade chiptune music and sound effects are synthesised with WebAudio (no audio files). Needs a user gesture before play() for the sound.
    API: SimIntro.play({sound, onEnd}) · SimIntro.close() · SimIntro.isOpen · SimIntro.notice(html) (banner, e.g. "voting is open") */
 (function () {
   const CSS = `
 #si{position:fixed;inset:0;z-index:100;background:radial-gradient(circle at 50% 35%,#2b2140,#120d1d 70%);color:#fff;font-family:"Fredoka",system-ui,sans-serif;overflow:hidden;display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none;touch-action:manipulation}
-#si .sc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vmin;padding:6vmin;text-align:center;animation:siIn .5s cubic-bezier(.2,1.4,.4,1) both}
-#si .sc.out{animation:siOut .35s ease-in forwards}
+#si .sc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vmin;padding:6vmin;text-align:center;animation:siIn .45s cubic-bezier(.2,1.4,.4,1) .22s both}
+#si .sc.out{animation:siOut .22s ease-in forwards;pointer-events:none}
 #si h1{margin:0;font:700 clamp(34px,9vmin,120px)/1 "Fredoka",sans-serif;letter-spacing:.02em;color:#fff;-webkit-text-stroke:.35vmin #5b4330;paint-order:stroke fill;text-shadow:0 1.2vmin 0 #fa500f}
 #si h2{margin:0;font:700 clamp(24px,6vmin,76px)/1.12 "Fredoka",sans-serif}
 #si p{margin:0;font:600 clamp(17px,3.6vmin,44px)/1.25 "Fredoka",sans-serif;color:#ffe9c2;max-width:22ch}
@@ -31,6 +31,9 @@
 #si .save{font:700 clamp(28px,7vmin,90px) "Fredoka";color:#5fd27a;animation:siPop .5s cubic-bezier(.2,1.6,.4,1) both}
 #si .bats{font-size:clamp(44px,12vmin,150px);letter-spacing:2vmin}
 #si .bats span{display:inline-block;animation:siPop .5s cubic-bezier(.2,1.6,.4,1) both}
+#si .phone{display:flex;gap:2vmin;align-items:center;justify-content:center;flex-wrap:wrap}
+#si .tap{display:inline-flex;flex-direction:column;align-items:center;gap:.6vmin;background:#fffaf0;color:#5b4330;border-radius:2.4vmin;padding:1.4vmin 2.4vmin;font:700 clamp(13px,2.8vmin,30px) "Fredoka";box-shadow:0 .8vmin 0 rgba(0,0,0,.35);animation:siPop .45s cubic-bezier(.2,1.6,.4,1) both}
+#si .tap b{font-size:clamp(18px,4vmin,44px)}
 #si .bar{position:absolute;left:0;right:0;bottom:0;height:1vmin;min-height:5px;background:rgba(255,255,255,.12)}
 #si .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffe295,#ffaf01,#ff8204,#fa500f,#e61300)}
 #si .skip{position:absolute;right:3vmin;top:3vmin;z-index:5;border:0;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;font:700 clamp(14px,2.6vmin,24px) "Fredoka";padding:1.4vmin 3vmin;cursor:pointer}
@@ -47,49 +50,64 @@
   let ac = null, master = null, timers = [], musicNodes = [];
   function audio() {
     if (ac) return ac;
-    try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = .55; master.connect(ac.destination); } catch (e) { ac = null; }
+    try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = .5; master.connect(ac.destination); } catch (e) { ac = null; }
     return ac;
   }
   function env(g, t, a, peak, d) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }
   function osc(type, f, t, dur, peak, f2, dest) {
     const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t);
     if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
-    env(g, t, .008, peak, dur); o.connect(g); g.connect(dest || master); o.start(t); o.stop(t + dur + .05); musicNodes.push(o);
+    env(g, t, .005, peak, dur); o.connect(g); g.connect(dest || master); o.start(t); o.stop(t + dur + .05); musicNodes.push(o);
   }
-  function noise(t, dur, peak, fFrom, fTo, type) {
-    const b = ac.createBuffer(1, Math.max(1, ac.sampleRate * dur), ac.sampleRate), d = b.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; f.type = type || 'lowpass';
-    f.frequency.setValueAtTime(fFrom, t); f.frequency.exponentialRampToValueAtTime(fTo, t + dur); env(g, t, .01, peak, dur);
-    s.connect(f); f.connect(g); g.connect(master); s.start(t); musicNodes.push(s);
+  let noiseBuf = null;
+  function noise(t, dur, peak, fFrom, fTo, type, dest) {
+    if (!noiseBuf) { noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noiseBuf; f.type = type || 'lowpass';
+    f.frequency.setValueAtTime(fFrom, t); f.frequency.exponentialRampToValueAtTime(fTo, t + dur); env(g, t, .004, peak, dur);
+    s.connect(f); f.connect(g); g.connect(dest || master); s.start(t); s.stop(t + dur + .05); musicNodes.push(s);
   }
+  const mf = n => 440 * Math.pow(2, (n - 69) / 12);
   const SFX = {
-    boom: t => { osc('sine', 120, t, .9, .9, 30); noise(t, .8, .6, 2400, 80); },
-    whoosh: t => noise(t, .7, .35, 300, 5000, 'bandpass'),
-    rise: t => { osc('sawtooth', 110, t, 1.6, .12, 440); },
-    pop: t => { osc('square', 520, t, .12, .2, 1040); },
-    ding: t => { [1046, 1318, 1568].forEach((f, i) => osc('triangle', f, t + i * .09, .5, .22)); },
-    zap: t => { osc('sawtooth', 900, t, .35, .25, 60); noise(t, .3, .3, 6000, 400, 'highpass'); },
+    boom: t => { osc('sine', 130, t, .8, .8, 30); noise(t, .6, .5, 2400, 80); },
+    whoosh: t => noise(t, .5, .3, 400, 6000, 'bandpass'),
+    rise: t => { [0, 4, 7, 12].forEach((s, i) => osc('square', mf(72 + s), t + i * .07, .1, .12)); },        // arcade power-up
+    pop: t => { osc('square', 660, t, .07, .18, 1320); },
+    coin: t => { osc('square', mf(83), t, .07, .16); osc('square', mf(88), t + .07, .3, .16); },              // battery placed
+    ding: t => { [72, 76, 79, 84].forEach((n, i) => osc('square', mf(n), t + i * .08, .14, .14)); },          // saved jingle
+    zap: t => { osc('square', 880, t, .45, .2, 55); noise(t, .35, .3, 6000, 300, 'highpass'); },
+    lose: t => { [67, 66, 65, 64].forEach((n, i) => osc('square', mf(n), t + i * .14, .16, .14)); },        // blackout "wah-wah"
     hit: t => { osc('sine', 90, t, .4, .8, 40); noise(t, .15, .3, 5000, 1000, 'highpass'); },
   };
-  function sfx(name, at) { if (!ac) return; SFX[name](ac.currentTime + (at || 0)); }
-  // epic loop: drums + minor progression (Am F C G), 112 bpm, built ahead of time for the whole cinematic
-  function music(total) {
-    if (!ac) return; const t0 = ac.currentTime + .05, beat = 60 / 112, bus = ac.createGain(), lp = ac.createBiquadFilter();
-    lp.type = 'lowpass'; lp.frequency.value = 1800; bus.gain.value = .5; bus.connect(lp); lp.connect(master);
-    const prog = [[220, 261.6, 329.6], [174.6, 220, 261.6], [261.6, 329.6, 392], [196, 246.9, 293.7]];
-    const bars = Math.ceil(total / (beat * 4));
-    for (let b = 0; b < bars; b++) {
-      const ch = prog[b % 4], tb = t0 + b * 4 * beat, big = b >= 2;
-      ch.forEach(f => { osc('sawtooth', f / 2, tb, beat * 3.9, .05, null, bus); osc('sawtooth', f * 1.003, tb, beat * 3.9, big ? .035 : .02, null, bus); });
-      osc('sine', ch[0] / 4, tb, beat * 3.8, .35, null, bus);
-      for (let k = 0; k < 4; k++) {
-        const tk = tb + k * beat; osc('sine', 150, tk, .32, .8, 40);           // kick
-        if (k % 2) noise(tk, .18, big ? .35 : .2, 6000, 1500, 'highpass');    // snare
-        if (big) [0, .5].forEach(o => osc('square', ch[(k + (o ? 2 : 0)) % 3] * 2, tk + o * beat, beat * .45, .035, null, bus)); // arpeggio
-      }
-      if (b % 4 === 3) [0, .25, .5, .75].forEach(o => osc('sine', 200 - o * 80, tb + 3 * beat + o * beat, .2, .5, 60)); // tom fill
+  function sfx(name, at) { if (!ac || !SFX[name]) return; SFX[name](ac.currentTime + (at || 0)); }
+
+  /* arcade chiptune: 150 bpm, C-G-Am-F, square lead + square arpeggio + triangle bass + noise drums */
+  const BPM = 150, E8 = 60 / BPM / 2;
+  const PROG = [[48, [60, 64, 67]], [43, [59, 62, 67]], [45, [60, 64, 69]], [41, [60, 65, 69]]];
+  const LEAD = [ // [midi, eighths] for 4 bars (one progression); 0 = rest
+    [[76, 2], [79, 2], [84, 2], [83, 1], [81, 1]], [[79, 3], [74, 1], [79, 2], [83, 2]],
+    [[81, 2], [84, 2], [88, 2], [86, 1], [84, 1]], [[84, 2], [81, 2], [77, 1], [79, 1], [81, 2]]];
+  const LEAD2 = [
+    [[84, 1], [83, 1], [84, 1], [88, 1], [91, 2], [88, 2]], [[86, 2], [83, 2], [79, 2], [83, 2]],
+    [[84, 1], [86, 1], [88, 2], [86, 1], [84, 1], [81, 2]], [[77, 2], [81, 2], [84, 2], [0, 2]]];
+  function musicBar(b, tb, bus, lead) {
+    const [bass, ch] = PROG[b % 4], intro = b < 2;
+    for (let k = 0; k < 8; k++) {
+      const tk = tb + k * E8;
+      osc('triangle', mf(k % 2 ? bass + 12 : bass), tk, E8 * .9, .32, null, bus);                         // bouncing bass
+      if (!intro) osc('square', mf(ch[k % 3] + 12), tk, E8 * .5, .035, null, bus);                         // arpeggio
+      if (k % 4 === 0) osc('sine', 160, tk, .18, .7, 45, bus);                                                // kick
+      if (k % 4 === 2) noise(tk, .12, .28, 7000, 1800, 'highpass', bus);                                      // snare
+      noise(tk + E8 / 2, .03, intro ? .06 : .1, 9000, 8000, 'highpass', bus);                                 // hi-hat
     }
+    if (intro) return;
+    let t = tb; for (const [n, l] of (lead || LEAD)[b % 4]) { if (n) { osc('square', mf(n), t, l * E8 * .92, .07, null, bus); osc('square', mf(n) * 1.006, t, l * E8 * .92, .03, null, bus); } t += l * E8; }
+  }
+  function music(total) {
+    if (!ac) return; const t0 = ac.currentTime + .05, bus = ac.createGain(); bus.gain.value = .55; bus.connect(master); musicNodes.push({ stop() { try { bus.disconnect(); } catch (e) {} } });
+    const bars = Math.ceil(total / (8 * E8)) + 1;
+    for (let b = 0; b < bars; b++) musicBar(b, t0 + b * 8 * E8, bus, b >= 6 && b < 10 ? LEAD2 : LEAD);
+    // final chord + fanfare at the very end
+    const te = t0 + total - .9; [72, 76, 79, 84].forEach((n, i) => osc('square', mf(n), te + i * .09, .6, .06, null, bus));
   }
 
   /* ---------- scenes ---------- */
@@ -101,21 +119,27 @@
     { d: 4.2, html: `${city('c1', '🏙️', 'Houston')}<h2>Every city has a <span class="cO">power gauge</span>.</h2><p>🤖 Mistral AI predicts how full it gets tomorrow.</p>`,
       fx: s => { sfx('rise'); later(() => gauge(s, '#c1', .9), 250); } },
     { d: 3.6, html: `${city('c1', '🏙️', 'Houston')}<div class="boom" style="visibility:hidden" id="bm">💥 BLACKOUT</div><h2>Past the <span class="cR">red line</span> = the city goes dark.</h2>`,
-      fx: s => { gauge(s, '#c1', .9, true); later(() => { gauge(s, '#c1', 1.12); }, 300); later(() => { s.querySelector('#c1').classList.add('dark'); s.querySelector('#bm').style.visibility = 'visible'; sfx('zap'); sfx('boom', .05); shake(s); }, 1500); } },
-    { d: 4.4, html: `${city('c1', '🏙️', 'Houston')}<div class="bats" id="bs"><span>🔋</span><span style="animation-delay:.12s">🔋</span><span style="animation-delay:.24s">🔋</span></div><h2>You get <span class="cG">3 batteries</span>.</h2><p>Each one pushes the red line <b class="cG">+8 %</b>.</p><div class="save" id="sv" style="visibility:hidden">✅ SAVED!</div>`,
+      fx: s => { gauge(s, '#c1', .9, true); later(() => { gauge(s, '#c1', 1.12); }, 300); later(() => { s.querySelector('#c1').classList.add('dark'); s.querySelector('#bm').style.visibility = 'visible'; sfx('zap'); sfx('lose', .25); shake(s); }, 1500); } },
+    { d: 4.4, html: `${city('c1', '🏙️', 'Houston')}<div class="bats" id="bs"><span>🔋</span><span style="animation-delay:.12s">🔋</span><span style="animation-delay:.24s">🔋</span></div><h2>You get <span class="cG">3 batteries</span>.</h2><p>Each one pushes the red line <b class="cG">+500 MW</b>.</p><div class="save" id="sv" style="visibility:hidden">✅ SAVED!</div>`,
       fx: s => { gauge(s, '#c1', 1.06, true); s.querySelector('#c1').classList.add('dark'); sfx('pop'); sfx('pop', .12); sfx('pop', .24);
         later(() => { const b = s.querySelector('#bs span'); if (b) b.style.visibility = 'hidden'; fly(s, '#bs', '#c1 .gauge s'); sfx('whoosh'); }, 1200);
-        later(() => { const l = s.querySelector('#c1 .gauge s'); l.style.left = W(1.08); l.dataset.l = 'MAX +8 %'; s.querySelector('#c1').classList.remove('dark'); s.querySelector('#sv').style.visibility = 'visible'; sfx('ding'); }, 1950); } },
+        later(() => { const l = s.querySelector('#c1 .gauge s'); l.style.left = W(1.08); l.dataset.l = 'MAX +500 MW'; s.querySelector('#c1').classList.remove('dark'); s.querySelector('#sv').style.visibility = 'visible'; sfx('ding'); }, 1950); } },
     { d: 5.2, html: `${city('a', '🏙️', 'Dallas', '<span class="tagx r">🔥 OVER</span>')}${city('b', '🏘️', 'Austin', '<span class="tagx q">🤔 MAYBE</span>')}${city('c', '🏡', 'Tyler', '<span class="tagx g">😎 SAFE</span>')}
       <h2>Put them where the gauge is <span class="cO">closest to the line</span>.</h2><p>🔥 first, then 🤔. 😎 doesn't need one.</p>`,
       fx: s => { gauge(s, '#a', 1.02); gauge(s, '#b', .95, false, 1.07); gauge(s, '#c', .62); sfx('rise');
-        later(() => { batOn(s, '#a'); sfx('pop'); }, 1700); later(() => { batOn(s, '#b'); sfx('pop'); }, 2500); later(() => sfx('ding'), 2700); } },
-    { d: 4.2, html: `<div class="em">⏱️💥</div><h2>Then the <span class="cR">real day</span> hits.<br>Save more cities than the AI!</h2><p>📱 Scan the QR code · tap a city = 1 battery</p>`, fx: s => { sfx('boom'); flash(); } },
+        later(() => { batOn(s, '#a'); sfx('coin'); }, 1700); later(() => { batOn(s, '#b'); sfx('coin'); }, 2500); later(() => sfx('ding'), 2700); } },
+    { d: 4.6, html: `<div class="phone"><span class="tap" style="animation-delay:.3s">📱<b>Scan the QR</b></span><span class="tap" style="animation-delay:.7s">👆<b>Tap 3 cities</b></span><span class="tap" style="animation-delay:1.1s">🏆<b>Top 3 win 🔋</b></span></div>
+      <h2>Everyone votes on their phone.</h2><p>The <span class="cO">3 most-tapped cities</span> get the room's batteries.</p>`,
+      fx: () => { sfx('coin', .3); sfx('coin', .7); sfx('ding', 1.1); } },
+    { d: 5.2, html: `<div class="phone"><span class="tap" style="animation-delay:.2s">🗄️<b>ClickHouse data</b></span><span class="tap" style="animation-delay:.55s">📈<b>Timestral forecast</b></span><span class="tap" style="animation-delay:.9s">✍️⚖️<b>Drafter ⇄ Critic</b></span><span class="tap" style="animation-delay:1.25s">🧑<b>Human OK</b></span></div>
+      <h2>Your opponent: <span class="cO">Mistral's team of AI agents</span>.</h2><p>After your vote, they play the <b>same day</b>, live.</p>`,
+      fx: () => { sfx('coin', .2); sfx('coin', .55); sfx('coin', .9); sfx('ding', 1.25); } },
+    { d: 4.2, html: `<div class="em">⏱️💥</div><h2>Then the <span class="cR">real day</span> hits.<br>Save more cities than Mistral!</h2>`, fx: s => { sfx('boom'); flash(); } },
   ];
   const TOTAL = SCENES.reduce((a, s) => a + s.d, 0);
 
   let root = null, onEnd = null, idx = -1;
-  function later(f, ms) { timers.push(setTimeout(f, ms)); }
+  function later(f, ms) { timers.push(setTimeout(() => { try { f(); } catch (e) {} }, ms)); }
   function flash() { if (!root) return; const f = document.createElement('div'); f.className = 'flash'; root.appendChild(f); setTimeout(() => f.remove(), 500); }
   function shake(s) { s.classList.remove('shake'); void s.offsetWidth; s.classList.add('shake'); }
   function gauge(s, sel, v, instant, hi) {
@@ -125,7 +149,7 @@
     if (instant) { void g.offsetWidth; g.style.transition = ''; }
     if (hi) { const u = s.querySelector(sel + ' .gauge u'); u.style.left = W(v); u.style.width = 'calc(' + W(hi) + ' - ' + W(v) + ')'; }
   }
-  function batOn(s, sel) { const l = s.querySelector(sel + ' .gauge s'); const t = s.querySelector(sel + ' .bslot'); if (t) t.textContent = '🔋'; if (l) { l.style.left = W(1.08); l.dataset.l = '+8 %'; } }
+  function batOn(s, sel) { const l = s.querySelector(sel + ' .gauge s'); const t = s.querySelector(sel + ' .bslot'); if (t) t.textContent = '🔋'; if (l) { l.style.left = W(1.08); l.dataset.l = '+500 MW'; } }
   function fly(s, fromSel, toSel) {
     const a = s.querySelector(fromSel), b = s.querySelector(toSel); if (!a || !b) return;
     const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(), e = document.createElement('div'); e.className = 'bat'; e.textContent = '🔋';
@@ -134,7 +158,9 @@
     setTimeout(() => e.remove(), 900);
   }
   function show(i) {
-    if (!root) return; const old = root.querySelector('.sc'); if (old) { old.classList.add('out'); setTimeout(() => old.remove(), 340); }
+    if (!root) return;
+    root.querySelectorAll('.sc').forEach(old => { old.classList.add('out'); setTimeout(() => old.remove(), 230); });   // old scene is gone before the new one fades in (.22 s delay)
+    root.querySelectorAll('.bat').forEach(b => b.remove());
     if (i >= SCENES.length) return finish();
     idx = i; const s = document.createElement('div'); s.className = 'sc'; s.innerHTML = SCENES[i].html; root.appendChild(s);
     try { SCENES[i].fx(s); } catch (e) {}
@@ -150,8 +176,8 @@
     opt = opt || {}; close(); onEnd = opt.onEnd || null;
     if (!document.getElementById('si-css')) { const st = document.createElement('style'); st.id = 'si-css'; st.textContent = CSS; document.head.appendChild(st); }
     root = document.createElement('div'); root.id = 'si';
-    root.innerHTML = `<button class="skip">Skip ⏭</button><div class="bar"><i></i></div>`;
-    root.querySelector('.skip').onclick = e => { e.stopPropagation(); finish(); };
+    root.innerHTML = `${opt.noSkip ? '' : '<button class="skip">Skip ⏭</button>'}<div class="bar"><i></i></div>`;
+    const sk = root.querySelector('.skip'); if (sk) sk.onclick = e => { e.stopPropagation(); finish(); };
     document.body.appendChild(root);
     const bar = root.querySelector('.bar i'); bar.style.transition = `width ${TOTAL}s linear`; requestAnimationFrame(() => requestAnimationFrame(() => bar.style.width = '100%'));
     if (opt.sound !== false && audio()) { try { ac.resume(); } catch (e) {} music(TOTAL); }
@@ -161,5 +187,6 @@
     if (!root || root.querySelector('.note')) return; const n = document.createElement('div'); n.className = 'note'; n.innerHTML = html;
     n.onclick = e => { e.stopPropagation(); if (onClick) onClick(); else finish(); }; root.appendChild(n); sfx('ding');
   }
-  window.SimIntro = { play, close, notice, sfx: (n, at) => { audio(); if (ac) { try { ac.resume(); } catch (e) {} sfx(n, at); } }, get isOpen() { return !!root; }, duration: TOTAL };
+  const unlock = () => { if (audio()) try { ac.resume(); } catch (e) {} };
+  window.SimIntro = { play, close, notice, unlock, sfx: (n, at) => { audio(); if (ac) { try { ac.resume(); } catch (e) {} sfx(n, at); } }, get isOpen() { return !!root; }, duration: TOTAL };
 })();
