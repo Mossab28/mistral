@@ -43,7 +43,8 @@
     "reveal-button", "verdict-placeholder", "verdict", "verdict-title", "verdict-description",
     "verdict-predicted", "verdict-actual", "verdict-score", "backtest-button", "backtest-content",
     "backtest-period", "backtest-windows", "backtest-pauses", "backtest-covered", "backtest-body",
-    "backtest-generated", "backtest-slices", "backtest-slice-note", "toast",
+    "backtest-generated", "backtest-threshold", "backtest-spike-share", "backtest-regime-note",
+    "backtest-slices", "backtest-slice-note", "backtest-comparisons", "backtest-comparison-list", "toast",
     "step-freeze", "step-forecast", "step-reveal", "step-backtest"
   ].forEach((id) => { dom[id] = $(id); });
 
@@ -212,6 +213,11 @@
     if (!Number.isFinite(Number(value))) return "—";
     const normalized = Math.abs(Number(value)) <= 1 ? Number(value) * 100 : Number(value);
     return `${normalized.toFixed(1)}%`;
+  }
+  function signed(value, digits = 1) {
+    if (!Number.isFinite(Number(value))) return "—";
+    const numeric = Number(value);
+    return `${numeric > 0 ? "+" : numeric < 0 ? "−" : ""}${Math.abs(numeric).toFixed(digits)}`;
   }
   function duration(ms) {
     if (!Number.isFinite(Number(ms))) return "—";
@@ -675,6 +681,51 @@
     if (period && typeof period === "object") return `${period.start || period.from || "—"} → ${period.end || period.to || "—"}`;
     return "—";
   }
+  function comparisonWording(comparison) {
+    const key = `${comparison.a}:${comparison.b}`;
+    const known = {
+      "market_news:market": { label: "News vs market-only", aName: "News" },
+      "market_news:baseline": { label: "News vs persistence", aName: "News" },
+      "market:baseline": { label: "Market vs persistence", aName: "Market" }
+    };
+    return known[key] || { label: `${MODES[comparison.a]?.detail || comparison.a} vs ${MODES[comparison.b]?.detail || comparison.b}`, aName: MODES[comparison.a]?.detail || comparison.a };
+  }
+  function renderComparisons(comparisons) {
+    const valid = Array.isArray(comparisons) ? comparisons.filter((item) => item && ["all", "news", "no_news"].includes(item.subset)
+      && item.mae_diff != null && Number.isFinite(Number(item.mae_diff)) && Array.isArray(item.ci95) && item.ci95.length === 2
+      && item.ci95.every((bound) => bound != null && Number.isFinite(Number(bound)))) : [];
+    dom["backtest-comparisons"].hidden = valid.length === 0;
+    dom["backtest-comparison-list"].replaceChildren();
+    const subsetNames = { all: "all windows", news: "news windows", no_news: "no-news windows" };
+    valid.forEach((comparison) => {
+      const { label, aName } = comparisonWording(comparison);
+      const low = Number(comparison.ci95[0]);
+      const high = Number(comparison.ci95[1]);
+      const includesZero = low <= 0 && high >= 0;
+      const tone = includesZero ? "is-inconclusive" : high < 0 ? "is-significant" : "is-worse";
+      const verdict = includesZero ? "Not significant · CI includes 0" : high < 0 ? "Significant improvement" : "Significant increase";
+      const row = document.createElement("div");
+      row.className = `comparison-row ${tone}`;
+      row.dataset.subset = comparison.subset;
+      const copy = document.createElement("div");
+      copy.className = "comparison-copy";
+      copy.append(document.createTextNode(`${label}, ${subsetNames[comparison.subset]} (n=${integer(comparison.n)}): `));
+      const estimate = document.createElement("code");
+      estimate.textContent = `${signed(comparison.mae_diff, 2)} bps MAE [95% CI ${signed(low, 2)}, ${signed(high, 2)}]`;
+      copy.append(estimate);
+      if (comparison.a_better_share != null && Number.isFinite(Number(comparison.a_better_share))) {
+        const share = document.createElement("small");
+        share.textContent = `${aName} has lower paired error in ${percent(comparison.a_better_share)} of these windows; this share is not a significance test.`;
+        copy.append(share);
+      }
+      const badge = document.createElement("span");
+      badge.className = "comparison-verdict";
+      badge.textContent = verdict;
+      row.append(copy, badge);
+      row.title = `${comparison.a} minus ${comparison.b}; paired MAE difference with bootstrap 95% confidence interval.`;
+      dom["backtest-comparison-list"].append(row);
+    });
+  }
   function renderBacktest() {
     const result = state.backtest;
     if (!result || !Array.isArray(result.conditions)) return;
@@ -684,6 +735,13 @@
     dom["backtest-pauses"].textContent = integer(result.decision?.pauses);
     const covered = result.decision?.spikes_covered ?? "—";
     dom["backtest-covered"].textContent = result.decision?.spikes == null ? covered : `${covered} / ${result.decision.spikes}`;
+    const quantile = result.spike_quantile_dev == null ? null : Number(result.spike_quantile_dev);
+    dom["backtest-threshold"].textContent = result.threshold_bps == null ? "—" : `${number(result.threshold_bps, 2)} bps${quantile == null ? "" : ` · q${quantile.toFixed(2)}`}`;
+    const spikeCount = Number(result.n_actual_spikes);
+    const windowCount = Number(result.n_windows);
+    const hasSpikeShare = result.n_actual_spikes != null && Number.isFinite(spikeCount) && Number.isFinite(windowCount) && windowCount > 0;
+    dom["backtest-spike-share"].textContent = hasSpikeShare ? `${integer(spikeCount)} / ${integer(windowCount)} · ${percent(spikeCount / windowCount)}` : "—";
+    dom["backtest-regime-note"].textContent = `Fixed on September–October development data${quantile == null ? "" : ` (q${quantile.toFixed(2)})`}; this threshold is low for November’s crisis regime. Interpret the realized spike share and alert trade-off in that context.`;
     dom["backtest-generated"].textContent = `Generated ${formatZone(result.generated_at, "UTC")} · test data held out from development`;
     const byKind = result.by_kind && typeof result.by_kind === "object" ? result.by_kind : {};
     if (state.backtestKind !== "all" && !Array.isArray(byKind[state.backtestKind])) state.backtestKind = "all";
@@ -703,6 +761,7 @@
       button.setAttribute("aria-pressed", String(name === kind));
     });
     dom["backtest-slice-note"].textContent = `${sliceNames[kind]} · ${sampleSize == null ? "sample size unavailable" : `n = ${sampleSize}`} · same held-out period and spike threshold`;
+    renderComparisons(result.comparisons);
     dom["backtest-body"].replaceChildren();
     const bestMae = Math.min(...conditions.map((condition) => Number(condition.mae)));
     conditions.forEach((condition) => {

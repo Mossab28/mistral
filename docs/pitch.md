@@ -34,7 +34,7 @@ The gold series is reality. We can compare it with the median and interval, and 
 
 One dramatic forecast proves nothing. The backtest compares three conditions on the same held-out windows: persistence, Timestral with market data only, and Timestral with market data plus point-in-time news.
 
-We compare MAE, detected and missed spikes, false alarms, and q10–q90 coverage. On the current 100-window report, adding news reduces MAE from **12.44 to 11.93 bps** versus market-only Timestral. The segments matter: on six news windows, MAE falls from **62.44 to 48.40**; on 94 no-news windows, it does not improve. Six events are promising evidence, not universal proof.
+On 94 held-out windows, market+news reaches **11.94 bps MAE versus 12.68** for market-only, but the paired difference, −0.74 bps with a 95% CI of [−1.79, +0.22], is **not significant**. On 13 news windows, MAE falls from **41.85 to 34.25**: −7.60 bps, CI [−13.23, −2.04], a significant improvement. Its advantage over persistence is not significant. On 81 no-news windows, news slightly hurts. The threshold is 13.31 bps, fixed on September–October; it labels 70 of 94 November windows as spikes, so we show that regime mismatch rather than hiding it.
 
 ## Close
 
@@ -62,7 +62,7 @@ We do not claim that a date alone is a theoretical proof about every pretraining
 
 We run an ablation, not a single showcase. Persistence is the simple baseline. **Timestral · market** and **Timestral · market + news** see the same market history, cutoff, horizon, and threshold; the second condition adds only news that was public at that moment.
 
-Therefore, the difference between those two conditions isolates the contribution of the news input as implemented in our system. We judge it across the held-out set using MAE, hits, misses, false alarms, and interval coverage—not just a successful announcement. The news/no-news segments prevent an average from hiding where the gain occurs; here, the improvement is concentrated in six news windows, a small sample we state explicitly. The agent's pauses and spikes covered provide an operational view, not a claim of trading profit.
+Therefore, the difference between those two conditions isolates the contribution of the news input as implemented in our system. We judge it across the held-out set using MAE, hits, misses, false alarms, and interval coverage—not just a successful announcement. The news/no-news segments prevent an average from hiding where the gain occurs. Paired intervals are essential: the news-window gain over market-only is significant, but neither the overall gain nor the news-window gain over persistence is significant. Thirteen news events remain a small sample. The agent's pauses and spikes covered provide an operational view, not a claim of trading profit.
 
 ---
 

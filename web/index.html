@@ -156,12 +156,21 @@
       <p class="backtest-intro">Persistence vs Timestral on market data vs Timestral with point-in-time news. Lower MAE is better; coverage measures realized values inside q10–q90.</p>
       <div id="backtest-content" hidden>
         <div class="backtest-meta"><div><small>TEST PERIOD</small><strong id="backtest-period">—</strong></div><div><small>WINDOWS</small><strong id="backtest-windows">—</strong></div><div><small>AGENT PAUSES</small><strong id="backtest-pauses">—</strong></div><div><small>SPIKES COVERED</small><strong id="backtest-covered">—</strong></div></div>
+        <div class="backtest-regime" aria-label="Spike threshold and regime caveat">
+          <div><small>DEV SPIKE THRESHOLD</small><strong id="backtest-threshold">—</strong></div>
+          <div><small>REALIZED SPIKES IN TEST</small><strong id="backtest-spike-share">—</strong></div>
+          <p id="backtest-regime-note">The September–October development threshold is low for November’s crisis regime. Interpret the realized spike share and alert trade-off in that context.</p>
+        </div>
         <div id="backtest-slices" class="backtest-slices" role="group" aria-label="Backtest window subset" hidden>
           <button type="button" data-kind="all" class="is-active" aria-pressed="true">All windows</button>
           <button type="button" data-kind="news" aria-pressed="false">News</button>
           <button type="button" data-kind="no_news" aria-pressed="false">No news</button>
         </div>
         <p id="backtest-slice-note" class="backtest-slice-note" aria-live="polite"></p>
+        <div id="backtest-comparisons" class="backtest-comparisons" aria-label="Paired model comparisons" hidden>
+          <div class="comparison-heading"><h3>Paired MAE differences</h3><span>Negative = first condition better · bootstrap 95% CI</span></div>
+          <div id="backtest-comparison-list"></div>
+        </div>
         <div class="backtest-grid">
           <div class="table-wrap"><table><caption class="sr-only">Backtest metrics for the three forecast conditions</caption><thead><tr><th scope="col">Condition</th><th scope="col">MAE ↓</th><th scope="col">Hits</th><th scope="col">Missed</th><th scope="col">False alarms</th><th scope="col">q10–q90 coverage</th></tr></thead><tbody id="backtest-body"></tbody></table><p id="backtest-generated" class="generated-at">—</p></div>
           <div class="backtest-chart-wrap"><h3>Forecast error by condition</h3><div class="backtest-canvas"><canvas id="backtest-chart" role="img" aria-label="Bar chart comparing mean absolute error across forecast conditions"></canvas></div><span>MAE · bps · lower is better</span></div>
