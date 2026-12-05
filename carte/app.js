@@ -268,12 +268,24 @@
   }
 
   function zoomAt(factor, cx, cy) {
+    cam.fly = null;
     const s = scale();
     cam.goal = Math.min(MAX_ZOOM, Math.max(1, cam.goal * factor));
     Object.assign(cam, { ax: cx, ay: cy, wx: (cx - cam.tx) / s, wy: (cy - cam.ty) / s });
   }
 
   function stepZoom(dt) {
+    if (cam.fly) {
+      const f = cam.fly;
+      f.t = Math.min(1, f.t + dt / f.dur);
+      const e = f.t * f.t * (3 - 2 * f.t);
+      cam.zoom = cam.goal = f.z0 * Math.pow(f.z1 / f.z0, e);
+      cam.tx = cam.sw / 2 - (f.x0 + (f.x1 - f.x0) * e) * scale();
+      cam.ty = cam.sh / 2 - (f.y0 + (f.y1 - f.y0) * e) * scale();
+      clampCam();
+      if (f.t >= 1) cam.fly = null;
+      return true;
+    }
     if (cam.zoom === cam.goal) return false;
     const z = cam.zoom + (cam.goal - cam.zoom) * (1 - Math.exp(-dt * 14));
     cam.zoom = Math.abs(cam.goal - z) < 0.002 ? cam.goal : z;
@@ -294,7 +306,7 @@
     while (timers[key] >= interval) { timers[key] -= interval; fn(); }
   }
 
-  let idle = 1.5, cameFrom = null;
+  let idle = 1.5, cameFrom = null, demoHold = false;
   const water = seaSpots();
   const newWave = () => { const [x, y] = pick(water); return { x, y, t: 0, life: rand(3.5, 6.5) }; };
   const waves = Array.from({ length: 10 }, () => Object.assign(newWave(), { t: rand(0, 3) }));
@@ -460,7 +472,15 @@
   }
 
   function update(dt) {
-    const leg = player.leg, zooming = stepZoom(dt), x0 = player.x;
+    const zooming = stepZoom(dt), x0 = player.x;
+    if (player.free) {
+      const f = player.free;
+      f.t = Math.min(1, f.t + dt / f.dur);
+      player.x = f.x0 + (f.x1 - f.x0) * f.t;
+      player.y = f.y0 + (f.y1 - f.y0) * f.t;
+      if (f.t >= 1) player.free = null;
+    }
+    const leg = player.leg;
     if (leg) {
       player.d += (leg.warp ? 210 : 115) * dt;
       if (player.d >= leg.total) {
@@ -486,7 +506,7 @@
     } else if (tour && tour.wait > 0) {
       tour.wait -= dt;
       if (tour.wait <= 0) tourNext();
-    } else if (!tour && !drag && (idle -= dt) <= 0) wander();
+    } else if (!tour && !drag && !demoHold && !player.free && (idle -= dt) <= 0) wander();
     if (Math.abs(player.x - x0) > 0.01) player.face = Math.sign(player.x - x0);
     ambient(dt);
   }
@@ -552,7 +572,7 @@
   }
 
   function drawPlayer(t) {
-    const moving = !!player.leg, warp = moving && player.leg.warp;
+    const moving = !!(player.leg || player.free), warp = !!player.leg && player.leg.warp;
     const spr = SPR[(moving && !warp ? (Math.floor(t * 9) % 2 ? 'walkA' : 'walkB') : 'idle') + (player.face < 0 ? 'L' : '')];
     const u = 1.5, w = spr.width * u, h = spr.height * u;
     const bob = moving ? 0 : (Math.floor(t * 2.5) % 2) * 0.5;
@@ -591,7 +611,10 @@
   function draw(t) {
     const s = scale(), ox = Math.round((cam.tx + cam.jx) * cam.dpr), oy = Math.round((cam.ty + cam.jy) * cam.dpr);
     const tf = `translate(${ox / cam.dpr}px, ${oy / cam.dpr}px) scale(${s})`;
-    if (tf !== worldTf) world.style.transform = worldTf = tf;
+    if (tf !== worldTf) {
+      world.style.transform = worldTf = tf;
+      world.style.setProperty('--s', s);
+    }
     fxK = s * cam.dpr;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = MAP.palette[MAP.sea[0]];
@@ -603,6 +626,7 @@
     ctx.imageSmoothingEnabled = false;
     drawSea();
     drawNodes(t);
+    if (window.USA_DEMO && window.USA_DEMO.draw) window.USA_DEMO.draw(ctx, t);
     drawParts();
     drawBirds(t);
     drawPlayer(t);
@@ -668,7 +692,7 @@
     const dir = KEYS[e.key.length === 1 ? e.key.toLowerCase() : e.key];
     if (dir) {
       e.preventDefault();
-      if (player.leg) return;
+      if (player.leg || demoHold) return;
       stopTour();
       const leg = neighbor(dir);
       if (leg) travel([leg], leg.to);
@@ -683,6 +707,7 @@
   stage.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
     cam.goal = cam.zoom;
+    cam.fly = null;
     drag = { x: e.clientX, y: e.clientY, tx: cam.tx, ty: cam.ty, moved: false };
   });
   window.addEventListener('pointermove', (e) => {
@@ -737,6 +762,28 @@
   new ResizeObserver(layout).observe(stage);
   updateHud();
   if (!DEBUG) openCard(WELCOME);
+
+  function freeMove(x, y) {
+    Object.assign(player, { leg: null, queue: [], target: null, lift: 0 });
+    player.free = { x0: player.x, y0: player.y, x1: x, y1: y, t: 0, dur: Math.max(0.3, Math.hypot(x - player.x, y - player.y) / 140) };
+  }
+
+  window.USA_DEMO = {
+    layer, sprite, blit, box,
+    flyBox(x, y, w, h, dur = 1.8) {
+      const s = scale(), z = Math.min(MAX_ZOOM, Math.max(1, Math.min(cam.sw / w, cam.sh / h) / cam.fit));
+      cam.fly = { x0: (cam.sw / 2 - cam.tx) / s, y0: (cam.sh / 2 - cam.ty) / s, z0: cam.zoom, x1: x, y1: y, z1: z, t: 0, dur };
+    },
+    catTo(x, y) {
+      demoHold = true;
+      freeMove(x, y);
+    },
+    release() {
+      if (!demoHold) return;
+      demoHold = false;
+      freeMove(NODE[player.at].x, NODE[player.at].y);
+    },
+  };
 
   let last = performance.now();
   requestAnimationFrame(function frame(now) {

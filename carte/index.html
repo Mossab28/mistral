@@ -3,11 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>United States of America - Carte interactive</title>
+  <title>Tenir le réseau du Texas - démo</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="demo.css">
   <link rel="icon" href="data:,">
 </head>
 <body>
@@ -27,6 +28,7 @@
     </div>
   </header>
 
+  <div id="app">
   <main id="stage">
     <canvas id="fx" role="img" aria-label="Carte pixel art des &Eacute;tats-Unis avec ses monuments"></canvas>
     <div id="world">
@@ -44,6 +46,9 @@
       <button id="card-close" type="button" aria-label="Fermer">X</button>
     </aside>
   </main>
+  <aside id="panel" aria-live="polite"></aside>
+  </div>
+  <nav id="criteria" aria-label="Barème du jury"></nav>
 
   <footer id="help">
     Flèches / ZQSD : se déplacer &middot; Clic : voyager &middot; Entrée : infos &middot; Molette : zoom &middot; Glisser : déplacer la carte &middot; Pixel art : Dying Games
@@ -51,5 +56,6 @@
 
   <script src="map-data.js"></script>
   <script src="app.js"></script>
+  <script src="demo.js"></script>
 </body>
 </html>

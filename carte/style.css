@@ -72,7 +72,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
   width: 1024px;
   height: 638px;
   transform-origin: 0 0;
-  will-change: transform;
 }
 
 #fx {
