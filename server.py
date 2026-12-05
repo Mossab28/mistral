@@ -204,9 +204,21 @@ def grid_day(date: str = "2021-02-15", dataset: str = "ercot"):
     return out
 
 
+# ---- Pages : / ouvre le jeu Texas (mockup/), l'ancienne page bourse reste sur /nvda/ ----
+GAME = Path(__file__).parent / "mockup"
+HOME = "/jeu/carte-texas.html"  # seule page branchée sur /api/grid/day ; changer ici si un autre écran est retenu
+
+
+@app.get("/")
+def root():
+    from fastapi.responses import RedirectResponse
+
+    if (GAME / Path(HOME).name).exists():
+        return RedirectResponse(HOME)
+    return RedirectResponse("/nvda/") if WEB.exists() else JSONResponse({"ok": True, "hint": "voir /docs"})
+
+
+if GAME.exists():
+    app.mount("/jeu", StaticFiles(directory=GAME, html=True), name="jeu")
 if WEB.exists():
-    app.mount("/", StaticFiles(directory=WEB, html=True), name="web")
-else:
-    @app.get("/")
-    def root():
-        return {"ok": True, "hint": "web/ pas encore là ; voir /docs"}
+    app.mount("/nvda", StaticFiles(directory=WEB, html=True), name="web")

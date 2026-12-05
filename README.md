@@ -1,124 +1,118 @@
-# Ahead of Time — Hackathon Mistral × ClickHouse (5 déc. 2026)
+# Ahead of Time — Tenir le réseau du Texas
 
-**Forecast, then prescribe.** On fige l'horloge au moment où une annonce Nvidia devient publique.
-ClickHouse sert les données disponibles à cet instant. Timestral prévoit la volatilité de NVDA sur les
-30 minutes suivantes (6 bougies de 5 min). Un agent Mistral Large 4 propose une décision de risque simulée,
-qu'un humain valide. On révèle ensuite ce qui s'est passé, puis le backtest montre si le signal d'actualité
-améliore la prévision. Chaque run est tracé dans Langfuse.
+Hackathon Mistral × ClickHouse « Ahead of Time », Paris, 5 décembre 2026. Track 3, « The plant room ».
+
+**Prévoir, puis décider.** Demain, de combien d'électricité chaque zone du Texas aura-t-elle besoin ? Timestral
+prévoit la consommation horaire des 8 zones du réseau ERCOT pour les 24 heures suivantes, avec une fourchette.
+Une équipe d'agents Mistral en tire un plan de répartition des réserves, un humain l'approuve ou le refuse, puis on
+révèle la consommation réelle. Tout est lu et écrit dans ClickHouse, chaque passage est tracé dans Langfuse.
 
 ```
-annonce (as_of) ──► load_history(as_of)  ──► forecast()  ──► recommend()  ──► humain approuve/rejette
-                     ClickHouse ou CSV        Timestral        Mistral L4       (simulation)
-                     filtre available_at      ± covariable     JSON validé
-                                              news datée       action ∈ 3 choix
-                     ── trace Langfuse par run (load_history / forecast / recommend) ──
-reveal ──► load_actuals(run_id)   (seulement après l'enregistrement de la prévision)
+ClickHouse (charge, météo)                         Langfuse : une trace par passage
+        │                                                     ▲
+        ▼                                                     │
+orchestrateur ─► données ─► prévision ─► critique ─► rédacteur ─► humain
+ Mistral Large    SQL        Timestral    accepte      Mistral       approuve
+                             (stockée)    ou rejette   Large         ou refuse
+        │
+        ▼
+ClickHouse (series_forecasts, agent_runs, vues de score) ─► /api/grid/* ─► jeu
 ```
 
-## Démarrage en 3 commandes
+Schéma détaillé : `docs/architecture-track3.md`. Pitch : `docs/pitch.md`.
+
+## Résultat mesuré
+
+Test sur 32 jours × 8 zones, du 1er novembre au 2 décembre 2026, donc après la sortie de Timestral (15 octobre
+2026). La configuration a été choisie sur juillet–octobre 2026 et écrite avant le test (`docs/prereg-texas.md`,
+protocole dans `docs/plan-role-b.md`).
+
+| Prévision J+1 | Erreur moyenne par zone | Total du réseau | Réel dans la fourchette q10–q90 |
+|---|---|---|---|
+| **Timestral-123M, sans entraînement, avec la température prévue la veille** | **4,15 %** | 2,09 % | 79,5 % (cible 80) |
+| Timestral-123M sans météo | 4,79 % | 2,81 % | 76,7 % |
+| Naïf : la courbe de la veille | 6,44 % | 3,72 % | — |
+| Naïf : même heure, semaine d'avant | 8,86 % | 5,68 % | — |
+| Prévision officielle d'ERCOT (total seulement) | — | **1,11 %** | — |
+
+Ce que le tableau dit, y compris contre nous :
+
+- Timestral gagne contre les deux références naïves dans les 8 zones.
+- Le prévisionniste officiel d'ERCOT reste meilleur sur le total du réseau (1,11 % contre 2,09 %) ; on le bat 7 jours sur 32.
+- Le 15 février 2021 (coupures tournantes), la prévision est fausse et le critique la rejette. Les fourchettes n'ont pas été élargies pour le cacher.
+
+La vue SQL `forecast_scores_eia` recalcule l'erreur, le naïf et la couverture directement dans ClickHouse.
+
+## Limites à connaître
+
+- Timestral est appelé en Python ; les prévisions sont ensuite écrites dans ClickHouse. Il n'est pas appelé depuis SQL.
+- La ligne de capacité du jeu est une hypothèse : 95 % du pic de la zone sur les 7 jours précédents. Ce n'est pas la capacité réelle d'ERCOT.
+- Les agents proposent, rien n'est exécuté sur un vrai réseau.
+- La prévision de l'éolien ne fait pas partie du résultat testé.
+
+## Lancer
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-.venv/bin/pip install torch --index-url https://download.pytorch.org/whl/cpu && .venv/bin/pip install git+https://github.com/mistralai/timestral.git
-cp .env.example .env    # remplir les clés au briefing (tout est optionnel)
-.venv/bin/python scripts/smoke.py                       # état de chaque brique
-.venv/bin/uvicorn server:app --host 0.0.0.0 --port 8000 # démo sur http://localhost:8000
+cp .env.example .env        # ClickHouse, Mistral, Langfuse (les mêmes lignes sont aussi lues dans var/local.env)
+.venv/bin/uvicorn server:app --host 0.0.0.0 --port 3100
 ```
 
-Sans aucune clé, tout tourne : CSV, Timestral local, décision par règle, traces dans `var/traces.jsonl`.
-Chaque brique bascule sur la vraie intégration dès que sa variable est remplie.
+Timestral n'est nécessaire que pour recalculer des prévisions (`scripts/forecast_day.py`, `scripts/texas_bench.py`) :
+`pip install torch --index-url https://download.pytorch.org/whl/cpu` puis
+`pip install git+https://github.com/mistralai/timestral.git`. La démo relit les prévisions déjà stockées.
 
-## Brancher les vraies briques le jour J
+| Adresse | Contenu |
+|---|---|
+| `/` | le jeu, carte du Texas (`mockup/carte-texas.html`) |
+| `/api/grid/day?date=2026-11-20&dataset=ercot_eia` | par zone : historique, réel, prévision (médiane, q10, q90), capacité, modèle servi |
+| `/api/grid/scenarios`, `/api/grid/score?date=`, `/api/grid/runs`, `/api/grid/stats` | journées du jeu, scores, passages des agents, volumes |
+| `/api/health` | quelles briques sont branchées |
+| `/nvda/` | première version du projet, sur la bourse (voir plus bas) |
 
-| Brique | Variable(s) | Vérifier |
+Journées anciennes (`dataset=ercot`, valeur par défaut) : 2019-08-12 canicule, 2020-05-12 journée témoin,
+2021-02-15 tempête. Si ClickHouse ne répond pas, ces trois journées sont servies depuis `data/grid/`.
+
+## Données dans ClickHouse (base `ahead`)
+
+49,5 millions de points horaires.
+
+| Jeu | Contenu | Source |
 |---|---|---|
-| Mistral Large 4 | `MISTRAL_API_KEY`, `MISTRAL_MODEL` (id exact donné au briefing ; défaut `mistral-large-latest`) | `scripts/smoke.py` → `mistral OK` |
-| Langfuse | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_HOST` | smoke → lien de trace ; ouvrir le lien et vérifier que la trace est visible |
-| ClickHouse Cloud | `DATA_BACKEND=clickhouse`, `CLICKHOUSE_HOST`, `CLICKHOUSE_PORT=8443`, `CLICKHOUSE_SECURE=true`, `CLICKHOUSE_USER`, `CLICKHOUSE_PASSWORD` | `python scripts/load_clickhouse.py` puis `--check` → `IDENTIQUE` |
-| ClickHouse local (secours) | `scripts/clickhouse_local.sh` (port 8123) + `DATA_BACKEND=clickhouse` | idem |
-| Timestral | `TIMESTRAL_MODEL=mistralai/Timestral-{5M,28M,123M,209M}` | smoke → `quantiles=(1, 1, 6, 21)` |
-| Importance des news par Mistral | `python scripts/enrich_news.py` puis `NEWS_IMPORTANCE=llm` | `data/news_llm.csv` |
+| `ercot` | charge des 8 zones, 2004 → 2021 | Hugging Face `autogluon/chronos_datasets` |
+| `ercot_eia`, `ercot_eia_total` | charge des 8 zones, total, prévision officielle, éolien, solaire, juil. 2025 → déc. 2026 | EIA-930 |
+| `wind_farms_hourly`, `solar_1h` | 337 fermes éoliennes, 5 166 centrales solaires | Hugging Face |
+| table `weather` | température observée et prévue, 8 villes | Open-Meteo |
 
-Si les organisateurs imposent un **starter kit SQL** pour la prévision, il suffit de remplacer `_timestral_fc` /
-`timestral_batch` dans `ahead/forecast.py`. Le reste (contrats, API, front, backtest) ne change pas.
+Tables : `series`, `grid_load`, `weather`, `series_forecasts`, `agent_runs`. Vues : `forecast_scores`,
+`forecast_scores_eia`, `run_summary`. Schéma dans `sql/`.
 
-## Arborescence
+```bash
+.venv/bin/python scripts/ch.py < sql/schema.sql       # créer les tables
+.venv/bin/python scripts/load_grid.py                 # historique 2004–2021, éolien, solaire
+.venv/bin/python scripts/load_grid_recent.py          # EIA-930 2025–2026 ; ajouter « weather » pour la météo
+.venv/bin/python scripts/repetition.py                # répétition complète sur un vrai serveur
+.venv/bin/python -m pytest -q
+```
+
+## Où est quoi
 
 | Chemin | Rôle |
 |---|---|
-| `ahead/config.py` | Réglages via `.env` : cible, horizon, découpage dev/test, seuil, backends |
-| `ahead/contracts.py` | Contrats Candle / Announcement / Run / ForecastOut / Decision (pydantic) |
-| `ahead/data.py` | `load_history(as_of)`, `load_future()` : mêmes filtres en CSV et ClickHouse |
-| `ahead/features.py` | Série cible (\|log-rendement\| en bps, sans gap overnight), covariable news datée |
-| `ahead/forecast.py` | Persistance, Timestral marché seul, Timestral + news (covariable connue) ; seuil de pic |
-| `ahead/agent.py` | `recommend()` Mistral Large 4 en JSON validé + repli par règle ; `classify_announcement()` |
-| `ahead/tracing.py` | Une trace Langfuse par run (spans + generation), sinon JSONL local |
-| `ahead/replay.py` | `run_replay()`, `load_actuals()`, scénarios, persistance des runs (JSONL + ClickHouse) |
-| `ahead/backtest.py` | Backtest chronologique 3 conditions → `var/backtest.json` |
-| `server.py` | API FastAPI + page statique `web/` |
-| `web/` | Démo : scénario, graphique figé à as_of, Forecast, Reveal, Backtest |
-| `sql/schema.sql` | Tables `candles`, `announcements`, `runs` + vue `vol_5m` |
-| `data/candles.csv` | NVDA / QQQ / SPY 5 min, séance régulière, 11 sept. → 4 déc. 2026 (yfinance) |
-| `data/news.csv` | Corpus d'annonces NVDA horodatées (voir `data/research/events.md`) |
-| `data/scenarios.json` | Scénarios de démo (as_of + id d'annonce) |
-| `docs/pitch.md` | Pitch de 2–3 min en anglais et réponses aux questions du jury |
+| `ahead/orchestrator.py`, `ahead/tracing.py` | les 6 rôles d'agents et les traces Langfuse |
+| `ahead/store.py` | lecture et écriture ClickHouse des séries, prévisions et passages d'agents |
+| `server.py` | API et pages |
+| `scripts/texas_bench.py`, `scripts/forecast_day.py`, `scripts/eval_orchestrator.py` | banc d'essai, prévision d'une journée, évaluation des agents |
+| `mockup/` | pages du jeu |
+| `sql/` | tables et vues |
 
-## Définitions figées (avant de regarder le test)
+## Ce qui a été fait pendant l'événement
 
-- **Cible** : \|log(close_t / close_{t-1})\| × 10⁴ par bougie de 5 min, dans une même séance. La 1re bougie du jour utilise close/open (pas de gap overnight).
-- **Horizon** : les 6 bougies à partir de celle qui contient `as_of`, ramenées à la séance si l'annonce tombe hors séance.
-- **Score** : moyenne des 6 médianes Timestral. On applique la même définition aux valeurs observées.
-- **Seuil de pic** : quantile 0,80 (`SPIKE_QUANTILE`) du score réalisé sur la période dev (≤ 31 oct.).
-- **Découpage** : dev du 11 sept. au 31 oct., test du 1er nov. au 4 déc. **Timestral a été publié le 15 oct. 2026** : la période de test est entièrement postérieure, donc les données sont inédites pour le modèle (à confirmer avec le jury).
-- **Covariable news** : Σ importance × exp(−lag/3 bougies), uniquement pour les annonces avec `available_at ≤ as_of`, passée à Timestral en `known_covariates`. Les lignes datées sans heure et celles d'importance 0 sont ignorées.
-- **Actions autorisées** : `monitor`, `pause_new_orders`, `keep_config`. La décision est toujours `proposed` jusqu'à validation humaine. Rien n'est exécuté.
+Tous les commits du dépôt sont datés du 5 décembre 2026 ; le premier est à 1 h 28, heure de Paris.
 
-## Backtest
+- De 1 h 28 à la fin de matinée : une première version sur la bourse (volatilité de NVDA autour des annonces). Elle est
+  toujours dans le dépôt (`ahead/replay.py`, `ahead/forecast.py`, `web/`, adresse `/nvda/`) mais n'est pas le projet présenté.
+- Dans la journée, après le choix de la track 3 : chargement des données du Texas dans ClickHouse, banc d'essai
+  Timestral avec la météo, orchestrateur à 6 rôles, traces Langfuse, API `/api/grid/*`, jeu.
 
-```bash
-.venv/bin/python -m ahead.backtest --context 1024          # ~3 min CPU, batché
-.venv/bin/python -m ahead.backtest --context 1024 --llm    # décisions par Mistral (tokens !)
-```
-
-Fenêtres : chaque annonce du test, plus des instants sans annonce (10:30, 12:00, 13:30, 15:00 ET) à plus
-de 2 h de toute annonce. On rapporte MAE sur le score, pics détectés / manqués / fausses alertes, couverture
-q10–q90 par pas, le découpage news / sans news, et l'effet de la décision (pauses, part des pics couverts).
-**On montre les résultats même si la news n'apporte rien.** `GET /api/backtest` sert le dernier rapport.
-
-## Scénarios de démo (`data/scenarios.json`)
-
-1. **20 nov., 14:16 ET : Reuters, enquête de la SEC sur la comptabilité** (heure vérifiée, en pleine séance, −2,2 % en 30 min). C'est le scénario principal.
-2. 4 déc. : rapport sur le retard du 10-Q (avant l'ouverture, heure Semafor non vérifiée par une source primaire).
-3. 12 nov. : démission de Jensen Huang (8-K à 08:52:41 ET, prévision des 30 premières minutes).
-4. 23 nov. : retour de Jensen Huang (8-K à 08:57:54 ET, +31 % sur la séance).
-5. 5 nov. : la vente sectorielle IA s'aggrave (11:39 ET).
-6. 3 déc. : audition de Jensen Huang au Sénat (10:00 ET).
-
-## Plan de la journée
-
-| Heure | Quoi |
-|---|---|
-| 09:30 | Briefing : poser les 4 questions du brief (dataset obligatoire ? code préparé autorisé ? définition de « jamais vu » ? format du pitch ?) |
-| 10:00 | Clés dans `.env`, puis `scripts/smoke.py` jusqu'au tout vert |
-| 10:30 | ClickHouse Cloud : `load_clickhouse.py` + `--check`, puis `DATA_BACKEND=clickhouse` |
-| 11:00 | Mistral : id exact de Large 4, `enrich_news.py`, run de démo avec trace Langfuse visible |
-| 12:00 | **Premier run bout en bout sur la stack du rendu** (règle du brief : avant le déjeuner) |
-| 14:00 | Backtest sur la stack du rendu (`--llm` si les crédits le permettent), choix du modèle Timestral |
-| 15:30 | Répétition du pitch avec `docs/pitch.md`, démo dans l'environnement de présentation |
-| 16:30 | Checklist et soumission (deadline 17:00) |
-
-Si les organisateurs imposent un autre dataset, on garde la mécanique (`as_of` → historique filtré →
-Timestral → agent → reveal → backtest) et on redéfinit la cible, l'horizon, le seuil et l'action dans
-`config.py` et `features.py`.
-
-## Checklist avant soumission
-
-- [ ] Timestral calcule effectivement la prévision du replay (badge moteur dans l'UI, `engine` dans le run)
-- [ ] ClickHouse sert l'historique à l'instant de coupure (`DATA_BACKEND=clickhouse`, `--check` IDENTIQUE)
-- [ ] Mistral Large 4 motive une décision concrète et simulée (`decision.source = "mistral"`)
-- [ ] Chaque run produit une trace Langfuse identifiable (`trace_url`, nom `replay:<run_id>`)
-- [ ] Le reveal respecte la séparation (`load_actuals` refuse un run sans prévision ; le front ne reçoit rien avant le clic)
-- [ ] Le backtest se relance (`python -m ahead.backtest`) et chaque score affiché vient de `var/backtest.json`
-- [ ] La démo fonctionne dans l'environnement de présentation
-- [ ] Le format de soumission et les règles confirmées au briefing sont respectés
-- [ ] `pytest` vert
+Les modèles (Timestral, Mistral Large) et les données sources sont publics et n'ont pas été modifiés ni réentraînés.
