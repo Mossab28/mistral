@@ -20,7 +20,9 @@ def seed(date: str) -> int:
     cl.command(
         "INSERT INTO series_forecasts (run_id, dataset, series_id, as_of, step, target_ts, median, q10, q90, unit, "
         "engine, model_id, model_size, covariates) "
-        "SELECT concat('naive-', toString(d)), 'ercot', series_id, toDateTime64(d, 3, 'UTC'), toHour(ts) + 1, "
+        # as_of = la veille à 23 h, comme Timestral : le jeu ne garde que les prévisions émises AVANT l'heure visée
+        # (as_of < target_ts) ; avec as_of = jour 00:00, la première heure de la journée était écartée.
+        "SELECT concat('naive-', toString(d)), 'ercot', series_id, toDateTime64(d, 3, 'UTC') - INTERVAL 1 HOUR, toHour(ts) + 1, "
         "ts + INTERVAL 7 DAY, value, NULL, NULL, 'MW', 'naive', 'seasonal-naive-7d', '', '' "
         "FROM grid_load ARRAY JOIN [toDate({d:String})] AS d WHERE toDate(ts) = d - 7",
         parameters={"d": date})

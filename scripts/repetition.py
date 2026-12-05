@@ -1,0 +1,136 @@
+"""Étape 10 : répétition complète sur un vrai serveur, comme devant le jury.
+
+    .venv/bin/python scripts/repetition.py            # ports 3151 (base allumée) et 3152 (base coupée)
+    .venv/bin/python scripts/repetition.py 8001 8002
+
+Lance uvicorn pour de vrai, appelle chaque adresse que le jeu utilise, contrôle le contenu (pas seulement le
+code 200), puis relance un second serveur avec ClickHouse injoignable pour voir les fichiers de secours.
+Les deux serveurs sont arrêtés à la fin. Sort avec le code 1 s'il y a un échec.
+"""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(os.environ.get("ROOT", Path(__file__).resolve().parent.parent))
+DAYS = ["2019-08-12", "2020-05-12", "2021-02-15"]
+ZONES = {"COAST", "EAST", "FAR_WEST", "NORTH", "NORTH_C", "SOUTHERN", "SOUTH_C", "WEST"}
+SLOW_S = 1.0
+fails: list[str] = []
+
+
+def get(port: int, path: str):
+    t = time.time()
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}{path}", timeout=60) as r:
+            code, body = r.status, r.read()
+    except urllib.error.HTTPError as e:
+        code, body = e.code, e.read()
+    try:
+        data = json.loads(body)
+    except Exception:
+        data = None
+    return code, data, time.time() - t
+
+
+def line(ok: bool, label: str, code: int, dt: float, detail: str = "") -> None:
+    if not ok:
+        fails.append(label)
+    slow = "  (lent)" if dt > SLOW_S else ""
+    print(f"{'OK   ' if ok else 'ÉCHEC'} {label:<34} {code}  {dt * 1000:5.0f} ms{slow}  {detail}")
+
+
+def start(port: int, **env) -> subprocess.Popen:
+    p = subprocess.Popen([str(ROOT / ".venv/bin/uvicorn"), "server:app", "--host", "127.0.0.1", "--port", str(port)],
+                         cwd=ROOT, env=dict(os.environ, WARMUP="0", **env),
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for _ in range(120):
+        try:
+            urllib.request.urlopen(f"http://127.0.0.1:{port}/api/health", timeout=2)
+            return p
+        except Exception:
+            if p.poll() is not None:
+                break
+            time.sleep(0.5)
+    p.kill()
+    sys.exit(f"le serveur n'a pas démarré sur le port {port}")
+
+
+def day_detail(d: dict) -> tuple[bool, str]:
+    zs = d.get("zones", [])
+    full = (
+        {z["zone"] for z in zs} == ZONES
+        and all(len(z["actual"]["value"]) == 24 and len(z["forecast"]["median"]) == 24 for z in zs)
+        and all(v is not None for z in zs for v in z["actual"]["value"] + z["forecast"]["median"])
+    )
+    models = sorted({z["model_id"] or z["forecast_source"] for z in zs})
+    return full, f"{len(zs)} zones × 24 h, prévision : {', '.join(models)}"
+
+
+def main() -> None:
+    p1, p2 = (int(a) for a in (sys.argv[1:3] + ["3151", "3152"])[:2])
+
+    print(f"== 1. Vrai serveur, base allumée (port {p1}) ==")
+    srv = start(p1)
+    try:
+        c, d, t = get(p1, "/api/health")
+        line(c == 200 and d.get("ok") is True and d.get("data_backend") == "clickhouse", "health", c, t,
+             f"données : {d.get('data_backend')}, Langfuse : {d.get('langfuse')}, Mistral : {d.get('mistral')}")
+        c, d, t = get(p1, "/api/grid/scenarios")
+        line(c == 200 and [s["date"] for s in d] == DAYS, "grid/scenarios", c, t, " · ".join(s["title"] for s in d or []))
+        for day in DAYS:
+            c, d, t = get(p1, f"/api/grid/day?date={day}")
+            ok, det = day_detail(d) if c == 200 else (False, str(d)[:80])
+            line(c == 200 and ok and "source" not in d, f"grid/day?date={day}", c, t, det)
+        c, d, t = get(p1, "/api/grid/day?date=2021-03-14")
+        ok, det = day_detail(d) if c == 200 else (False, str(d)[:80])
+        line(c == 200 and ok, "grid/day?date=2021-03-14", c, t, "changement d'heure, trou comblé · " + det)
+        c, d, t = get(p1, "/api/grid/day?date=2030-01-01")
+        line(c == 404, "grid/day?date=2030-01-01", c, t, "date sans données : refus propre attendu (404)")
+        for day in DAYS:
+            c, d, t = get(p1, f"/api/grid/score?date={day}")
+            by: dict[str, list[float]] = {}
+            for r in d if c == 200 else []:
+                by.setdefault(r["model_id"], []).append(r["mape_pct"])
+            det = " · ".join(f"{m} {sum(v) / len(v):.1f} %" for m, v in sorted(by.items()))
+            line(c == 200 and by and all(len(v) == 8 for v in by.values()), f"grid/score?date={day}", c, t, "erreur moyenne : " + det)
+        c, d, t = get(p1, "/api/grid/runs")
+        essais = [r["run_id"] for r in d or [] if "essai" in r["run_id"].lower()]
+        line(c == 200 and not essais, "grid/runs", c, t,
+             f"{len(d or [])} passages, aucun « essai »" if not essais else f"passages d'essai : {essais}")
+        c, d, t = get(p1, "/api/grid/stats")
+        line(c == 200 and d["rows_total"] > 49_000_000, "grid/stats", c, t,
+             f"{d['rows_total']:,} lignes comptées en {d['ms']} ms".replace(",", " ") if c == 200 else "")
+        c, _, t = get(p1, "/")
+        line(c == 200, "/ (page du jeu)", c, t)
+    finally:
+        srv.terminate()
+
+    print(f"\n== 2. Vrai serveur, base coupée (port {p2}) ==")
+    srv = start(p2, CLICKHOUSE_HOST="127.0.0.1", CLICKHOUSE_PORT="9", CLICKHOUSE_SECURE="false")
+    try:
+        for day in DAYS:
+            c, d, t = get(p2, f"/api/grid/day?date={day}")
+            ok, det = day_detail(d) if c == 200 else (False, str(d)[:80])
+            line(c == 200 and ok and d.get("source") == "fichier de secours", f"grid/day?date={day}", c, t,
+                 f"source : {d.get('source') if isinstance(d, dict) else None} · " + det)
+        c, d, t = get(p2, "/api/grid/day?date=2021-03-14")
+        line(c == 503, "grid/day?date=2021-03-14", c, t, "pas de fichier de secours pour cette date : 503 attendu")
+        for path in ("scenarios", "score?date=2021-02-15", "runs", "stats"):
+            c, d, t = get(p2, f"/api/grid/{path}")
+            line(c == 503, f"grid/{path}", c, t, "pas de secours pour cette adresse : 503 attendu")
+    finally:
+        srv.terminate()
+
+    print(f"\nBilan : {'0 échec' if not fails else str(len(fails)) + ' ÉCHEC(S) : ' + ', '.join(fails)}")
+    sys.exit(1 if fails else 0)
+
+
+if __name__ == "__main__":
+    main()
