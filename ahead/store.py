@@ -135,7 +135,7 @@ def grid_day(date: str, dataset: str = "ercot", history_days: int = 2) -> dict:
         "FROM series_forecasts WHERE dataset = {d:String} AND as_of < target_ts "
         "AND target_ts >= {a:DateTime} AND target_ts < {b:DateTime}", {"d": dataset, "a": _aware(d0), "b": _aware(d1)}))
     zones = []
-    for sid, g in obs.groupby("series_id"):
+    for sid, g in (obs.groupby("series_id") if len(obs) else []):  # fenêtre vide : aucune zone, donc 404
         s = g.set_index("ts")["value"].interpolate().ffill().bfill()  # NaN des changements d'heure
         day = s[s.index >= d0]
         if day.empty:  # journée hors de la période couverte : pas de zone, la route répond 404
