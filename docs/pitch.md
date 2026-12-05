@@ -7,7 +7,7 @@ Every number below comes from ClickHouse or from the pre-registered test (`docs/
 - [ ] The demo screen really calls `/api/grid/day` (at 13:20 no game page did: they used synthetic data).
 - [ ] `/api/health` shows `mistral: true` and `langfuse: true` on the demo server.
 - [ ] One orchestrator run on a November 2026 day ends with a proposal, and its Langfuse trace opens.
-- [ ] In that run the drafter step shows `mistral-large-latest`, not `rule` (at 14:05 it fell back to `rule`: if so, say "the orchestrator is Mistral Large" and do not credit the drafter to it).
+- [ ] In that run the `drafter` and `critic_allocation` steps show `mistral-medium-latest` and the orchestrator `mistral-large-latest`, not `rule` (`rule` means Mistral did not answer and the code decided alone: say so if it happens).
 - [ ] The Langfuse tab and the ClickHouse SQL console are already open, logged in.
 - [ ] The demo day has a backup file in `data/grid/` (used if ClickHouse is unreachable).
 
@@ -37,15 +37,15 @@ Show the 8 zones: grey history, Timestral median, q10–q90 band, capacity line.
 
 ### 3. Multi-agent orchestration — 30 seconds
 
-Click "Run the agents" **at the start of step 1**, not here: at 14:15 a run took 47 seconds (drafter about 40), longer than this step. Talk through steps 1 and 2 while it runs, and keep one finished run of the same day ready in case it is slower.
+Click "Run the agents". Measured at 14:25 on the demo server: 12 and 15 seconds for two runs of 20 November 2026. Keep talking while it runs, and keep one finished run of the same day ready in case Mistral is slow.
 
-> Six roles. The orchestrator plans. The data agent queries ClickHouse. The forecast agent reads Timestral. The critic checks the band against recent days and can reject the forecast. The drafter, Mistral Large, writes the plan in plain words. Then it stops and waits for a human.
+> Seven roles. The orchestrator, Mistral Large, plans. The data agent queries ClickHouse. The forecast agent reads Timestral. The critic checks the band against recent days and can reject the forecast. Then two Mistral Medium agents negotiate where the reserve units go, two rounds at most: one drafts, one challenges. The agents argue, the code checks the numbers. Then it stops and waits for a human.
 
 ### 4. Observability — 15 seconds
 
 Switch to the Langfuse tab, open the trace of the run just launched.
 
-> Every step is traced: prompt, answer, tokens, cost, duration, and the critic's score. This run cost a few cents.
+> Every step is traced: prompt, answer, tokens, cost, duration, and the critic's score. This run cost about half a cent.
 
 ### 5. Decision and impact — 20 seconds
 
@@ -56,6 +56,21 @@ Back to the game. Approve the plan (or let the room choose a zone), then reveal 
 ## The honest numbers — 20 seconds
 
 > We tested on 32 days after Timestral's release, so it cannot have seen them. Per zone, its error is 4.2 %, against 8.9 % for the same-hour-last-week baseline and 6.4 % for yesterday's curve. Its band contains the truth 79.5 % of the time for a target of 80. ERCOT's own forecaster is still better on the state total: 1.1 % against our 2.1 %. We beat it 7 days out of 32.
+
+## Decision impact, measured — say one sentence of it in step 5
+
+From `scripts/eval_orchestrator.py`, 29 days of November 2026, same reserve budget each day:
+
+| Who places the reserve units | Energy not served |
+|---|---|
+| Nobody (no reserve) | 180,406 MWh |
+| Equal split between zones | not quoted here; the agents do 20 % better |
+| **The agents (with negotiation)** | **80,854 MWh** (55 % avoided) |
+| Greedy rule, no LLM | 72,334 MWh |
+
+> The plan avoids 55 % of the unserved energy and beats an equal split by 20 %. A simple greedy rule does 12 % better than our agents; the two give the same plan 25 days out of 29. The agents are there to explain and justify the decision, the code checks the numbers, the human approves. Cost of the agents for the 29 days: 13 cents.
+
+Do not say the agents beat the rule. They do not.
 
 ## Close — 15 seconds
 
@@ -72,6 +87,10 @@ Not the test days: 1 November to 2 December 2026, after its release on 15 Octobe
 ## You score a holdout released at judging time. Can you run on it?
 
 The rule says: "We also score you on a holdout we only release at judging time." The forecast step takes a date and the series up to the evening before, nothing else: `scripts/forecast_day.py <date>` writes the 24 hourly values with their band to ClickHouse, and the SQL view scores them once the real values are loaded. It needs Timestral installed on the machine that runs it. Check before judging that this command runs on the demo machine; do not promise it otherwise.
+
+## Why use LLM agents if a greedy rule allocates better?
+
+On 29 days the greedy rule leaves 72,334 MWh unserved and the agents 80,854, and they agree 25 days out of 29. The rule gives a number; the agents give a plan a human can read, challenge and sign, with the reasoning traced. The code keeps the last word on the arithmetic.
 
 ## Is the weather leaking the future?
 

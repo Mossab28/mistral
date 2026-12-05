@@ -155,10 +155,11 @@ def main() -> None:
             line(ok and bool(mistral), "grid/orchestrate", c, t,
                  f"{d['run_id']} · {len(d['steps'])} étapes · en attente de l'humain · Mistral appelé par : "
                  f"{', '.join(mistral) or 'personne'}" if ok else str(d)[:200], slow_s=60)
-            # les deux rôles annoncés « Mistral Large » doivent l'avoir vraiment appelé (pas de retombée sur la règle)
+            # l'orchestrateur (Mistral Large) et le rédacteur (modèle Mistral plus petit) doivent avoir vraiment
+            # appelé un modèle Mistral : pas de retombée silencieuse sur la règle
             manque = [a for a in ("orchestrator", "drafter") if a not in mistral]
             line(ok and not manque, "grid/orchestrate : 2 appels Mistral", c, 0.0,
-                 "orchestrateur et rédacteur ont appelé Mistral Large" if not manque
+                 "orchestrateur et rédacteur ont appelé un modèle Mistral" if not manque
                  else f"retombée sur la règle pour : {', '.join(manque)}")
             if ok:
                 rid = d["run_id"]
@@ -193,9 +194,33 @@ def main() -> None:
              f"grid/day?date={RECENT} (récent)", c, t, f"source : {d.get('source') if isinstance(d, dict) else None} · " + det)
         c, d, t = get(p2, "/api/grid/day?date=2021-03-14")
         line(c == 503, "grid/day?date=2021-03-14", c, t, "pas de fichier de secours pour cette date : 503 attendu")
-        for path in ("scenarios", "score?date=2021-02-15", "runs", "stats"):
-            c, d, t = get(p2, f"/api/grid/{path}")
-            line(c == 503, f"grid/{path}", c, t, "pas de secours pour cette adresse : 503 attendu")
+        # Depuis 14 h 31 ces quatre adresses ont un secours hors ligne (fichiers data/grid) : elles doivent répondre
+        # 200, se déclarer « fichier de secours » dans l'en-tête X-Source, et ne pas se faire passer pour la base.
+        def secours(path):
+            t = time.time()
+            try:
+                with urllib.request.urlopen(f"http://127.0.0.1:{p2}/api/grid/{path}", timeout=60) as r:
+                    return r.status, json.loads(r.read()), r.headers.get("X-Source", ""), time.time() - t
+            except urllib.error.HTTPError as e:
+                return e.code, None, "", time.time() - t
+
+        c, d, src, t = secours("scenarios")
+        line(c == 200 and src == "fichier de secours" and [x["date"] for x in d] == DAYS, "grid/scenarios (secours)", c, t,
+             f"source : {src or 'non déclarée'} · {len(d or [])} journées")
+        c, d, src, t = secours("score?date=2021-02-15")
+        mods = sorted({x["model_id"] for x in d or []})
+        line(c == 200 and src == "fichier de secours" and len(d or []) >= 8 and any("Timestral" in m for m in mods),
+             "grid/score?date=2021-02-15 (secours)", c, t, f"source : {src or 'non déclarée'} · {len(d or [])} lignes · {', '.join(mods)}")
+        c, d, src, t = secours("runs")
+        line(c == 200 and src == "fichier de secours" and d == [], "grid/runs (secours)", c, t,
+             f"source : {src or 'non déclarée'} · liste vide : aucun passage d'agents affichable base coupée")
+        c, d, src, t = secours("stats")
+        line(c == 200 and src == "fichier de secours" and d.get("source") == "fichier de secours" and d["rows_total"] < 1_000_000,
+             "grid/stats (secours)", c, t,
+             f"source : {src or 'non déclarée'} · {d.get('rows_total') if d else None} lignes (celles des fichiers, pas les 49 millions de la base)")
+        for path, body in (("orchestrate", {"date": RECENT, "budget_units": 4}), ("approve", {"run_id": "run_x", "approved": True})):
+            c, d, t = post(p2, f"/api/grid/{path}", body, timeout=60)
+            line(c in (503, 404), f"grid/{path} (base coupée)", c, t, "pas d'agents sans la base : refus propre attendu, pas de plantage")
     finally:
         srv.terminate()
 
