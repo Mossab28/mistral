@@ -10,7 +10,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "..", "mockup")
 FILES = {"sim-carte.html": "text/html; charset=utf-8", "sim-mobile.html": "text/html; charset=utf-8",
          "sim-days.js": "text/javascript; charset=utf-8", "sim-core.js": "text/javascript; charset=utf-8",
-         "sim-onboard.js": "text/javascript; charset=utf-8"}
+         "sim-onboard.js": "text/javascript; charset=utf-8", "sim-intro.js": "text/javascript; charset=utf-8"}
 
 # SIM_MOBILE_SRC : prendre la page téléphone ailleurs (ex. la fenêtre de claude-10 qui la tient)
 OVERRIDE = {"sim-mobile.html": os.environ.get("SIM_MOBILE_SRC")}
