@@ -263,7 +263,7 @@ européennes (autres horaires, pas d'EDGAR), exécution réelle d'ordres.
 
 ## 10. Option gardée : interaction avec le public et 3D
 
-> Demande de lenny30 (5 déc., vers 12 h 30) : garder cette idée dans le plan, **si elle est encore pertinente**.
+> Demande de lenny30 (5 déc., vers 11 h 50) : garder cette idée dans le plan, **si elle est encore pertinente**.
 > C'est une option, pas un lot obligatoire. Elle ne passe pas avant les priorités du §0.
 
 **L'idée.** Au moment où l'horloge se fige sur une annonce, c'est la salle qui joue : elle parie (« ça va
@@ -298,7 +298,7 @@ ou ClickHouse (15), sauf si les votes sont rangés dans ClickHouse et tracés co
 
 ## 11. La démo montre directement les points du barème
 
-> Demande de lenny30 (5 déc., vers 12 h 35) : pendant la démo, le jury doit voir tout de suite ce qu'il va noter.
+> Demande de lenny30 (5 déc., vers 11 h 55) : pendant la démo, le jury doit voir tout de suite ce qu'il va noter.
 > Règle : chaque critère du barème a son moment à l'écran, nommé comme dans le barème, et rien n'est laissé à deviner.
 
 **Le fil rouge.** Un bandeau fixe en haut de l'écran avec les cinq critères et leurs points. Chaque case

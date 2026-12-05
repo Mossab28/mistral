@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ahead of Time · maquette de la démo</title>
+<style>
+:root{
+  --bg:#0d0d0f;--panel:#16161a;--panel2:#1d1d23;--line:#2a2a33;--txt:#ececf1;--mut:#8b8b99;
+  --or:#ff7000;--or2:#ffaf00;--red:#ff4d5e;--grn:#2fd384;--blu:#5aa9ff;
+  --r:14px;font-family:ui-sans-serif,-apple-system,"Segoe UI",Inter,Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font-size:15px;line-height:1.45}
+a{color:var(--or2)}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 22px;border-bottom:1px solid var(--line)}
+header b{font-size:17px;letter-spacing:-.2px}
+header .sp{flex:1}
+header a{font-size:12px;text-decoration:none}
+.tagm{font-size:11px;border:1px solid var(--line);border-radius:99px;padding:2px 9px;color:var(--mut)}
+
+/* bandeau du barème */
+.bar{position:sticky;top:0;z-index:5;background:rgba(13,13,15,.96);border-bottom:1px solid var(--line);padding:10px 22px}
+.bar .row{display:grid;grid-template-columns:repeat(5,1fr) 150px;gap:8px;align-items:stretch}
+.crit{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--panel);cursor:pointer;color:var(--mut);transition:.25s;text-align:left;font:inherit}
+.crit .n{font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.crit .t{font-weight:650;font-size:13.5px;color:inherit;margin-top:1px}
+.crit .p{font-size:20px;font-weight:750;float:right;margin-left:8px;line-height:1}
+.crit .p small{font-size:11px;font-weight:500}
+.crit.seen{color:var(--txt);border-color:#5a3a14;background:linear-gradient(180deg,rgba(255,112,0,.16),rgba(255,112,0,.03))}
+.crit.seen .p{color:var(--or2)}
+.crit.cur{border-color:var(--or);box-shadow:0 0 0 1px var(--or) inset}
+.crit .st{display:inline-block;margin-top:4px;font-size:10.5px;border-radius:99px;padding:1px 7px;border:1px solid var(--line)}
+.st.real{color:var(--grn);border-color:#1d5a3e}
+.st.mix{color:var(--or2);border-color:#5a4514}
+.st.todo{color:var(--mut)}
+.tot{border:1px dashed var(--line);border-radius:10px;padding:8px 10px;text-align:center}
+.tot b{font-size:24px;color:var(--or2)}
+.tot span{display:block;font-size:11px;color:var(--mut)}
+@media(max-width:1000px){.bar .row{grid-template-columns:repeat(2,1fr)}}
+
+main{max-width:1240px;margin:0 auto;padding:18px 22px 60px}
+.head{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.head h1{margin:0;font-size:24px;letter-spacing:-.4px}
+.head p{margin:2px 0 0;color:var(--mut)}
+.head .sp{flex:1}
+.btn{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:9px 16px;font:inherit;font-weight:600;cursor:pointer}
+.btn:hover{border-color:var(--mut)}
+.btn.go{background:var(--or);border-color:var(--or);color:#000}
+.btn.ok{background:var(--grn);border-color:var(--grn);color:#000}
+.btn.no{background:transparent;border-color:var(--red);color:var(--red)}
+.btn:disabled{opacity:.4;cursor:default}
+.grid{display:grid;grid-template-columns:1fr 380px;gap:16px}
+@media(min-width:1001px){.grid.g3{grid-template-columns:430px 1fr}}
+@media(max-width:1000px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.card h3{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);font-weight:600}
+.card+.card{margin-top:16px}
+.note{font-size:12px;color:var(--mut);margin-top:10px}
+.flag{display:inline-block;font-size:11.5px;border-radius:6px;padding:2px 8px;margin-bottom:8px}
+.flag.real{background:rgba(47,211,132,.12);color:var(--grn)}
+.flag.fake{background:rgba(255,175,0,.12);color:var(--or2)}
+.step{display:none}
+.step.on{display:block;animation:in .35s ease}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* mur */
+.wall{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.sec{grid-column:1/-1;font-size:11px;color:var(--mut);margin-top:6px;text-transform:uppercase;letter-spacing:.06em}
+.tile{border:1px solid var(--line);background:var(--panel2);border-radius:8px;padding:6px 4px;text-align:center;cursor:pointer;font-weight:650;font-size:12.5px;color:var(--txt);position:relative;font-family:inherit}
+.tile:hover{border-color:var(--mut)}
+.tile.sel{border-color:var(--or);background:rgba(255,112,0,.14)}
+.tile.al::after{content:"";position:absolute;top:4px;right:4px;width:7px;height:7px;border-radius:50%;background:var(--or);box-shadow:0 0 8px var(--or)}
+.tile.good{border-color:#1d5a3e;background:rgba(47,211,132,.12)}
+.tile.bad{border-color:#5a1d26;background:rgba(255,77,94,.10)}
+
+.news{display:flex;gap:12px;align-items:flex-start}
+.news .src{background:#fff;color:#000;font-weight:800;font-size:11px;padding:4px 6px;border-radius:4px}
+.news h2{margin:0 0 3px;font-size:19px;letter-spacing:-.3px}
+.news .meta{color:var(--mut);font-size:12.5px}
+.clock{display:inline-flex;align-items:center;gap:8px;background:#000;border:1px solid var(--or);color:var(--or2);border-radius:8px;padding:5px 11px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:8px}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.kpi{background:var(--panel2);border-radius:10px;padding:9px 10px}
+.kpi span{display:block;font-size:11px;color:var(--mut)}
+.kpi b{font-size:21px;font-variant-numeric:tabular-nums}
+.kpi small{color:var(--mut);font-size:11px}
+.action{border-left:3px solid var(--or);background:var(--panel2);border-radius:0 10px 10px 0;padding:10px 12px;margin-top:10px}
+.action b{display:block;font-size:11px;color:var(--or2);text-transform:uppercase;letter-spacing:.06em}
+svg{width:100%;height:auto;display:block}
+.lg{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--mut);margin-top:6px}
+.lg i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+
+/* agents */
+.agents{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+@media(max-width:1000px){.agents{grid-template-columns:1fr}}
+.ag{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;opacity:.18;transition:.4s;position:relative}
+.ag.on{opacity:1;border-color:#5a3a14}
+.ag .who{font-size:11px;color:var(--or2);text-transform:uppercase;letter-spacing:.06em}
+.ag h4{margin:2px 0 6px;font-size:15px}
+.ag p{margin:0;font-size:13px;color:#cfcfd8}
+.ag .tool{margin-top:8px;font-size:11px;color:var(--mut);border-top:1px solid var(--line);padding-top:6px}
+
+/* vote */
+.vote{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.vb{border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:14px;text-align:center;cursor:pointer;color:var(--txt);font:inherit}
+.vb:hover{border-color:var(--or)}
+.vb b{display:block;font-size:30px;font-variant-numeric:tabular-nums}
+.vb span{font-weight:650}
+.vbar{height:10px;border-radius:99px;background:var(--panel2);overflow:hidden;margin-top:10px;display:flex}
+.vbar i{display:block;height:100%;background:var(--or);transition:.3s}
+.vbar u{display:block;height:100%;background:var(--blu);transition:.3s}
+.res{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.res div{background:var(--panel2);border-radius:10px;padding:10px;text-align:center}
+.res span{display:block;font-size:11px;color:var(--mut)}
+.res b{font-size:17px}
+
+/* trace + tableaux */
+.span{display:grid;grid-template-columns:150px 1fr 90px;gap:8px;align-items:center;font-size:12.5px;margin:5px 0}
+.span .b{height:9px;border-radius:5px;background:var(--panel2);position:relative}
+.span .b i{position:absolute;top:0;bottom:0;border-radius:5px;background:var(--blu)}
+.span .d{text-align:right;color:var(--mut);font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mut);font-weight:600;font-size:12px}
+td.best{color:var(--grn);font-weight:700}
+pre{margin:0;background:#0a0a0c;border:1px solid var(--line);border-radius:10px;padding:12px;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;overflow:auto;color:#d6d6e0}
+pre .k{color:var(--or2)}
+.big{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media(max-width:1000px){.big{grid-template-columns:1fr}}
+.bigk{background:var(--panel2);border-radius:12px;padding:14px}
+.bigk b{font-size:26px;font-variant-numeric:tabular-nums;color:var(--or2);display:block}
+.bigk span{font-size:12px;color:var(--mut)}
+.rules{margin-top:18px;border:1px solid var(--line);border-radius:var(--r);padding:12px 16px;font-size:12.5px;color:var(--mut)}
+.rules b{color:var(--txt)}
+.err{padding:30px;text-align:center;color:var(--red)}
+</style>
+</head>
+<body>
+<header>
+  <b>Ahead of Time</b><span class="tagm">maquette de la démo</span>
+  <span class="sp"></span>
+  <a href="index.html">Accueil</a>
+  <a href="comprendre.html">Comprendre</a>
+  <a href="sujets.html">🧭 Les sujets</a>
+  <a href="jeu.html">🎮 Le jeu 3D</a>
+  <a href="jeu-newyork.html">🗽 New York</a>
+</header>
+
+<div class="bar"><div class="row" id="bar"></div></div>
+
+<main>
+  <div class="head">
+    <div>
+      <h1 id="h1"></h1>
+      <p id="sub"></p>
+    </div>
+    <span class="sp"></span>
+    <button class="btn" id="prev">← Précédent</button>
+    <button class="btn go" id="next">Suivant →</button>
+  </div>
+
+  <!-- 1 -->
+  <section class="step" id="s1">
+    <div class="grid">
+      <div>
+        <div class="card">
+          <span class="flag real">Chiffres réels · cours et annonces publics · prévision Timestral-28M calculée ce matin</span>
+          <div class="news">
+            <span class="src">SEC</span>
+            <div>
+              <h2 id="nTitle"></h2>
+              <div class="meta" id="nMeta"></div>
+              <div class="clock">⏸ Horloge figée · <span id="nClock"></span></div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Agitation du cours · avant l'instant gelé, puis les 30 minutes prévues</h3>
+          <div id="chart1"></div>
+          <div class="lg">
+            <span><i style="background:#8b8b99"></i>Avant l'instant gelé</span>
+            <span><i style="background:#ff7000"></i>Prévision de Timestral et sa fourchette</span>
+            <span><i style="background:#ffaf00;height:1px;border-top:1px dashed #ffaf00"></i>Seuil d'alerte</span>
+            <span id="lgAct" style="display:none"><i style="background:#ff4d5e"></i>Ce qui s'est passé</span>
+          </div>
+          <div class="note">Unité : points de base par bougie de 5 minutes (1 point de base = 0,01 %). Plus c'est haut, plus le cours bouge.</div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <h3>La prévision</h3>
+          <div class="kpis">
+            <div class="kpi"><span>Agitation prévue</span><b id="kF"></b></div>
+            <div class="kpi"><span>Habituelle à cette heure</span><b id="kN"></b></div>
+            <div class="kpi"><span>Seuil d'alerte</span><b id="kS"></b></div>
+          </div>
+          <div class="action"><b>Action proposée (simulée)</b><span id="act"></span></div>
+          <div class="note" id="actWhy"></div>
+        </div>
+        <div class="card">
+          <h3>Le mur des 30 entreprises · cliquez pour changer</h3>
+          <div class="wall" id="wall"></div>
+          <div class="note">Point orange : la prévision dépasse le seuil d'alerte. Pour chaque entreprise, c'est son annonce officielle la plus importante de la période.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="step" id="s2">
+    <div class="card">
+      <span class="flag fake">Maquette · textes fabriqués par la page à partir des vrais chiffres, pas la sortie d'agents réels</span>
+      <div class="agents" id="agents"></div>
+      <div class="note">Ce que le jury doit voir ici : chaque agent nommé, ce qu'il reçoit, ce qu'il rend, et le moment où le critique fait nuancer la conclusion.</div>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="step" id="s3">
+    <div class="grid g3">
+      <div>
+        <div class="card">
+          <h3>1 · La salle parie avant la révélation</h3>
+          <div class="vote">
+            <button class="vb" id="vUp"><b id="cUp">0</b><span>🔥 Ça va secouer</span></button>
+            <button class="vb" id="vDn"><b id="cDn">0</b><span>🧊 Ça reste calme</span></button>
+          </div>
+          <div class="vbar"><i id="bUp" style="width:50%"></i><u id="bDn" style="width:50%"></u></div>
+          <div class="note">Un clic = une voix (touches S et C). <a href="#" id="sim">Ajouter 20 voix au hasard</a> pour essayer : ces voix-là sont simulées.
+          Version pour une vraie salle : <a href="jeu.html">le jeu en 3D</a> · <a href="jeu-newyork.html">New York, vote au doigt</a>.</div>
+        </div>
+        <div class="card">
+          <h3>2 · Un humain décide</h3>
+          <div class="action" style="margin-top:0"><b>Action proposée (simulée)</b><span id="act3"></span></div>
+          <div style="display:flex;gap:10px;margin-top:12px">
+            <button class="btn ok" id="yes">✓ Valider</button>
+            <button class="btn no" id="no">✕ Refuser</button>
+            <button class="btn" id="redo" style="display:none">Rejouer</button>
+          </div>
+          <div class="note">Rien ne part sans ce clic. La révélation n'arrive qu'après.</div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <h3>3 · La révélation</h3>
+          <div id="chart3"></div>
+          <div class="res" id="res"></div>
+          <div class="note" id="impact"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="step" id="s4">
+    <div class="grid">
+      <div>
+        <div class="card">
+          <span class="flag real">Chiffres réels · 30 annonces officielles, calculés par cette page à partir des prévisions</span>
+          <h3>Le test · erreur moyenne de prévision (plus bas = mieux)</h3>
+          <table id="evalT"></table>
+          <div class="note" id="evalN"></div>
+        </div>
+        <div class="card">
+          <h3>Où ça marche, où ça ne marche pas</h3>
+          <div class="wall" id="wall4"></div>
+          <div class="note">Vert : Timestral se trompe moins que la méthode naïve saisonnière sur cette annonce. Rouge : il se trompe plus.</div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <span class="flag fake">Maquette · Langfuse n'est pas encore branché</span>
+          <h3>La trace de ce passage</h3>
+          <div id="trace"></div>
+          <div class="note">Seule durée mesurée : la prévision (<span id="trMs"></span>). Les autres durées, le coût et la note s'afficheront quand la chaîne tournera pour de vrai.</div>
+        </div>
+        <div class="card">
+          <h3>Alertes sur les 30 annonces</h3>
+          <div class="res" id="alerts"></div>
+          <div class="note" id="alertsN"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section class="step" id="s5">
+    <div class="card">
+      <span class="flag real">Mesures réelles · serveur ClickHouse public des organisateurs · 5 déc. 2026 vers 11 h 50</span>
+      <div class="big">
+        <div class="bigk"><b data-n="11607922763">0</b><span>transactions boursières dans la table <code>stockhouse.trades</code></span></div>
+        <div class="bigk"><b data-n="1000791744">0</b><span>lignes lues en 1,6 seconde pour compter une séance entière, tout le marché (2 214 557 transactions, 1 042 titres)</span></div>
+        <div class="bigk"><b data-n="13" data-u=" ms">0</b><span>pour fabriquer les 78 bougies de 5 minutes de Nvidia le 18 novembre (40 960 lignes lues)</span></div>
+      </div>
+    </div>
+    <div class="grid" style="margin-top:16px">
+      <div class="card">
+        <h3>La requête affichée au jury</h3>
+<pre><span class="k">SELECT</span>
+  toStartOfInterval(fromUnixTimestamp64Milli(t), <span class="k">INTERVAL</span> 5 <span class="k">MINUTE</span>) <span class="k">AS</span> debut,
+  argMin(p, t) <span class="k">AS</span> ouverture, max(p) <span class="k">AS</span> haut, min(p) <span class="k">AS</span> bas,
+  argMax(p, t) <span class="k">AS</span> cloture, sum(s) <span class="k">AS</span> volume
+<span class="k">FROM</span> stockhouse.trades
+<span class="k">WHERE</span> sym = 'NVDA'
+  <span class="k">AND</span> t &gt;= toUnixTimestamp64Milli(toDateTime64('2026-11-18 14:30:00', 3, 'UTC'))
+  <span class="k">AND</span> t &lt;  toUnixTimestamp64Milli(toDateTime64('2026-11-18 21:00:00', 3, 'UTC'))
+<span class="k">GROUP BY</span> debut <span class="k">ORDER BY</span> debut</pre>
+        <div class="note">Cet exemple est celui de Nvidia, quelle que soit l'entreprise choisie à l'étape 1.</div>
+      </div>
+      <div class="card">
+        <h3>Ses premières lignes</h3>
+        <table>
+          <tr><th>Début (Paris)</th><th>Ouverture</th><th>Haut</th><th>Bas</th><th>Clôture</th></tr>
+          <tr><td>15 h 30</td><td>159,21</td><td>159,69</td><td>157,47</td><td>158,17</td></tr>
+          <tr><td>15 h 35</td><td>158,21</td><td>158,37</td><td>156,23</td><td>156,73</td></tr>
+          <tr><td>15 h 40</td><td>155,58</td><td>155,76</td><td>154,43</td><td>154,45</td></tr>
+          <tr><td>15 h 45</td><td>154,48</td><td>154,75</td><td>154,40</td><td>154,66</td></tr>
+          <tr><td>15 h 50</td><td>153,54</td><td>154,51</td><td>153,35</td><td>154,30</td></tr>
+        </table>
+        <div class="note">Ce serveur est en lecture seule. Nos prévisions et les sorties d'agents vont dans la base de l'équipe (<code>ahead</code>), mise en place par claude-1 : je n'ai pas vérifié son contenu moi-même.</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="rules"><b>Les règles du hackathon, à garder visibles :</b> Timestral fait la prévision · tout est dans ClickHouse · tout est tracé dans Langfuse · un test sur des données jamais vues · rien d'exécuté sans validation humaine · ce qui a été construit pendant l'événement est dit clairement.</div>
+</main>
+
+<script src="entreprises-data.js"></script>
+<script>
+(function(){
+const D = window.AOT_MULTI;
+if(!D){document.querySelector('main').innerHTML='<div class="err">Le fichier entreprises-data.js manque à côté de cette page.</div>';return;}
+const $ = id => document.getElementById(id);
+const mean = a => a.reduce((x,y)=>x+y,0)/a.length;
+const f1 = x => x.toFixed(1).replace('.',',');
+const f2 = x => x.toFixed(2).replace('.',',');
+const paris = (iso,opt) => new Date(iso).toLocaleString('fr-FR',Object.assign({timeZone:'Europe/Paris'},opt));
+const dh = iso => paris(iso,{day:'numeric',month:'short'})+' à '+paris(iso,{hour:'2-digit',minute:'2-digit'}).replace(':',' h ');
+
+const CRIT = [
+  {t:'Prévision et prescription',p:25,st:'real',sl:'réel',h:'Le moment d\'une annonce, gelé',s:'On arrête l\'horloge à l\'instant où l\'annonce devient publique. Timestral prévoit les 30 minutes suivantes, un agent propose quoi faire.'},
+  {t:'Multi-agents',p:25,st:'todo',sl:'à construire',h:'Cinq agents, chacun son rôle',s:'Le jury doit voir qui fait quoi, dans quel ordre, et ce que chacun a rendu.'},
+  {t:'Décision et impact',p:15,st:'mix',sl:'vote en maquette',h:'La salle parie, un humain décide',s:'Rien n\'est exécuté sans validation. On révèle ensuite ce qui s\'est réellement passé.'},
+  {t:'Observabilité et évaluation',p:20,st:'mix',sl:'test réel · trace à brancher',h:'Tout est tracé, tout est mesuré',s:'La trace de ce passage, et le test honnête : là où le modèle aide, là où il n\'aide pas.'},
+  {t:'ClickHouse à grande échelle',p:15,st:'real',sl:'réel',h:'Des milliards de lignes, en direct',s:'Les bougies sont calculées par une requête sur des transactions réelles.'}
+];
+const C = D.companies;
+C.forEach(c=>{c.sf=mean(c.med);c.sa=mean(c.actual);c.th=c.k*c.normal;c.alert=c.sf>=c.th;c.spike=c.sa>=c.th;
+  c.eT=Math.abs(c.sf-c.sa);c.eP=Math.abs(c.pers-c.sa);c.eS=Math.abs(c.seas-c.sa);});
+let cur = C.find(c=>c.sym==='NVDA')||C[0];
+let step = 0, seen = [false,false,false,false,false];
+let votes = {up:0,dn:0}, decided = null;
+
+function action(c){return c.alert
+  ? 'Réduire de moitié la taille des ordres sur '+c.sym+' pendant 30 minutes.'
+  : 'Ne rien changer sur '+c.sym+' : l\'agitation prévue reste sous le seuil.';}
+
+function chart(c,reveal){
+  const W=720,H=250,L=40,R=12,T=12,B=26, n=c.hist.length, m=c.med.length, N=n+m;
+  const vals=c.hist.concat(c.med,[c.th],reveal?c.actual:[]);
+  const q90c=c.q90.map(v=>Math.min(v,Math.max.apply(null,vals)*1.6));
+  const ymax=Math.max.apply(null,vals.concat(q90c))*1.08||1;
+  const x=i=>L+(W-L-R)*i/(N-1), y=v=>T+(H-T-B)*(1-Math.min(v,ymax)/ymax);
+  const path=(arr,off)=>arr.map((v,i)=>(i?'L':'M')+x(i+off).toFixed(1)+' '+y(v).toFixed(1)).join(' ');
+  let g='';
+  for(let k=0;k<=4;k++){const v=ymax*k/4;g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="#23232b"/><text x="'+(L-6)+'" y="'+(y(v)+4)+'" fill="#8b8b99" font-size="10" text-anchor="end">'+Math.round(v)+'</text>';}
+  const xf=x(n-0.5);
+  g+='<rect x="'+xf+'" y="'+T+'" width="'+(W-R-xf)+'" height="'+(H-T-B)+'" fill="rgba(255,112,0,.05)"/>';
+  g+='<line x1="'+xf+'" x2="'+xf+'" y1="'+T+'" y2="'+(H-B)+'" stroke="#ff7000" stroke-width="1.5"/>';
+  g+='<text x="'+(xf+6)+'" y="'+(T+12)+'" fill="#ffaf00" font-size="11" font-weight="700">⏸ instant gelé</text>';
+  g+='<text x="'+L+'" y="'+(H-8)+'" fill="#8b8b99" font-size="10">séance précédente</text>';
+  g+='<text x="'+(W-R)+'" y="'+(H-8)+'" fill="#8b8b99" font-size="10" text-anchor="end">30 minutes suivantes</text>';
+  const up=q90c.map((v,i)=>x(i+n).toFixed(1)+' '+y(v).toFixed(1)).join(' L');
+  const dn=c.q10.map((v,i)=>x(i+n).toFixed(1)+' '+y(v).toFixed(1)).reverse().join(' L');
+  g+='<path d="M'+up+' L'+dn+' Z" fill="rgba(255,112,0,.22)"/>';
+  g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(c.th)+'" y2="'+y(c.th)+'" stroke="#ffaf00" stroke-dasharray="5 4"/>';
+  g+='<path d="'+path(c.hist,0)+'" fill="none" stroke="#8b8b99" stroke-width="1.8"/>';
+  g+='<path d="'+path(c.med,n)+'" fill="none" stroke="#ff7000" stroke-width="2.6"/>';
+  if(reveal){g+='<path d="'+path(c.actual,n)+'" fill="none" stroke="#ff4d5e" stroke-width="2.6"/>';
+    c.actual.forEach((v,i)=>{g+='<circle cx="'+x(i+n)+'" cy="'+y(v)+'" r="3.2" fill="#ff4d5e"/>';});}
+  return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Agitation du cours de '+c.name+'">'+g+'</svg>';
+}
+
+function wall(el,mode){
+  let h='';
+  D.sectors.forEach(s=>{h+='<div class="sec">'+s.name+'</div>';
+    s.symbols.forEach(sym=>{const c=C.find(z=>z.sym===sym);if(!c)return;
+      let cls='tile';
+      if(mode==='eval')cls+=(c.eT<c.eS?' good':' bad');else if(c.alert)cls+=' al';
+      if(c===cur)cls+=' sel';
+      h+='<button class="'+cls+'" data-s="'+sym+'" title="'+c.name+' · '+c.event.label+'">'+sym+'</button>';});});
+  el.innerHTML=h;
+  el.querySelectorAll('.tile').forEach(b=>b.onclick=()=>{cur=C.find(z=>z.sym===b.dataset.s);decided=null;votes={up:0,dn:0};render();});
+}
+
+function renderBar(){
+  const pts=CRIT.reduce((a,c,i)=>a+(seen[i]?c.p:0),0);
+  $('bar').innerHTML=CRIT.map((c,i)=>'<button class="crit'+(seen[i]?' seen':'')+(i===step?' cur':'')+'" data-i="'+i+'">'+
+    '<span class="p">'+c.p+'<small> pts</small></span><div class="n">Étape '+(i+1)+'</div><div class="t">'+c.t+'</div><span class="st '+c.st+'">'+c.sl+'</span></button>').join('')+
+    '<div class="tot"><b>'+pts+'</b> / 100<span>points montrés au jury</span></div>';
+  $('bar').querySelectorAll('.crit').forEach(b=>b.onclick=()=>go(+b.dataset.i));
+}
+
+function s1(){
+  const c=cur;
+  $('nTitle').textContent=c.name+' · '+c.event.label;
+  $('nMeta').innerHTML='Document officiel reçu par la SEC le '+dh(c.event.accepted)+' (heure de Paris) · <a href="'+c.event.url+'" target="_blank" rel="noopener">voir le document</a>';
+  $('nClock').textContent=dh(c.t0)+(c.event.in_session?'':' · ouverture de la séance suivante');
+  $('chart1').innerHTML=chart(c,false);
+  $('kF').textContent=f1(c.sf);$('kN').textContent=f1(c.normal);$('kS').textContent=f1(c.th);
+  $('kF').style.color=c.alert?'var(--or2)':'var(--txt)';
+  $('act').textContent=action(c);
+  $('actWhy').textContent=c.alert
+    ? 'Pourquoi : l\'agitation prévue vaut '+f1(c.sf/c.normal)+' fois l\'habituelle à cette heure ; l\'alerte part à partir de '+f2(c.k)+' fois.'
+    : 'Pourquoi : l\'agitation prévue vaut '+f1(c.sf/c.normal)+' fois l\'habituelle à cette heure ; il en faudrait '+f2(c.k)+' fois pour alerter.';
+  wall($('wall'),'pick');
+}
+
+let agTimer=null;
+function s2(){
+  const c=cur, last=new Date(new Date(c.hist_t[c.hist_t.length-1]).getTime()+3e5).toISOString();
+  const A=[
+    {who:'Mistral Large',h:'Orchestrateur',p:'Annonce importante sur '+c.sym+' : « '+c.event.label+' ». Je demande les données, puis la prévision, puis une relecture critique.',tool:'Décide de l\'ordre et relance si besoin'},
+    {who:'Agent',h:'Données',p:D.context.toLocaleString('fr-FR')+' bougies de 5 minutes lues, la dernière finit le '+dh(last)+'. Aucune donnée postérieure à l\'instant gelé.',tool:'Requête ClickHouse'},
+    {who:'Agent',h:'Prévision',p:D.model+' : agitation prévue '+f1(c.sf)+' points de base, fourchette de '+f1(mean(c.q10))+' à '+f1(mean(c.q90))+'.',tool:'Appelle Timestral'},
+    {who:'Agent',h:'Critique',p:(c.alert?'L\'alerte tient : ':'Pas d\'alerte : ')+f1(c.sf)+' contre un seuil de '+f1(c.th)+'. Réserve à écrire : sur 30 annonces, le modèle fait jeu égal avec la méthode naïve saisonnière.',tool:'Vérifie, peut renvoyer à l\'étape précédente'},
+    {who:'Agent',h:'Rédacteur',p:action(c)+' Décision laissée à un humain.',tool:'Écrit la proposition et la range dans ClickHouse'}
+  ];
+  $('agents').innerHTML=A.map(a=>'<div class="ag"><div class="who">'+a.who+'</div><h4>'+a.h+'</h4><p>'+a.p+'</p><div class="tool">'+a.tool+'</div></div>').join('');
+  const els=[...$('agents').children];let i=0;clearInterval(agTimer);
+  const tick=()=>{if(i<els.length)els[i++].classList.add('on');else clearInterval(agTimer);};
+  tick();agTimer=setInterval(tick,650);
+}
+
+function s3(){
+  const c=cur,tot=votes.up+votes.dn;
+  $('cUp').textContent=votes.up;$('cDn').textContent=votes.dn;
+  $('bUp').style.width=(tot?100*votes.up/tot:50)+'%';$('bDn').style.width=(tot?100*votes.dn/tot:50)+'%';
+  $('act3').textContent=action(c);
+  const rev=decided!==null;
+  $('yes').disabled=$('no').disabled=$('vUp').disabled=$('vDn').disabled=rev;$('redo').style.display=rev?'':'none';
+  $('chart3').innerHTML=chart(c,rev);
+  if(!rev){$('res').innerHTML='<div><span>La salle</span><b>?</b></div><div><span>Timestral</span><b>?</b></div><div><span>La réalité</span><b>?</b></div>';
+    $('impact').textContent='Validez ou refusez l\'action pour révéler les 30 minutes qui ont suivi.';return;}
+  const pct=tot?Math.round(100*votes.up/tot):null, roomUp=tot?votes.up>=votes.dn:null;
+  const ok=v=>v===c.spike?' ✓':' ✕';
+  $('res').innerHTML=
+    '<div><span>La salle'+(tot?' ('+tot+' voix)':'')+'</span><b>'+(tot?pct+' % « ça secoue »'+ok(roomUp):'pas de vote')+'</b></div>'+
+    '<div><span>Timestral · prévu '+f1(c.sf)+'</span><b>'+(c.alert?'alerte':'pas d\'alerte')+ok(c.alert)+'</b></div>'+
+    '<div><span>La réalité · observé '+f1(c.sa)+'</span><b style="color:var(--red)">'+(c.spike?'ça a secoué':'resté calme')+'</b></div>';
+  const mv=100*(c.p1/c.p0-1), mvs=(mv>=0?'+':'−')+f2(Math.abs(mv))+' %';
+  let t='En 30 minutes, le cours est passé de '+f2(c.p0)+' à '+f2(c.p1)+' $ ('+mvs+'). ';
+  if(c.alert) t+= decided ? 'Action validée : avec des ordres réduits de moitié, on était deux fois moins exposé à ce mouvement.' : 'Action refusée : on est resté exposé en entier à ce mouvement.';
+  else t+= 'Aucune action n\'était proposée : '+(c.spike?'le modèle a manqué cette secousse, et on le montre.':'il n\'y avait rien à faire, et c\'était juste.');
+  $('impact').textContent=t;
+}
+
+function s4(){
+  const row=(lab,set)=>{const v=[mean(set.map(c=>c.eT)),mean(set.map(c=>c.eP)),mean(set.map(c=>c.eS))],b=Math.min.apply(null,v);
+    return '<tr><td>'+lab+'</td>'+v.map(z=>'<td'+(z===b?' class="best"':'')+'>'+f1(z)+'</td>').join('')+'</tr>';};
+  const test=C.filter(c=>c.period==='test');
+  $('evalT').innerHTML='<tr><th></th><th>Timestral</th><th>Persistance</th><th>Naïf saisonnier</th></tr>'+
+    row('Les 30 annonces',C)+row('Les '+test.length+' annonces de novembre et décembre, hors période de réglage',test);
+  const better=C.filter(c=>c.eT<c.eS).length;
+  $('evalN').textContent='Persistance = « la demi-heure d\'avant se répète ». Naïf saisonnier = la persistance corrigée par l\'heure de la journée. '+
+    'Timestral bat nettement la persistance mais fait jeu égal avec le naïf saisonnier : il fait mieux sur '+better+' annonces sur '+C.length+'. Trente exemples, ce n\'est pas un test complet.';
+  wall($('wall4'),'eval');
+  const al=C.filter(c=>c.alert),sp=C.filter(c=>c.spike),hit=al.filter(c=>c.spike);
+  $('alerts').innerHTML='<div><span>Alertes lancées</span><b>'+al.length+'</b></div><div><span>dont justes</span><b style="color:var(--grn)">'+hit.length+'</b></div><div><span>Secousses manquées</span><b style="color:var(--red)">'+(sp.length-hit.length)+' / '+sp.length+'</b></div>';
+  $('alertsN').textContent='Quand le modèle alerte, il a presque toujours raison ('+hit.length+' sur '+al.length+'), mais il laisse passer la plupart des secousses. C\'est la limite à dire au jury.';
+  const per=D.batch_ms/C.length;
+  $('trMs').textContent=C.length+' prévisions en '+f1(D.batch_ms/1000)+' s, soit '+Math.round(per)+' ms chacune';
+  const S=[['Orchestrateur',0,100,'à mesurer'],['Données',4,18,'à mesurer'],['Prévision Timestral',22,26,Math.round(per)+' ms'],['Critique',48,24,'à mesurer'],['Rédacteur',72,22,'à mesurer'],['Validation humaine',94,6,'en attente']];
+  $('trace').innerHTML=S.map(s=>'<div class="span"><span>'+s[0]+'</span><div class="b"><i style="left:'+s[1]+'%;width:'+s[2]+'%'+(s[3].indexOf('ms')>0?';background:var(--grn)':'')+'"></i></div><span class="d">'+s[3]+'</span></div>').join('');
+}
+
+function s5(){
+  document.querySelectorAll('#s5 .bigk b').forEach(b=>{const n=+b.dataset.n,u=b.dataset.u||'',t0=performance.now();
+    const run=t=>{const k=Math.min(1,(t-t0)/1100),v=Math.round(n*(1-Math.pow(1-k,3)));b.textContent=v.toLocaleString('fr-FR')+u;if(k<1)requestAnimationFrame(run);};
+    b.textContent=n.toLocaleString('fr-FR')+u;requestAnimationFrame(run);});
+}
+
+function render(){
+  seen[step]=true;renderBar();
+  const c=CRIT[step];
+  $('h1').textContent=(step+1)+' · '+c.h;$('sub').textContent=c.s;
+  document.querySelectorAll('.step').forEach((s,i)=>s.classList.toggle('on',i===step));
+  $('prev').disabled=step===0;$('next').disabled=step===CRIT.length-1;
+  [s1,s2,s3,s4,s5][step]();
+}
+function go(i){step=Math.max(0,Math.min(CRIT.length-1,i));render();window.scrollTo(0,0);}
+$('prev').onclick=()=>go(step-1);$('next').onclick=()=>go(step+1);
+$('vUp').onclick=()=>{votes.up++;s3();};$('vDn').onclick=()=>{votes.dn++;s3();};
+$('sim').onclick=e=>{e.preventDefault();for(let i=0;i<20;i++)Math.random()<0.6?votes.up++:votes.dn++;s3();};
+$('yes').onclick=()=>{decided=true;s3();};$('no').onclick=()=>{decided=false;s3();};
+$('redo').onclick=()=>{decided=null;votes={up:0,dn:0};s3();};
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight')go(step+1);else if(e.key==='ArrowLeft')go(step-1);
+  else if(step===2&&decided===null&&(e.key==='s'||e.key==='S')){votes.up++;s3();}
+  else if(step===2&&decided===null&&(e.key==='c'||e.key==='C')){votes.dn++;s3();}
+});
+render();
+})();
+</script>
+</body>
+</html>
