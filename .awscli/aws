@@ -1,0 +1,6 @@
+#!/bin/sh
+# The real AWS CLI with this canvas's GPU key (user mistral-gpu). /data/bin/aws is Murmell's relay: it ignores this key.
+d=/data/murmell-canvas-c_3384eb56551248cf92b8c51314416829/.awscli
+unset AWS_PROFILE AWS_DEFAULT_PROFILE AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_ROLE_ARN AWS_WEB_IDENTITY_TOKEN_FILE AWS_CONTAINER_CREDENTIALS_FULL_URI AWS_CONTAINER_CREDENTIALS_RELATIVE_URI AWS_CONTAINER_AUTHORIZATION_TOKEN
+export AWS_SHARED_CREDENTIALS_FILE="$d/credentials" AWS_CONFIG_FILE="$d/config" AWS_PAGER=""
+exec "$d/venv/bin/aws" "$@"
