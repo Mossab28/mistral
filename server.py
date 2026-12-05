@@ -343,12 +343,18 @@ def grid_approve(body: ApproveIn):
     """Décision humaine : une ligne `human` de plus dans agent_runs (approved | rejected)."""
     from ahead import store
 
-    df = store._ch_df("SELECT max(seq) AS m, count() AS n FROM agent_runs WHERE run_id = {r:String}", {"r": body.run_id})
+    try:
+        df = store._ch_df("SELECT max(seq) AS m, count() AS n FROM agent_runs WHERE run_id = {r:String}", {"r": body.run_id})
+    except Exception as e:  # base coupée : même réponse propre que /api/grid/orchestrate
+        raise HTTPException(503, f"décision non enregistrée, base indisponible : {e!r}"[:300])
     if int(df["n"].iloc[0]) == 0:
         raise HTTPException(404, "run inconnu")
     status = "approved" if body.approved else "rejected"
-    store.save_agent_run(body.run_id, int(df["m"].iloc[0]) + 1, "human_decision", output={"status": status},
-                         input={"run_id": body.run_id}, status=status, model="human")
+    try:
+        store.save_agent_run(body.run_id, int(df["m"].iloc[0]) + 1, "human_decision", output={"status": status},
+                             input={"run_id": body.run_id}, status=status, model="human")
+    except Exception as e:
+        raise HTTPException(503, f"décision non enregistrée, base indisponible : {e!r}"[:300])
     return {"run_id": body.run_id, "status": status}
 # ---- fin du bloc Orchestrateur ----
 
