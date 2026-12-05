@@ -46,7 +46,8 @@ class Settings:
     # Découpage chronologique. Timestral publié le 2026-10-15 -> test entièrement postérieur.
     dev_end: str = "2026-10-31T23:59:59Z"
     test_start: str = "2026-11-01T00:00:00Z"
-    spike_quantile: float = 0.80      # seuil = quantile du score réalisé sur la période dev
+    spike_quantile: float = field(default_factory=lambda: float(_env("SPIKE_QUANTILE", "0.80")))  # seuil = quantile du score réalisé sur dev
+    news_importance: str = field(default_factory=lambda: _env("NEWS_IMPORTANCE", "manual"))  # manual | llm (data/news_llm.csv)
 
     data_backend: str = field(default_factory=lambda: _env("DATA_BACKEND", "csv"))
     forecast_engine: str = field(default_factory=lambda: _env("FORECAST_ENGINE", "timestral"))

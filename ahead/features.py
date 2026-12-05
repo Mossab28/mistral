@@ -45,6 +45,11 @@ def usable_news(news: pd.DataFrame, min_importance: int = 1) -> pd.DataFrame:
         return news
     n = news.copy()
     n["available_at"] = pd.to_datetime(n["available_at"], utc=True)
+    llm_path = settings.data_dir / "news_llm.csv"
+    if settings.news_importance == "llm" and llm_path.exists():  # importance extraite par Mistral Large 4
+        llm = pd.read_csv(llm_path, keep_default_na=False).set_index("id")["llm_importance"]
+        llm = pd.to_numeric(llm, errors="coerce")
+        n["importance"] = n["id"].map(llm).fillna(n["importance"])
     n = n[pd.to_numeric(n["importance"], errors="coerce").fillna(0) >= min_importance]
     n = n[~((n.available_at.dt.hour == 0) & (n.available_at.dt.minute == 0) & (n.available_at.dt.second == 0))]
     if n.empty:
