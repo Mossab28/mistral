@@ -94,7 +94,7 @@ The agents propose; nothing is executed on a real grid. Wind is forecast for the
 
 ## And wind?
 
-Same 32 test days, ERCOT total wind output, Timestral-123M with the wind forecast issued the day before: error is 20.8 % of production, against 52.6 % for yesterday's curve. The band contains the truth 71 % of the time for a target of 80, so it is too narrow. November was windier than the months used to choose the setup.
+Same 32 test days, ERCOT total wind output, Timestral-123M with the wind forecast issued the day before: error is 20.8 % of production, against 52.6 % for yesterday's curve. The band contains the truth 71 % of the time for a target of 80, so it is too narrow. Recalibrating the band on the previous 28 days brings it to 76.2 % (run `texas-test-eolien-calibre`, same median); that step was added after we saw the test result, so quote 71 % as the pre-registered figure. November was windier than the months used to choose the setup.
 
 ---
 
