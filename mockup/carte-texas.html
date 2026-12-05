@@ -264,7 +264,55 @@ function usLabels(P,t){ const [x,y]=P.toPx(-99.5,31.3).map(Math.round); if(Math.
 
 /* ---------- données & score (sim-core de Moss'Ab) ---------- */
 const T=S.testIndex;
+/* ---------- VRAIES DONNÉES : GET /api/grid/day (ClickHouse, Timestral-123M) ---------- */
+const ZMAP={COAST:'COAST',EAST:'EAST',FAR_WEST:'FWEST',NORTH:'NORTH',NORTH_C:'NCENT',SOUTHERN:'SOUTH',SOUTH_C:'SCENT',WEST:'WEST'};
+const REAL_DATE=new URLSearchParams(location.search).get('date')||'2026-11-20';
+let real=null, realErr='';
+async function loadReal(){
+  const path=`/api/grid/day?date=${REAL_DATE}&dataset=ercot_eia`;
+  for(const base of ['', 'http://localhost:3100']){
+    try{ const r=await fetch(base+path); if(!r.ok) throw new Error('HTTP '+r.status); const d=await r.json(); if(!d.zones||!d.zones.length) throw new Error('aucune zone');
+      real={}; d.zones.forEach(z=>{ const id=ZMAP[z.zone]; if(!id) return; const h=z.history.value.slice(-24), f=z.forecast.median, a=z.actual.value;
+        real[id]={z, hist:h, f, q10:z.forecast.q10, q90:z.forecast.q90, act:a, cap:z.capacity_mw,
+          yday:h.slice(0,24), pers:f.map(()=>h[h.length-1]) }; });
+      real._meta={date:d.date, model:(d.zones[0].model_id||'Timestral'), src:d.zones[0].forecast_source}; realErr=''; return true;
+    }catch(e){ realErr=String(e.message||e); }
+  }
+  real=null; return false;
+}
+const mae=(a,b)=>a.reduce((s,v,i)=>s+Math.abs(v-b[i]),0)/a.length;
+function computeReal(){
+  const ids=Object.keys(real).filter(k=>k!=='_meta');
+  ids.forEach(id=>{ const r=real[id], peak=Math.max(...(revealed?r.act:r.f)); stress[id]=Math.max(0,Math.min(1,(peak/r.cap-0.85)/0.2)); });
+  const M=[['Timestral-123M','Prévision stockée, médiane (24 h)','f'],['Même heure hier','La veille, heure par heure','yday'],['Persistance','La dernière valeur, tout droit','pers']];
+  const tot={}; M.forEach(([n,,k])=>tot[n]=ids.reduce((s,id)=>s+mae(real[id][k],real[id].act),0)/ids.length/1000);
+  const mx=Math.max(...Object.values(tot)), best=Math.min(...Object.values(tot));
+  $('rows').innerHTML=M.map(([n,note])=>{ const v=tot[n], w=revealed?Math.round(v/mx*100):0, b=revealed&&v===best;
+    return `<div class="row ${b?'best':''}"><div>${n}<div class="lbl" style="font-size:10px">${note}</div><div class="bar"><i style="width:${w}%;background:${b?'var(--o)':'var(--dark)'}"></i></div></div><b>${revealed?v.toFixed(2)+' GW':'?'}</b></div>`; }).join('')+
+   `<div class="lbl" style="margin-top:8px">${revealed?'Erreur moyenne par zone et par heure · barre orange = gagnant':'L’erreur s’affiche après « Révéler la réalité »'}</div>`;
+  $('src').textContent=`Données réelles ERCOT · ${real._meta.date} · ${real._meta.model} (${real._meta.src})`;
+  $('clock').textContent='Minuit UTC · prévision stockée sur 24 h'; document.querySelector('#score .lbl').textContent='Erreur moyenne sur 24 h · 8 zones';
+  renderZoneReal();
+}
+function renderZoneReal(){
+  const r=real[sel]; if(!r){ return; } const c=$('zc'), g=c.getContext('2d'), W=c.width, Hh=c.height;
+  $('zlbl').textContent=`Zone ${r.z.zone} · ${CITY[sel][2]}`; $('zname').textContent=`Charge ${REAL_DATE}, GW · capacité ${(r.cap/1000).toFixed(1)} GW`;
+  const G=v=>v/1000, past=r.hist.map(G), f=r.f.map(G), q10=r.q10.map(G), q90=r.q90.map(G), act=r.act.map(G), cap=G(r.cap);
+  const all=[...past,...q10,...q90,...act,cap], lo_=Math.min(...all)*0.97, hi=Math.max(...all)*1.03, n0=past.length, N=n0+f.length;
+  const X=i=>8+i*(W-16)/(N-1), Y=v=>Hh-10-(v-lo_)/(hi-lo_)*(Hh-20);
+  g.clearRect(0,0,W,Hh); g.fillStyle='#f2f1e8'; g.fillRect(0,0,W,Hh);
+  g.strokeStyle='#e4e3de'; g.lineWidth=1; for(let i=0;i<N;i+=6){ g.beginPath(); g.moveTo(X(i),0); g.lineTo(X(i),Hh); g.stroke(); }
+  g.strokeStyle='#e61300'; g.setLineDash([4,5]); g.beginPath(); g.moveTo(0,Y(cap)); g.lineTo(W,Y(cap)); g.stroke(); g.setLineDash([]);   // capacité
+  g.fillStyle='rgba(255,175,1,.28)'; g.beginPath(); g.moveTo(X(n0),Y(q90[0])); q90.forEach((v,k)=>g.lineTo(X(n0+k),Y(v))); for(let k=q10.length-1;k>=0;k--) g.lineTo(X(n0+k),Y(q10[k])); g.closePath(); g.fill();
+  const line=(arr,off,col,w,dash)=>{ g.strokeStyle=col; g.lineWidth=w; g.setLineDash(dash||[]); g.beginPath(); arr.forEach((v,i)=>{ const x=X(off+i),y=Y(v); i?g.lineTo(x,y):g.moveTo(x,y); }); g.stroke(); g.setLineDash([]); };
+  line(past,0,'#101013',3); line([past[n0-1],...f],n0-1,'#fa500f',4);
+  if(revealed) line([past[n0-1],...act],n0-1,'#101013',3,[6,5]);
+  g.fillStyle='#101013'; g.fillRect(X(n0-1)-1,0,2,Hh); g.font='18px "Space Mono", monospace'; g.fillText('00:00',X(n0-1)+6,20);
+  g.fillStyle='#e61300'; g.fillText('capacité',W-110,Y(cap)-6);
+  $('lg-dec').textContent='Timestral'; $('lg-dec').style.setProperty('--c','#fa500f'); $('lg-band').style.setProperty('--c','#ffaf01'); $('lg-act').style.setProperty('--c',revealed?'#101013':'#bfbcac');
+}
 function compute(){
+  if(scen==='real'){ if(real) return computeReal(); }
   data=S.generate(scen==='normal'?null:scen, 7);
   scores=S.scoreAll(data,T,votes);
   S.ZONES.forEach(z=>{ const net=data.zones[z.id].net, hist=net.slice(0,T+1), mx=Math.max(...hist), mn=Math.min(...hist);
@@ -304,8 +352,10 @@ function renderZone(){
 
 /* ---------- interface ---------- */
 const SC=[['normal','Journée normale','Journée normale. Cliquez une zone de la carte.'],...Object.entries(S.SCENARIOS).map(([k,v])=>[k,v.name,v.head])];
+SC.push(['real','Données réelles','Données réelles ERCOT : prévision Timestral à 24 h, stockée dans ClickHouse.']);
 $('scen').innerHTML=SC.map(([k,n])=>`<button data-s="${k}" class="${k===scen?'on':''}">${n}</button>`).join('');
-$('scen').onclick=e=>{ const k=e.target.dataset.s; if(!k) return; scen=k; revealed=false; $('reveal').textContent='Révéler la réalité';
+$('scen').onclick=e=>{ const k=e.target.dataset.s; if(!k) return; scen=k; revealed=false; $('reveal').textContent='Révéler la réalité'; if(k==='real'&&!real){ $('news').textContent='Chargement des données réelles…'; loadReal().then(ok=>{ if(!ok){ $('news').textContent='Données réelles indisponibles ('+realErr+'). Lancez le serveur (port 3100).'; scen='normal'; [...$('scen').children].forEach(b=>b.classList.toggle('on',b.dataset.s==='normal')); $('src').textContent='Données synthétiques façon ERCOT'; } else { [...$('scen').children].forEach(b=>b.classList.toggle('on',b.dataset.s==='real')); $('news').textContent=SC.find(q=>q[0]==='real')[2]; setCrit(0); } compute(); }); return; }
+  if(k!=='real') $('src').textContent='Données synthétiques façon ERCOT · à brancher sur ClickHouse';
   [...$('scen').children].forEach(b=>b.classList.toggle('on',b.dataset.s===k)); $('news').textContent=SC.find(s=>s[0]===k)[2]; setCrit(0); compute(); };
 $('reveal').onclick=()=>{ revealed=!revealed; $('reveal').textContent=revealed?'Masquer la réalité':'Révéler la réalité'; setCrit(revealed?0:-1); compute(); };
 
@@ -317,11 +367,13 @@ function pickZone(ev){ if(zoomT<.5) return null; const P=proj(view), x=ev.client
   for(const id in CITY){ const [px,py]=P.toPx(CITY[id][0],CITY[id][1]); const d=(px-x)**2+(py-y)**2; if(d<bd){bd=d;best=id;} }
   if(best) return best; const [lon,lat]=P.toGeo(x,y); return inPoly(lon,lat,TX)?zoneAt(lon,lat):null; }
 cv.addEventListener('mousemove',ev=>{ hover=pickZone(ev); const tip=$('tip');
-  if(hover){ const z=S.ZONES.find(q=>q.id===hover), f=S.forecast(data,T,hover,'decomp');
+  if(hover&&scen==='real'&&real&&real[hover]){ const r=real[hover]; tip.style.display='block'; tip.style.left=ev.clientX+14+'px'; tip.style.top=ev.clientY+14+'px';
+    tip.innerHTML=`${r.z.zone} · ${CITY[hover][2]}<br>pic prévu ${(Math.max(...r.f)/1000).toFixed(1)} GW / capacité ${(r.cap/1000).toFixed(1)} GW · tension ${Math.round((stress[hover]||0)*100)} %`; }
+  else if(hover){ const z=S.ZONES.find(q=>q.id===hover), f=S.forecast(data,T,hover,'decomp');
     tip.style.display='block'; tip.style.left=ev.clientX+14+'px'; tip.style.top=ev.clientY+14+'px';
     tip.innerHTML=`${z.id} · ${CITY[hover][2]}<br>pic prévu ${Math.max(...f).toFixed(1)} GW · tension ${Math.round((stress[hover]||0)*100)} %`; }
   else tip.style.display='none'; });
-cv.addEventListener('click',ev=>{ if(zoomT<1){ zoomStart=performance.now(); return; } const z=pickZone(ev); if(z){ sel=z; renderZone(); } });
+cv.addEventListener('click',ev=>{ if(zoomT<1){ zoomStart=performance.now(); return; } const z=pickZone(ev); if(z){ sel=z; scen==='real'&&real?renderZoneReal():renderZone(); } });
 
 /* ---------- boucle : zoom États-Unis → Texas ---------- */
 const ease=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2, lerp=(a,b,t)=>a+(b-a)*t;
