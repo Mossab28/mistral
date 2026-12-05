@@ -8,7 +8,7 @@ Every number below comes from ClickHouse or from the pre-registered test (`docs/
 - [ ] `/api/health` shows `mistral: true` and `langfuse: true` on the demo server.
 - [ ] One orchestrator run on a November 2026 day ends with a proposal, and its Langfuse trace opens.
 - [ ] The Langfuse tab and the ClickHouse SQL console are already open, logged in.
-- [ ] `data/grid/2021-02-15.json` is there (backup if ClickHouse is unreachable).
+- [ ] The demo day has a backup file in `data/grid/` (used if ClickHouse is unreachable).
 
 ## Opening — 20 seconds
 
@@ -90,10 +90,14 @@ The measured load collapsed because of rolling blackouts, so any load forecast l
 
 ## What is not done?
 
-Wind forecasting is optional and was not part of the tested result. The agents propose; nothing is executed on a real grid.
+The agents propose; nothing is executed on a real grid. Wind is forecast for the ERCOT total only, and its band is too narrow: see below.
+
+## And wind?
+
+Same 32 test days, ERCOT total wind output, Timestral-123M with the wind forecast issued the day before: error is 20.8 % of production, against 52.6 % for yesterday's curve. The band contains the truth 71 % of the time for a target of 80, so it is too narrow. November was windier than the months used to choose the setup.
 
 ---
 
 ## Demo fallback
 
-If ClickHouse is unreachable, `/api/grid/day` serves `data/grid/<date>.json` for 2019-08-12, 2020-05-12 and 2021-02-15, and the answer carries `"source": "fichier de secours"`. Say out loud that the demo is on the backup file. The November 2026 days have no backup.
+If ClickHouse is unreachable, `/api/grid/day` serves `data/grid/<date>.json` for 2019-08-12, 2020-05-12, 2021-02-15 and eight November 2026 days (3, 6, 10, 13, 17, 20, 24, 27), and the answer carries `"source": "fichier de secours"`. Say out loud that the demo is on the backup file.

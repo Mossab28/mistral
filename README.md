@@ -48,7 +48,7 @@ La vue SQL `forecast_scores_eia` recalcule l'erreur, le naïf et la couverture d
 - Timestral est appelé en Python ; les prévisions sont ensuite écrites dans ClickHouse. Il n'est pas appelé depuis SQL.
 - La ligne de capacité du jeu est une hypothèse : 95 % du pic de la zone sur les 7 jours précédents. Ce n'est pas la capacité réelle d'ERCOT.
 - Les agents proposent, rien n'est exécuté sur un vrai réseau.
-- La prévision de l'éolien ne fait pas partie du résultat testé.
+- Éolien (production totale d'ERCOT, mêmes 32 jours) : erreur de 20,8 % de la production contre 52,6 % pour « même heure la veille », mais la fourchette ne contient le réel que 71 % du temps pour une cible de 80 : elle est trop étroite.
 
 ## Lancer
 
@@ -71,7 +71,8 @@ Timestral n'est nécessaire que pour recalculer des prévisions (`scripts/foreca
 | `/nvda/` | première version du projet, sur la bourse (voir plus bas) |
 
 Journées anciennes (`dataset=ercot`, valeur par défaut) : 2019-08-12 canicule, 2020-05-12 journée témoin,
-2021-02-15 tempête. Si ClickHouse ne répond pas, ces trois journées sont servies depuis `data/grid/`.
+2021-02-15 tempête. Si ClickHouse ne répond pas, ces trois journées et huit journées de novembre 2026 sont servies
+depuis `data/grid/`.
 
 ## Données dans ClickHouse (base `ahead`)
 
