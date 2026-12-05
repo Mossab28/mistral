@@ -42,7 +42,9 @@ def _csv_candles() -> pd.DataFrame:
 
 @lru_cache(maxsize=1)
 def _csv_news() -> pd.DataFrame:
-    path = settings.data_dir / "news.csv"
+    path = settings.data_dir / "news.csv"          # collecte complète (agent data)
+    if not path.exists():
+        path = settings.data_dir / "news_seed.csv"  # amorce minimale, heures non vérifiées
     if not path.exists():
         return pd.DataFrame(columns=NEWS_COLS)
     df = pd.read_csv(path, keep_default_na=False)
