@@ -17,29 +17,34 @@
   };
 
   const state = {
-    scenarios: [], scenario: null, history: null, run: null, actual: null, backtest: null,
+    scenarios: [], scenario: null, history: null, run: null, actual: null, backtest: null, backtestKind: "all",
     busy: new Set(), epoch: 0, mockBase: null, mockRuns: new Map()
   };
   let priceChart;
   let volatilityChart;
   let backtestChart;
   let toastTimer;
+  let forecastTimer;
+  let forecastStartedAt = 0;
 
   const $ = (id) => document.getElementById(id);
   const dom = {};
   [
-    "mock-badge", "global-error", "global-error-text", "dismiss-error", "scenario-select",
+    "mock-badge", "health-data", "health-forecast", "health-mistral", "health-langfuse",
+    "global-error", "global-error-text", "dismiss-error", "scenario-select",
     "cutoff-ny", "cutoff-paris", "history-summary", "announcement-category", "announcement-symbol",
     "announcement-title", "announcement-text", "published-ny", "published-paris", "announcement-source",
     "price-empty", "volatility-empty", "price-range", "future-price-legend", "volatility-state",
-    "mode-fieldset", "forecast-button", "forecast-placeholder", "forecast-result", "forecast-score",
+    "mode-fieldset", "forecast-button", "forecast-placeholder", "forecast-loading", "forecast-loading-title",
+    "forecast-elapsed", "forecast-result", "forecast-score",
     "forecast-threshold", "spike-badge", "run-id", "run-duration", "run-model", "trace-link",
     "decision-card", "decision-status", "decision-action", "decision-duration", "decision-confidence",
     "decision-rationale", "decision-source", "approve-button", "reject-button", "reveal-lock",
     "reveal-button", "verdict-placeholder", "verdict", "verdict-title", "verdict-description",
     "verdict-predicted", "verdict-actual", "verdict-score", "backtest-button", "backtest-content",
     "backtest-period", "backtest-windows", "backtest-pauses", "backtest-covered", "backtest-body",
-    "backtest-generated", "toast", "step-freeze", "step-forecast", "step-reveal", "step-backtest"
+    "backtest-generated", "backtest-slices", "backtest-slice-note", "toast",
+    "step-freeze", "step-forecast", "step-reveal", "step-backtest"
   ].forEach((id) => { dom[id] = $(id); });
 
   const clone = (value) => JSON.parse(JSON.stringify(value));
@@ -79,6 +84,7 @@
   }
 
   const api = {
+    async health() { return fetchJson("/api/health"); },
     async scenarios() {
       if (!MOCK) return fetchJson("/api/scenarios");
       const base = await loadMockBase();
@@ -130,6 +136,35 @@
       return fetchJson("mock-backtest.json", { cache: "no-store" });
     }
   };
+
+  function setHealthBadge(id, text, status, title) {
+    const badge = dom[id];
+    badge.className = `health-badge is-${status}`;
+    badge.replaceChildren();
+    const dot = document.createElement("i");
+    badge.append(dot, document.createTextNode(text));
+    badge.title = title || text;
+  }
+  async function loadHealth() {
+    const ids = ["health-data", "health-forecast", "health-mistral", "health-langfuse"];
+    if (MOCK) {
+      document.querySelector(".health-label").textContent = "LOCAL MOCK";
+      ids.forEach((id, index) => setHealthBadge(id, ["Mock data", "Mock forecast", "Mock agent", "Mock trace"][index], "fallback", "Local development fixture · no live service"));
+      return;
+    }
+    try {
+      const health = await api.health();
+      const backend = String(health.data_backend || "unknown");
+      const engine = String(health.forecast_engine || "unknown");
+      setHealthBadge("health-data", backend === "clickhouse" ? "ClickHouse · live" : `${backend} · fallback`, backend === "clickhouse" ? "live" : "fallback", `Market and news data backend: ${backend}`);
+      setHealthBadge("health-forecast", engine === "timestral" ? "Timestral · live" : `${engine} · fallback`, engine === "timestral" ? "live" : "fallback", `${engine} · ${health.timestral_model || "model unavailable"}`);
+      setHealthBadge("health-mistral", health.mistral ? "Mistral · live" : "Rule agent · fallback", health.mistral ? "live" : "fallback", health.mistral ? health.mistral_model : "No Mistral API key: deterministic rule-based decision");
+      setHealthBadge("health-langfuse", health.langfuse ? "Langfuse · live" : "JSONL traces · fallback", health.langfuse ? "live" : "fallback", health.langfuse ? "Langfuse tracing enabled" : "No Langfuse credentials: local JSONL traces");
+    } catch (error) {
+      ids.forEach((id) => setHealthBadge(id, "Health unavailable", "offline", error.message));
+      console.error("Health check failed", error);
+    }
+  }
 
   function showError(error) {
     console.error(error);
@@ -194,6 +229,18 @@
     if (active) state.busy.add(name); else state.busy.delete(name);
     syncControls();
   }
+  function startForecastTimer(mode) {
+    clearInterval(forecastTimer);
+    forecastStartedAt = performance.now();
+    dom["forecast-loading-title"].textContent = mode === "baseline" ? "Persistence computing…" : "Timestral computing…";
+    const tick = () => { dom["forecast-elapsed"].textContent = `${((performance.now() - forecastStartedAt) / 1000).toFixed(1)} s`; };
+    tick();
+    forecastTimer = setInterval(tick, 100);
+  }
+  function stopForecastTimer() {
+    clearInterval(forecastTimer);
+    forecastTimer = undefined;
+  }
   function syncControls() {
     const runBusy = ["history", "forecast", "actual", "decision"].some((name) => state.busy.has(name));
     dom["scenario-select"].disabled = !state.scenarios.length || runBusy;
@@ -201,6 +248,7 @@
     dom["forecast-button"].disabled = !state.history || runBusy;
     dom["forecast-button"].classList.toggle("is-loading", state.busy.has("forecast"));
     dom["forecast-button"].setAttribute("aria-busy", String(state.busy.has("forecast")));
+    dom["forecast-button"].querySelector("span").textContent = state.busy.has("forecast") ? (selectedMode() === "baseline" ? "Persistence computing…" : "Timestral computing…") : "Forecast next 30 min";
     dom["reveal-button"].disabled = !state.run || Boolean(state.actual) || runBusy;
     dom["reveal-button"].classList.toggle("is-loading", state.busy.has("actual"));
     dom["reveal-button"].setAttribute("aria-busy", String(state.busy.has("actual")));
@@ -495,7 +543,9 @@
 
   function renderForecast() {
     const run = state.run;
-    dom["forecast-placeholder"].hidden = Boolean(run);
+    const loading = state.busy.has("forecast") && !run;
+    dom["forecast-placeholder"].hidden = Boolean(run) || loading;
+    dom["forecast-loading"].hidden = !loading;
     dom["forecast-result"].hidden = !run;
     dom["decision-card"].hidden = !run;
     if (!run) {
@@ -570,8 +620,9 @@
     state.run = null;
     state.actual = null;
     clearError();
-    renderForecast(); renderVerdict(); renderPriceChart(); renderVolatilityChart(); updateSteps();
     setBusy("forecast", true);
+    startForecastTimer(mode);
+    renderForecast(); renderVerdict(); renderPriceChart(); renderVolatilityChart(); updateSteps();
     try {
       const run = validateRun(await api.forecast(scenarioId, mode));
       if (epoch !== state.epoch) return;
@@ -581,7 +632,7 @@
       showToast(`${MODES[mode].label} forecast ready · ${duration(run.duration_ms)}`);
     } catch (error) { if (epoch === state.epoch) showError(error); }
     finally {
-      if (epoch === state.epoch) { setBusy("forecast", false); updateSteps(); }
+      if (epoch === state.epoch) { stopForecastTimer(); setBusy("forecast", false); renderForecast(); updateSteps(); }
     }
   }
 
@@ -631,10 +682,28 @@
     dom["backtest-period"].textContent = formatPeriod(result.period);
     dom["backtest-windows"].textContent = integer(result.n_windows);
     dom["backtest-pauses"].textContent = integer(result.decision?.pauses);
-    dom["backtest-covered"].textContent = result.decision?.spikes_covered ?? "—";
+    const covered = result.decision?.spikes_covered ?? "—";
+    dom["backtest-covered"].textContent = result.decision?.spikes == null ? covered : `${covered} / ${result.decision.spikes}`;
     dom["backtest-generated"].textContent = `Generated ${formatZone(result.generated_at, "UTC")} · test data held out from development`;
+    const byKind = result.by_kind && typeof result.by_kind === "object" ? result.by_kind : {};
+    if (state.backtestKind !== "all" && !Array.isArray(byKind[state.backtestKind])) state.backtestKind = "all";
+    const kind = state.backtestKind;
+    const source = kind === "all" ? result.conditions : byKind[kind];
+    const conditions = [...source].sort((a, b) => MODE_ORDER.indexOf(a.mode) - MODE_ORDER.indexOf(b.mode));
+    const sampleSize = conditions[0]?.n ?? (kind === "all" ? result.n_windows : kind === "news" ? result.n_news_windows : null);
+    dom["backtest-slices"].hidden = !["news", "no_news"].some((name) => Array.isArray(byKind[name]));
+    const sliceNames = { all: "All windows", news: "News", no_news: "No news" };
+    dom["backtest-slices"].querySelectorAll("button").forEach((button) => {
+      const name = button.dataset.kind;
+      const rows = name === "all" ? result.conditions : byKind[name];
+      button.hidden = !Array.isArray(rows);
+      const count = name === "all" ? result.n_windows : rows?.[0]?.n ?? (name === "news" ? result.n_news_windows : null);
+      button.textContent = `${sliceNames[name]}${count == null ? "" : ` · ${count}`}`;
+      button.classList.toggle("is-active", name === kind);
+      button.setAttribute("aria-pressed", String(name === kind));
+    });
+    dom["backtest-slice-note"].textContent = `${sliceNames[kind]} · ${sampleSize == null ? "sample size unavailable" : `n = ${sampleSize}`} · same held-out period and spike threshold`;
     dom["backtest-body"].replaceChildren();
-    const conditions = [...result.conditions].sort((a, b) => MODE_ORDER.indexOf(a.mode) - MODE_ORDER.indexOf(b.mode));
     const bestMae = Math.min(...conditions.map((condition) => Number(condition.mae)));
     conditions.forEach((condition) => {
       const row = document.createElement("tr");
@@ -671,6 +740,7 @@
       const result = await api.backtest();
       if (!result || !Array.isArray(result.conditions) || result.conditions.length !== 3) throw new Error("Backtest must contain the three forecast conditions.");
       state.backtest = result;
+      state.backtestKind = "all";
       renderBacktest();
     } catch (error) { showError(error); }
     finally { setBusy("backtest", false); }
@@ -689,6 +759,10 @@
     dom["approve-button"].addEventListener("click", () => submitDecision("approved"));
     dom["reject-button"].addEventListener("click", () => submitDecision("rejected"));
     dom["backtest-button"].addEventListener("click", loadBacktest);
+    dom["backtest-slices"].querySelectorAll("button").forEach((button) => button.addEventListener("click", () => {
+      state.backtestKind = button.dataset.kind;
+      renderBacktest();
+    }));
   }
 
   async function init() {
@@ -698,7 +772,7 @@
     if (!window.Chart) showError(new Error("Chart.js could not be loaded. Check the CDN connection and reload."));
     updateSteps();
     syncControls();
-    await loadScenarios();
+    await Promise.all([loadHealth(), loadScenarios()]);
   }
 
   init();

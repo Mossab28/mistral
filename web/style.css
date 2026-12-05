@@ -41,6 +41,16 @@ h3 { letter-spacing: -.02em; }
 .hero-copy > p { max-width: 580px; margin-bottom: 22px; color: #b5bfc0; font-size: 17px; line-height: 1.65; }
 .hero-tags { display: flex; flex-wrap: wrap; gap: 9px 20px; color: var(--muted); font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: .04em; }
 .hero-tags span::before { content: "·"; color: var(--mint); margin-right: 8px; }
+.system-health { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; margin: -20px 0 22px; }
+.health-label { margin-right: 5px; color: var(--subtle); font: 700 9px var(--mono); letter-spacing: .13em; }
+.health-badge { display: inline-flex; align-items: center; gap: 7px; min-height: 27px; padding: 5px 9px; border: 1px solid var(--border); border-radius: 5px; color: var(--muted); background: rgba(16,22,25,.7); font: 600 9px var(--mono); letter-spacing: .03em; text-transform: uppercase; }
+.health-badge i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.health-badge.is-live { color: var(--mint); border-color: rgba(131,237,195,.25); }
+.health-badge.is-fallback { color: var(--amber); border-color: rgba(255,204,102,.25); }
+.health-badge.is-pending { color: var(--subtle); }
+.health-badge.is-pending i { animation: health-pulse 1.2s ease-in-out infinite alternate; }
+.health-badge.is-offline { color: var(--red); border-color: rgba(255,125,130,.3); }
+@keyframes health-pulse { to { opacity: .25; } }
 .stepper { display: grid; grid-template-columns: repeat(4,1fr); margin-bottom: 28px; border: 1px solid var(--border); border-radius: 12px; background: rgba(16,22,25,.72); overflow: hidden; }
 .step { position: relative; display: grid; grid-template-columns: 32px 1fr; grid-template-rows: auto auto; column-gap: 12px; padding: 17px 22px; text-decoration: none; border-right: 1px solid var(--border); transition: background .2s; }
 .step:last-child { border-right: 0; }
@@ -128,6 +138,10 @@ fieldset:disabled .mode-option { opacity: .55; cursor: wait; }
 .forecast-placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 270px; padding: 30px; border: 1px dashed var(--border); border-radius: 12px; text-align: center; background: rgba(255,255,255,.012); }
 .forecast-placeholder h3 { margin: 18px 0 7px; font-size: 17px; font-weight: 550; }
 .forecast-placeholder p { margin: 0; color: var(--subtle); font-size: 12px; }
+.forecast-loading { border-color: rgba(131,237,195,.35); background: radial-gradient(circle at 50% 35%, rgba(131,237,195,.06), transparent 55%); }
+.forecast-loading .placeholder-orbit { animation: spin 1.4s linear infinite; }
+.forecast-loading h3 { color: var(--mint); }
+.forecast-loading code { margin-top: 20px; padding: 7px 12px; border: 1px solid var(--border); border-radius: 6px; color: var(--text); background: rgba(0,0,0,.2); font: 600 18px var(--mono); font-variant-numeric: tabular-nums; }
 .placeholder-orbit { position: relative; width: 42px; height: 42px; border: 1px solid var(--border-strong); border-radius: 50%; }
 .placeholder-orbit::before { content: ""; position: absolute; width: 8px; height: 8px; top: -4px; left: 16px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 14px rgba(131,237,195,.5); }
 .placeholder-orbit::after { content: ""; position: absolute; inset: 9px; border: 1px solid var(--border); border-radius: 50%; }
@@ -190,6 +204,11 @@ fieldset:disabled .mode-option { opacity: .55; cursor: wait; }
 .backtest-meta { display: grid; grid-template-columns: 1.4fr repeat(3,1fr); gap: 20px; margin-bottom: 22px; padding: 18px 20px; border: 1px solid var(--border); border-radius: 10px; background: rgba(255,255,255,.015); }
 .backtest-meta > div { display: flex; flex-direction: column; gap: 4px; }
 .backtest-meta strong { font: 600 16px var(--mono); }
+.backtest-slices { display: inline-flex; gap: 4px; margin-bottom: 8px; padding: 4px; border: 1px solid var(--border); border-radius: 8px; background: rgba(0,0,0,.15); }
+.backtest-slices button { min-height: 34px; padding: 6px 13px; border: 0; border-radius: 5px; color: var(--muted); background: transparent; font-size: 11px; font-weight: 650; cursor: pointer; }
+.backtest-slices button:hover { color: var(--text); background: var(--surface-3); }
+.backtest-slices button.is-active { color: #07130e; background: var(--mint); }
+.backtest-slice-note { min-height: 18px; margin: 0 0 12px; color: var(--subtle); font: 500 10px var(--mono); }
 .backtest-grid { display: grid; grid-template-columns: minmax(580px,1.6fr) minmax(260px,.7fr); gap: 25px; }
 .table-wrap { min-width: 0; overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 12px; }

@@ -4,7 +4,7 @@
 
 Markets do not wait for a risk meeting. When an NVIDIA announcement becomes public, the next few candles can change the risk regime before a team has finished reading the headline.
 
-**Ahead of Time** lets us rehearse that moment without cheating. We freeze the clock at the exact second the news became publicly available. ClickHouse returns only the market data and news available at that instant. Mistral's Timestral forecasts NVDA volatility for the next 30 minutes, and a Mistral Large 4 agent proposes a simulated risk action. A human remains the decision-maker.
+**Ahead of Time** lets us rehearse that moment without cheating. We freeze the clock at the exact second the news became publicly available. ClickHouse is the point-in-time data backend, with an explicit CSV fallback. Mistral's Timestral forecasts NVDA volatility for the next 30 minutes, and a risk agent proposes a simulated action—Mistral Large 4 when configured, otherwise a declared rule fallback. A human remains the decision-maker.
 
 We are not predicting whether NVDA goes up or down. We are forecasting the intensity of movement: absolute log returns in basis points, over six five-minute candles.
 
@@ -12,7 +12,7 @@ We are not predicting whether NVDA goes up or down. We are forecasting the inten
 
 ### 1. Freeze the moment — 20 seconds
 
-We choose an announcement here. You can see its title, primary source, and publication time in both New York and Paris.
+We choose the verified Reuters announcement about the SEC's accounting focus on NVIDIA. You can see its source and publication time in both New York and Paris. The status strip shows exactly what is connected; in this run, Timestral is live and the CSV, rule-agent and JSONL fallbacks are labeled as such.
 
 The clock is now frozen at `as_of`. Both charts stop at that boundary. There are no future candles hidden elsewhere on the page: the client has not received them.
 
@@ -22,7 +22,7 @@ We select **Timestral · market + news** and click **Forecast next 30 min**.
 
 The blue line is the median forecast for each of the six candles; the band is the q10–q90 interval. The large score is the mean of the six medians. The dashed red threshold is the 80th percentile of realized scores on development data, so **SPIKE** and **CALM** have an explicit, reproducible meaning.
 
-Mistral Large 4 now proposes one of three simulated actions: monitor, pause new orders, or keep the configuration. It explains why and for how long. Nothing is executed automatically: we approve or reject the proposal. The run ID, compute duration, and Langfuse trace make the decision auditable.
+The agent now proposes one of three simulated actions: monitor, pause new orders, or keep the configuration. It explains why and for how long. Nothing is executed automatically: we approve or reject the proposal. The run ID, compute duration, engine, decision source, and Langfuse link—or declared JSONL fallback—make the decision auditable.
 
 ### 3. Reveal reality — 25 seconds
 
@@ -34,11 +34,11 @@ The gold series is reality. We can compare it with the median and interval, and 
 
 One dramatic forecast proves nothing. The backtest compares three conditions on the same held-out windows: persistence, Timestral with market data only, and Timestral with market data plus point-in-time news.
 
-We compare MAE, detected and missed spikes, false alarms, and q10–q90 coverage. This tells us not only whether news helps, but also whether it improves calibration without simply creating more alerts.
+We compare MAE, detected and missed spikes, false alarms, and q10–q90 coverage. On the current 100-window report, adding news reduces MAE from **12.44 to 11.93 bps** versus market-only Timestral. The segments matter: on six news windows, MAE falls from **62.44 to 48.40**; on 94 no-news windows, it does not improve. Six events are promising evidence, not universal proof.
 
 ## Close
 
-Ahead of Time turns a public announcement into a reproducible risk rehearsal: **point-in-time data from ClickHouse, probabilistic forecasting from Timestral, a governed proposal from Mistral, and evidence from a held-out backtest.**
+Ahead of Time turns a public announcement into a reproducible risk rehearsal: **point-in-time history, probabilistic forecasting from Timestral, a governed risk proposal, and evidence from a held-out backtest—with every live service and fallback made visible.**
 
 We cannot rewrite the past. But we can use it to make the next 30 minutes less surprising.
 
@@ -50,7 +50,7 @@ We cannot rewrite the past. But we can use it to make the next 30 minutes less s
 
 Every input has a point-in-time boundary. Market rows and news must be available at or before `as_of`; for news we track `available_at`, the first time the information was publicly accessible, rather than the timestamp of a later summary article. The history endpoint returns nothing after that boundary, and the frontend refuses to render a history response containing post-cutoff candles.
 
-The threshold is fitted only on development data through **31 October 2026**. The held-out test runs from **1 November to 4 December 2026**. Actuals are exposed by a separate endpoint, only after a forecast run exists. The demo client requests them only after **Reveal actual**; the mock follows the same rule with scenario-specific, uncached files. Each run is traceable in Langfuse.
+The threshold is fitted only on development data through **31 October 2026**. The held-out test runs from **1 November to 4 December 2026**. Actuals are exposed by a separate endpoint, only after a forecast run exists. The demo client requests them only after **Reveal actual**; the mock follows the same rule with scenario-specific, uncached files. Each run is traceable in Langfuse when configured, otherwise in local JSONL; the health badges show which is active.
 
 ## 2. Could Timestral already have seen these markets during pretraining?
 
@@ -62,7 +62,7 @@ We do not claim that a date alone is a theoretical proof about every pretraining
 
 We run an ablation, not a single showcase. Persistence is the simple baseline. **Timestral · market** and **Timestral · market + news** see the same market history, cutoff, horizon, and threshold; the second condition adds only news that was public at that moment.
 
-Therefore, the difference between those two conditions isolates the contribution of the news input as implemented in our system. We judge it across the held-out set using MAE, hits, misses, false alarms, and interval coverage—not just a successful announcement. We also inspect the alert trade-off: fewer missed spikes are less useful if false alarms explode. The agent's pauses and spikes covered provide an operational view, not a claim of trading profit.
+Therefore, the difference between those two conditions isolates the contribution of the news input as implemented in our system. We judge it across the held-out set using MAE, hits, misses, false alarms, and interval coverage—not just a successful announcement. The news/no-news segments prevent an average from hiding where the gain occurs; here, the improvement is concentrated in six news windows, a small sample we state explicitly. The agent's pauses and spikes covered provide an operational view, not a claim of trading profit.
 
 ---
 

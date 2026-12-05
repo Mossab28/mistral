@@ -27,9 +27,17 @@
       <div><p class="eyebrow">MISTRAL × CLICKHOUSE · RISK REHEARSAL</p><h1 id="hero-title">Freeze the moment.<br><span>See what comes next.</span></h1></div>
       <div class="hero-copy">
         <p>Replay an NVIDIA announcement with only the information public at that second. Forecast 30 minutes of volatility, approve a simulated risk action, then reveal the outcome.</p>
-        <div class="hero-tags" aria-label="Demo properties"><span>6 × 5 min horizon</span><span>Human in the loop</span><span>Langfuse traced</span></div>
+        <div class="hero-tags" aria-label="Demo properties"><span>6 × 5 min horizon</span><span>Human in the loop</span><span>Every run traced</span></div>
       </div>
     </section>
+
+    <div id="system-health" class="system-health" aria-label="Backend services" aria-live="polite">
+      <span class="health-label">LIVE SYSTEM</span>
+      <span id="health-data" class="health-badge is-pending"><i></i>Checking data…</span>
+      <span id="health-forecast" class="health-badge is-pending"><i></i>Checking forecast…</span>
+      <span id="health-mistral" class="health-badge is-pending"><i></i>Checking agent…</span>
+      <span id="health-langfuse" class="health-badge is-pending"><i></i>Checking traces…</span>
+    </div>
 
     <nav class="stepper" aria-label="Demo flow">
       <a id="step-freeze" href="#scenario" class="step is-active"><span>01</span><strong>Freeze</strong><small>Set the clock</small></a>
@@ -101,6 +109,12 @@
           <p class="control-note"><span aria-hidden="true">▣</span> The API cannot return actuals until a forecast run exists.</p>
         </div>
         <div id="forecast-placeholder" class="forecast-placeholder"><span class="placeholder-orbit" aria-hidden="true"></span><h3>Your forecast will appear here</h3><p>Median, q10–q90 interval and spike score.<br>No future observations are used.</p></div>
+        <div id="forecast-loading" class="forecast-placeholder forecast-loading" role="status" aria-live="polite" hidden>
+          <span class="placeholder-orbit" aria-hidden="true"></span>
+          <h3 id="forecast-loading-title">Timestral computing…</h3>
+          <p>Six 5-minute steps · CPU inference can take 20–30 seconds.<br>No future observations are being loaded.</p>
+          <code id="forecast-elapsed">0.0 s</code>
+        </div>
         <div id="forecast-result" class="forecast-result" hidden>
           <div class="score-row">
             <div class="score-block"><small>30-MIN VOLATILITY SCORE</small><div><strong id="forecast-score">—</strong><span>bps</span></div><p>Mean of six forecast medians</p></div>
@@ -142,6 +156,12 @@
       <p class="backtest-intro">Persistence vs Timestral on market data vs Timestral with point-in-time news. Lower MAE is better; coverage measures realized values inside q10–q90.</p>
       <div id="backtest-content" hidden>
         <div class="backtest-meta"><div><small>TEST PERIOD</small><strong id="backtest-period">—</strong></div><div><small>WINDOWS</small><strong id="backtest-windows">—</strong></div><div><small>AGENT PAUSES</small><strong id="backtest-pauses">—</strong></div><div><small>SPIKES COVERED</small><strong id="backtest-covered">—</strong></div></div>
+        <div id="backtest-slices" class="backtest-slices" role="group" aria-label="Backtest window subset" hidden>
+          <button type="button" data-kind="all" class="is-active" aria-pressed="true">All windows</button>
+          <button type="button" data-kind="news" aria-pressed="false">News</button>
+          <button type="button" data-kind="no_news" aria-pressed="false">No news</button>
+        </div>
+        <p id="backtest-slice-note" class="backtest-slice-note" aria-live="polite"></p>
         <div class="backtest-grid">
           <div class="table-wrap"><table><caption class="sr-only">Backtest metrics for the three forecast conditions</caption><thead><tr><th scope="col">Condition</th><th scope="col">MAE ↓</th><th scope="col">Hits</th><th scope="col">Missed</th><th scope="col">False alarms</th><th scope="col">q10–q90 coverage</th></tr></thead><tbody id="backtest-body"></tbody></table><p id="backtest-generated" class="generated-at">—</p></div>
           <div class="backtest-chart-wrap"><h3>Forecast error by condition</h3><div class="backtest-canvas"><canvas id="backtest-chart" role="img" aria-label="Bar chart comparing mean absolute error across forecast conditions"></canvas></div><span>MAE · bps · lower is better</span></div>
