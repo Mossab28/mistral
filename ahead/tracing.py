@@ -96,7 +96,10 @@ class Tracer:
                                             metadata={"run_id": self.run_id, **self.metadata})
                 except Exception:
                     pass
-                self.url = lf.get_trace_url()
+                try:
+                    self.url = lf.get_trace_url()  # appelle l'API (id du projet) : ne doit pas couper la trace
+                except Exception as e:
+                    print(f"[tracing] trace url indisponible: {e!r}")
             except Exception as e:
                 print(f"[tracing] start failed: {e!r}")
                 self._root = None
