@@ -44,8 +44,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#6fcfe0;font-family:va
 #res.on{transform:translateX(0)}
 #res h2{font:700 26px/1.1 var(--font);margin:8px 0 6px}
 #res p{margin:0;font:500 15px var(--font);color:var(--mut)}
-#legend{left:18px;bottom:18px;width:min(340px,30vw);font:500 13px/1.35 var(--font);padding:12px 14px;border-radius:18px}
-#legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin:0 5px 0 0;vertical-align:-1px}
+#usa{left:18px;bottom:18px;padding:8px;border-radius:18px;line-height:0}
+#usac{width:200px;height:124px}
 #tip{position:fixed;pointer-events:none;background:var(--cream);color:var(--brown);font:500 13px/1.35 var(--font);padding:8px 10px;border-radius:12px;display:none;z-index:5;box-shadow:0 4px 0 rgba(91,67,48,.2)}
 </style>
 </head>
@@ -65,11 +65,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#6fcfe0;font-family:va
   <div class="n"><span id="pl">0</span> joueurs · <span id="vt">0</span> votes</div>
   <input id="pub" title="URL publique du serveur (pour le QR)">
 </div>
-<div class="card" id="legend">
-  <div><b>Jauge</b> : <i style="background:#5aa0e8;border-radius:3px"></i>demande prévue · <i style="background:#e2402b;border-radius:1px;height:3px;width:14px"></i>capacité</div>
-  <div style="margin-top:4px">🔋 réserve = +8 % de capacité · au-dessus du trait rouge, la zone s’éteint.</div>
-  <div style="margin-top:6px;color:#9a8670">Vraies journées ERCOT (EIA-930) et prévisions de Timestral, <span id="src">copie locale des données du serveur</span>. Capacité du jeu : 95 % du pic des 7 jours d’avant. Le Texas est une île électrique : aucun voisin ne peut l’aider.</div>
-</div>
+<div class="card" id="usa"><canvas id="usac"></canvas><span id="src" hidden></span></div>
 <div id="banner"><div class="ic" id="bi">⚡</div><h2 id="bh">—</h2><p id="bp"></p></div>
 <div class="card" id="res"><span class="tag" id="rl">Verdict</span><h2 id="rh">—</h2><p id="rt"></p></div>
 
@@ -77,10 +73,19 @@ html,body{margin:0;height:100%;overflow:hidden;background:#6fcfe0;font-family:va
 <script>
 (function(){
 const $ = id => document.getElementById(id);
-const TX = [[-103.04,36.5],[-100,36.5],[-100,34.56],[-99.2,34.37],[-98.1,34.13],[-97.2,33.85],[-96.4,33.75],[-95.5,33.88],[-94.48,33.64],[-94.04,33.55],
- [-94.04,33.0],[-94.04,31.99],[-93.6,31.2],[-93.7,30.3],[-93.84,29.7],[-94.5,29.5],[-95.0,29.2],[-95.6,28.75],[-96.4,28.4],[-97.0,27.85],[-97.3,27.3],
- [-97.4,26.5],[-97.15,25.95],[-97.7,26.03],[-98.3,26.2],[-99.1,26.5],[-99.5,27.5],[-100.3,28.3],[-100.7,29.1],[-101.4,29.77],[-102.3,29.88],[-102.9,29.2],
- [-103.3,28.98],[-103.8,29.3],[-104.5,29.65],[-104.7,30.2],[-105.0,30.7],[-106.0,31.4],[-106.53,31.78],[-106.62,32.0],[-103.06,32.0]];
+const TX = [[-103.04,36.5],[-100.0,36.5],[-100.0,34.56],[-99.7,34.4],[-99.4,34.45],[-99.2,34.33],[-98.95,34.2],[-98.6,34.15],[-98.1,34.13],[-97.95,33.88],[-97.6,33.9],[-97.2,33.75],[-96.9,33.95],[-96.6,33.85],[-96.4,33.75],[-96.0,33.85],[-95.5,33.88],[-95.2,33.95],[-94.8,33.75],[-94.48,33.64],[-94.04,33.55],
+ [-94.04,33.0],[-94.04,31.99],[-93.8,31.6],[-93.55,31.2],[-93.6,30.6],[-93.72,30.1],[-93.84,29.7],[-94.4,29.55],[-94.75,29.35],[-95.1,29.1],[-95.5,28.8],[-96.2,28.5],[-96.8,28.15],[-97.0,27.85],[-97.25,27.5],[-97.38,27.0],[-97.4,26.5],[-97.15,25.95],
+ [-97.5,25.88],[-97.7,26.03],[-98.3,26.2],[-99.1,26.5],[-99.3,26.9],[-99.5,27.5],[-99.85,27.8],[-100.3,28.3],[-100.6,28.9],[-100.8,29.3],[-101.4,29.77],[-102.0,29.8],[-102.4,29.78],[-102.7,29.6],[-102.9,29.2],[-103.15,28.98],[-103.5,29.15],[-103.8,29.3],
+ [-104.3,29.5],[-104.5,29.65],[-104.7,30.2],[-105.0,30.7],[-105.6,31.1],[-106.0,31.4],[-106.53,31.78],[-106.62,32.0],[-103.06,32.0]];
+/* reste des États-Unis (48 États, simplifié) et Mexique : décor de fond */
+const TXC=TX.slice(TX.findIndex(p=>p[0]===-93.84), TX.findIndex(p=>p[0]===-106.53)+1);
+const USA=[[-124.7,48.4],[-122.8,49.0],[-95.15,49.0],[-94.8,49.3],[-94.6,48.7],[-91.4,48.05],[-89.6,48.0],[-84.8,46.5],[-82.5,45.3],[-82.4,43.0],[-83.1,42.0],[-79.0,42.8],[-79.0,43.3],[-76.3,44.2],[-74.7,45.0],[-71.5,45.0],[-70.0,46.7],[-69.2,47.45],[-67.8,47.1],[-67.0,44.8],
+ [-70.6,43.1],[-70.8,42.2],[-70.0,41.7],[-71.9,41.3],[-73.9,40.6],[-74.1,39.7],[-75.0,38.9],[-75.9,37.0],[-75.5,35.6],[-76.5,34.7],[-78.0,33.9],[-79.2,33.2],[-80.9,32.0],[-81.4,30.7],[-81.3,29.9],[-80.6,28.4],[-80.0,26.7],[-80.4,25.2],[-81.1,25.1],[-81.8,26.1],[-82.6,27.5],[-82.8,28.6],[-83.7,29.9],[-84.5,30.0],[-85.4,29.7],[-86.5,30.4],[-88.0,30.5],[-89.4,30.2],[-89.6,29.2],[-90.2,29.1],[-91.3,29.3],[-92.3,29.6]]
+ .concat(TXC,[[-108.2,31.78],[-108.2,31.33],[-111.07,31.33],[-114.8,32.5],[-117.1,32.5],[-117.3,33.2],[-118.4,33.8],[-120.6,34.6],[-120.6,35.2],[-121.9,36.6],[-122.5,37.8],[-123.7,38.9],[-123.8,39.8],[-124.4,40.4],[-124.2,41.8],[-124.5,42.8],[-124.0,44.6],[-123.9,46.2]]);
+const MEX=[[-97.15,25.95],[-97.7,24.0],[-97.8,22.3],[-97.2,20.6],[-96.1,19.1],[-94.5,18.2],[-92.0,18.6],[-90.5,19.9],[-90.4,21.0],[-87.5,21.5],[-86.8,20.9],[-87.6,19.3],[-88.3,18.5],[-91.4,17.3],[-92.2,14.5],[-94.0,16.0],[-96.5,15.7],[-98.5,16.3],[-101.0,17.6],[-104.3,19.1],[-105.6,20.5],[-105.2,21.9],[-106.4,23.2],[-108.0,25.0],[-109.4,26.6],[-110.6,27.9],[-112.2,29.9],[-113.1,31.2],[-114.8,31.8],[-114.8,32.5],[-111.07,31.33],[-108.2,31.33],[-108.2,31.78]]
+ .concat(TXC.slice(TXC.findIndex(p=>p[0]===-97.15)).reverse());
+const STATELINES=[[[-109.05,31.33],[-109.05,41.0]],[[-114.05,37.0],[-94.62,37.0]],[[-103.0,36.5],[-103.0,37.0]],[[-100,36.5],[-94.43,36.5]],[[-94.62,37],[-94.43,35.4],[-94.48,33.64]],[[-94.04,33.0],[-91.15,33.0]],[[-91.6,31.0],[-89.73,31.0],[-89.6,30.2]],[[-91.15,33.0],[-91.2,32.0],[-91.6,31.0]],[[-90.3,35.0],[-88.2,35.0],[-85.6,35.0]],[[-95.3,40.0],[-102.05,40.0]],[[-102.05,37],[-102.05,41.0]],[[-89.6,36.5],[-89.5,33.0],[-88.4,30.4]],[[-94.62,37],[-94.62,39.1],[-95.3,40.0]]];
+const NEIGH=[['NOUVEAU-MEXIQUE',-106.4,34.4],['OKLAHOMA',-97.2,35.4],['ARKANSAS',-92.4,34.9],['LOUISIANE',-92.2,31.1],['MISSISSIPPI',-89.9,32.6],['MEXIQUE',-102.6,26.9]];
 const CITY = { NORTH:[-98.5,33.9,'Wichita Falls'], NCENT:[-97.0,32.8,'Dallas'], EAST:[-95.3,32.35,'Tyler'], FWEST:[-102.1,31.9,'Midland'],
   WEST:[-99.9,32.0,'Abilene'], SCENT:[-98.0,29.9,'Austin'], COAST:[-95.4,29.76,'Houston'], SOUTH:[-98.6,27.0,'Corpus Christi'] };
 const LINKS = [['FWEST','WEST'],['WEST','NORTH'],['WEST','SCENT'],['NORTH','NCENT'],['NCENT','EAST'],['NCENT','SCENT'],['EAST','COAST'],['SCENT','COAST'],['SCENT','SOUTH'],['COAST','SOUTH']];
@@ -92,7 +97,7 @@ const P0=(lon,lat)=>[(lon+99.8)*KX, -(lat-31.2)*TILT];
 const unP=(X,Y)=>[X/KX-99.8, 31.2-Y/TILT];
 function chaikin(p,n){ for(let k=0;k<n;k++){ const q=[]; for(let i=0;i<p.length;i++){ const a=p[i], b=p[(i+1)%p.length];
   q.push([a[0]*.75+b[0]*.25,a[1]*.75+b[1]*.25],[a[0]*.25+b[0]*.75,a[1]*.25+b[1]*.75]); } p=q; } return p; }
-const ISL0=chaikin(TX.map(([a,b])=>P0(a,b)),2);
+const ISL0=chaikin(TX.map(([a,b])=>P0(a,b)),1);
 const BX=[Math.min(...ISL0.map(p=>p[0])),Math.max(...ISL0.map(p=>p[0]))], BY=[Math.min(...ISL0.map(p=>p[1])),Math.max(...ISL0.map(p=>p[1]))];
 function inPoly(x,y,P){ let c=false; for(let i=0,j=P.length-1;i<P.length;j=i++){ const [xi,yi]=P[i],[xj,yj]=P[j];
   if(((yi>y)!==(yj>y)) && (x < (xj-xi)*(y-yi)/(yj-yi)+xi)) c=!c; } return c; }
@@ -101,7 +106,7 @@ function rng(a){ return ()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), lerp=(a,b,t)=>a+(b-a)*t, ease=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
 
 const cv=$('map'), ctx=cv.getContext('2d');
-let W=0,H=0,DPR=1,SCL=80,CX=0,CY=0,D=16,U=4, ISL=[], island=null, cliffP=null, stat=null, masks={}, objs=[], links=[], cityS={}, waves=[], leaves=[];
+let W=0,H=0,DPR=1,SCL=80,CX=0,CY=0,D=16,U=4, ISL=[], island=null, cliffP=null, stat=null, bgc=null, masks={}, objs=[], links=[], cityS={}, waves=[], leaves=[];
 const toS=(lon,lat)=>{ const [X,Y]=P0(lon,lat); return [CX+X*SCL, CY+Y*SCL]; };
 const fromS=(x,y)=>unP((x-CX)/SCL,(y-CY)/SCL);
 
@@ -112,7 +117,7 @@ function resize(){
   ISL=ISL0.map(([X,Y])=>[CX+X*SCL,CY+Y*SCL]);
   island=new Path2D(); ISL.forEach(([x,y],i)=>i?island.lineTo(x,y):island.moveTo(x,y)); island.closePath();
   for(const id of ZIDS) cityS[id]=toS(CITY[id][0],CITY[id][1]);
-  buildMasks(); buildObjects(); buildStatic();
+  buildMasks(); buildObjects(); buildStatic(); buildBg(); drawUsa();
   const r=rng(3); waves=[]; for(let i=0;i<70;i++) waves.push({x:r()*W,y:r()*H,p:r()*6,s:.4+r()*.8});
   leaves=[]; for(let i=0;i<26;i++) leaves.push({x:r()*W,y:r()*H,p:r()*6,c:r()<.5?'#7cc35a':'#e8c95a'});
 }
@@ -155,6 +160,35 @@ function buildObjects(){
     for(let k=1;k<n;k++){ const t=k/n, x=lerp(ax,bx,t), y=lerp(ay,by,t); objs.push({t:'pylon',x,y,z:zoneOfS(x,y)}); pts.push([x,y-U*3.4]); }
     pts.push([bx,by-U*1.5]); links.push({a,b,pts,ph:r()}); }
 }
+
+
+/* ---------- arrière-plan : le reste de l'Amérique, plat et pâle ; le Texas en relief au milieu ---------- */
+function polyPath(P,f){ const q=new Path2D(); P.forEach(([a,b],i)=>{ const [x,y]=f(a,b); i?q.lineTo(x,y):q.moveTo(x,y); }); q.closePath(); return q; }
+function buildBg(){
+  const m=1.5; bgc=document.createElement('canvas'); bgc.width=W*m*DPR; bgc.height=H*m*DPR; const g=bgc.getContext('2d'); g.scale(DPR,DPR); g.translate(W*(m-1)/2,H*(m-1)/2);
+  const us=polyPath(USA,toS), mx=polyPath(MEX,toS);
+  g.save(); g.translate(0,U*1.2); g.fillStyle='rgba(30,100,120,.18)'; g.fill(us); g.fill(mx); g.restore();
+  g.fillStyle='#e4dcbc'; g.fill(us); g.fillStyle='#ead6b8'; g.fill(mx);
+  g.save(); g.clip(us); const r=rng(9); g.fillStyle='rgba(120,140,80,.16)';
+  for(let k=0;k<500;k++){ const x=r()*W*m-W*(m-1)/2, y=r()*H*m-H*(m-1)/2; g.beginPath(); g.arc(x,y,U*(.5+r()*.9),0,7); g.fill(); } g.restore();
+  g.lineWidth=2; g.strokeStyle='rgba(255,255,255,.45)'; g.stroke(us); g.stroke(mx);
+  g.setLineDash([U*1.2,U*1.2]); g.lineWidth=1.5; g.strokeStyle='rgba(140,120,90,.35)';
+  for(const L of STATELINES){ g.beginPath(); L.forEach(([a,b],i)=>{ const [x,y]=toS(a,b); i?g.lineTo(x,y):g.moveTo(x,y); }); g.stroke(); }
+  g.setLineDash([]);
+  g.textAlign='center'; g.textBaseline='middle';
+  for(const [t,a,b] of NEIGH){ const [x,y]=toS(a,b); g.font=`600 ${Math.round(U*2.3)}px Fredoka, sans-serif`; g.fillStyle= t==='MEXIQUE'?'rgba(150,100,60,.45)':'rgba(110,90,60,.42)';
+    if(g.letterSpacing!==undefined) g.letterSpacing=`${Math.round(U*.5)}px`; g.fillText(t,x,y); }
+  const [gx,gy]=toS(-92.6,27.6); g.font=`italic 500 ${Math.round(U*2.6)}px Fredoka, sans-serif`; g.fillStyle='rgba(255,255,255,.75)'; g.fillText('Golfe du Mexique',gx,gy);
+}
+/* mini-carte : les États-Unis entiers, le Texas en orange */
+function drawUsa(){ const c=$('usac'); if(!c) return; const w=200,h=124,d=Math.min(2,devicePixelRatio||1); c.width=w*d; c.height=h*d; const g=c.getContext('2d'); g.scale(d,d);
+  const k=Math.cos(38*Math.PI/180), sx=(w-16)/((125.5-66.5)*k), sy=sx, f=(a,b)=>[8+(a+125.5)*k*sx, 8+(49.6-b)*sy*1.0];
+  g.fillStyle='#d8ecf0'; g.beginPath(); g.roundRect(0,0,w,h,12); g.fill();
+  g.fillStyle='#e4dcbc'; g.fill(polyPath(USA,f)); g.fillStyle='#ead6b8'; g.fill(polyPath(MEX,f));
+  g.strokeStyle='#fff'; g.lineWidth=1; g.stroke(polyPath(USA,f));
+  const tx=polyPath(TX,f); g.fillStyle='#fa500f'; g.fill(tx); g.strokeStyle='#fff'; g.lineWidth=1.5; g.stroke(tx);
+  g.font='700 11px "Space Mono", monospace'; g.fillStyle='#8a7a66'; g.textAlign='left'; g.fillText('USA',12,h-10);
+  const [x,y]=f(-99.5,31.3); g.fillStyle='#fff'; g.font='700 9px "Space Mono", monospace'; g.textAlign='center'; g.fillText('TX',x,y+3); }
 
 /* ---------- fond fixe : île, falaise, plage, herbe, frontières des zones ---------- */
 function buildStatic(){
@@ -252,7 +286,7 @@ async function liveGrid(){ let ok=0;
     for(const z of j.zones){ const id=MAPZ[z.zone], f=z.forecast||{}, mx=a=>Math.round(Math.max(...(a||[]).filter(v=>v!=null)));
       if(!id || !z.capacity_mw || !f.median || !z.actual) continue; zs[id]={cap:Math.round(z.capacity_mw),a:mx(z.actual.value),m:mx(f.median),q10:mx(f.q10),q90:mx(f.q90)}; }
     if(Object.keys(zs).length===8){ d.zones=zs; d.model=j.zones[0].model_id; ok++; } }
-  gridLive= ok===DAYS.length; $('src').textContent= gridLive ? 'en direct du serveur (/api/grid, ClickHouse)' : 'copie locale des données du serveur'; }
+  gridLive= ok===DAYS.length; if($('src')) $('src').textContent= gridLive ? 'en direct du serveur (/api/grid, ClickHouse)' : 'copie locale des données du serveur'; }
 const risky=()=>ZIDS.filter(z=>Z[z].m>=.99);   // risque probable : la médiane touche la capacité
 const maybe=z=>Z[z].hi>1 && Z[z].m<.99;          // risque possible : seule la fourchette haute dépasse
 const holds=(z,p)=>Z[z].a<=1+(p.includes(z)?RES:0);
@@ -272,7 +306,7 @@ function strike(){ phase='vote'; setSteps(1); shakeT=performance.now(); flashT=s
   $('bi').textContent= r.length>=4?'🚨':'⚡'; $('bh').textContent= r.length ? `${r.length} zone${r.length>1?'s':''} à risque` : 'Journée calme';
   $('bp').textContent= r.length ? `Demain, la demande devrait toucher la capacité à ${names(r)}. Vous avez ${NRES} réserves.` : `Vous avez ${NRES} réserves : où les poser ?`;
   $('banner').classList.add('on'); setTimeout(()=>{ $('banner').classList.remove('on'); if(phase==='vote') setSteps(2); },2800);
-  $('alert').innerHTML=`<b>${r.length} zone${r.length>1?'s':''} à risque</b> (« ! »), d’autres incertaines (« ? »).<br>Posez vos <b>${NRES} réserves 🔋</b> sur les bonnes villes, depuis le téléphone.`;
+  $('alert').innerHTML=`<b>${r.length} zone${r.length>1?'s':''} à risque</b> (« ! »), d’autres incertaines (<span style="white-space:nowrap">« ? »</span>).<br>Posez vos <b>${NRES} réserves 🔋</b> sur les bonnes villes, depuis le téléphone.`;
 }
 function reveal(){ phase='reveal'; setSteps(3); if(!pick.length) pick=aiPick.slice();
   fails=ZIDS.filter(z=>!holds(z,pick)); aiFails=ZIDS.filter(z=>!holds(z,aiPick));
@@ -330,6 +364,8 @@ function draw(now,s){
   const intro=ease(clamp(now/1400,0,1)), tens= phase==='vote'? ease(clamp((s-DUR.vote)/(DUR.reveal-DUR.vote),0,1))*.04 : 0;
   const sh=Math.max(0,1-(now-shakeT)/450)*U*2.2, zoom=lerp(.9,1,intro)+tens;
   ctx.translate(W*.52+(Math.random()-.5)*sh, H*.555+(Math.random()-.5)*sh+(1-intro)*40); ctx.scale(zoom,zoom); ctx.translate(-W*.52,-H*.555);
+  ctx.drawImage(bgc,-W*.25,-H*.25,W*1.5,H*1.5);
+  ctx.save(); ctx.lineJoin='round'; ctx.translate(0,D*.5); ctx.strokeStyle='#7fd3e3'; ctx.lineWidth=U*7; ctx.stroke(island); ctx.fillStyle='#7fd3e3'; ctx.fill(island); ctx.restore();
   ctx.save(); ctx.translate(0,D); ctx.lineJoin='round';
   ctx.strokeStyle='rgba(255,255,255,.25)'; ctx.lineWidth=U*(6+Math.sin(now/700)*1.2); ctx.stroke(island);
   ctx.strokeStyle='rgba(255,255,255,.6)'; ctx.lineWidth=U*1.6; ctx.setLineDash([U*3,U*2.5]); ctx.lineDashOffset=-now/60; ctx.stroke(island); ctx.setLineDash([]); ctx.restore();
