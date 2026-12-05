@@ -14,7 +14,28 @@ def test_routes_sans_nan():
         assert r.status_code == 200, url
         json.loads(r.text, parse_constant=lambda x: (_ for _ in ()).throw(ValueError(x)))  # NaN interdit
     assert len(c.get("/api/grid/scenarios").json()) >= 3
-    assert c.get("/api/grid/stats").json()["rows_total"] > 1_000_000
+    stats = c.get("/api/grid/stats").json()
+    if stats.get("source") != "fichier de secours":  # ClickHouse joignable : la vraie base fait 49 M de points
+        assert stats["rows_total"] > 1_000_000
+    else:
+        assert stats["rows_total"] > 0
+
+
+def test_secours_sans_clickhouse(monkeypatch):
+    def hs(*a, **k):
+        raise ConnectionError("ClickHouse HS")
+    for fn in ("_grid_scenarios", "_grid_scores", "_grid_runs", "_grid_stats"):
+        monkeypatch.setattr(server, fn, hs)
+    c = TestClient(server.app)
+    r = c.get("/api/grid/scenarios")
+    assert r.status_code == 200 and r.headers["x-source"] == "fichier de secours"
+    assert {s["date"] for s in r.json()} >= {"2019-08-12", "2020-05-12", "2021-02-15"}
+    sc = c.get("/api/grid/score?date=2026-11-20").json()
+    assert len(sc) == 8 and all(0 < z["mape_pct"] < 50 and 0 <= z["dans_fourchette_pct"] <= 100 for z in sc)
+    assert all(z["dans_fourchette_pct"] is None for z in c.get("/api/grid/score?date=2019-08-12").json())
+    assert c.get("/api/grid/runs").json() == []
+    assert c.get("/api/grid/stats").json()["rows_total"] > 0
+    assert c.get("/api/grid/score?date=2098-01-01").json() == []
 
 
 def test_secours_503(tmp_path, monkeypatch):
