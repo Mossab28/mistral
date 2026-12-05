@@ -380,16 +380,17 @@ def _():
 # ---------------------------------------------------------------- étape 7
 
 
-@check("7", "/api/grid/stats : 49 362 550 lignes, 3 jeux, < 1 s")
+@check("7", "/api/grid/stats : 3 jeux attendus + total cohérent")
 def _():
     code, j = get_json("/api/grid/stats")
     if code == 404:
         raise Todo("route absente")
     eq(code, 200, "statut")
-    eq(j["rows_total"], 49362550, "total")
-    eq({d["dataset"]: d["rows"] for d in j["datasets"]},
+    ds = {d["dataset"]: d["rows"] for d in j["datasets"]}
+    eq({k: ds.get(k) for k in ("ercot", "solar_1h", "wind_farms_hourly")},
        {"ercot": 1238976, "solar_1h": 45254160, "wind_farms_hourly": 2869414})
-    return f"{j['ms']} ms"
+    eq(j["rows_total"], sum(ds.values()), "total = somme des jeux")
+    return f"{j['ms']} ms, total {j['rows_total']} (jeux EIA de claude-1 inclus)"
 
 
 # ---------------------------------------------------------------- étape 8
