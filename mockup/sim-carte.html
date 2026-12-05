@@ -213,10 +213,75 @@ body.idle #crowd{left:50%;bottom:auto;top:14px;transform:translateX(-50%)}
 #res .hb{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
 #res .hb button{border:0;cursor:pointer;font:700 15px var(--font);color:#fff;background:var(--o);padding:10px 16px;border-radius:999px;box-shadow:0 4px 0 #b8380a}
 #res .hb button.v{background:var(--g);box-shadow:0 4px 0 #2b7f40}
-.verdict-evidence{display:grid;gap:2px;margin:6px 0;padding:7px 10px;border-radius:8px;background:#edf7e8;color:#264c32;text-align:left}.verdict-evidence span{font-size:.85em}#res{max-height:62vh;overflow:auto}#res #rh{display:block;font-size:clamp(22px,3vw,40px)}</style>
+.verdict-evidence{display:grid;gap:2px;margin:6px 0;padding:7px 10px;border-radius:8px;background:#edf7e8;color:#264c32;text-align:left}.verdict-evidence span{font-size:.85em}#res{max-height:62vh;overflow:auto}#res #rh{display:block;font-size:clamp(22px,3vw,40px)}
+#demo-controls,#demo-map-label,#demo-onboarding{display:none}
+body.demo-mode.demo-preview #demo-controls{width:min(310px,calc(100vw - 20px))}
+body.demo-mode.demo-preview #demo-onboarding{display:grid;gap:7px;margin:6px 0;color:var(--brown);font:650 13px/1.35 var(--font)}
+#demo-onboarding p{margin:0}
+#demo-onboarding .keys{display:flex;flex-wrap:wrap;gap:4px 10px}
+#demo-onboarding .keys span{display:inline-flex;align-items:center;gap:4px}
+#demo-onboarding i{width:13px;height:4px;border-radius:4px;background:#d03424}
+#demo-onboarding .band-key{height:8px;background:#84b1e4}
+body.demo-mode.demo-preview #demo-map-label{position:fixed;z-index:5;display:block;width:min(254px,32vw);padding:10px 12px;pointer-events:none;color:var(--brown);font:650 13px/1.32 var(--font)}
+#demo-map-label b{display:block;color:#542713;font:800 16px/1.2 var(--font);margin-bottom:4px}
+body.demo-mode.demo-preview #big{font-size:clamp(16px,3vw,38px);padding:8px 14px}
+@media(max-width:670px),(max-height:500px){
+  body.demo-mode.demo-preview #demo-map-label{display:none}
+  body.demo-mode.demo-preview #demo-controls{width:min(272px,calc(100vw - 20px))}
+}
+body.demo-mode #qrp,body.demo-mode #crowd,body.demo-mode #help,body.demo-mode #adm,body.demo-mode #bar,body.demo-mode #vs,body.demo-mode #ctx{display:none}
+body.demo-mode #demo-controls{position:fixed;z-index:11;left:18px;bottom:18px;display:grid;gap:4px;padding:12px 14px}
+#demo-controls strong{font:800 21px var(--font);line-height:1.05}
+#demo-controls small{font:600 12px var(--font);color:var(--mut)}
+#demo-action{background:var(--o);border:0;border-radius:12px;color:#fff;cursor:pointer;font:700 15px var(--font);min-height:44px;padding:8px 13px;margin-top:3px}
+#demo-action:disabled{opacity:.55;cursor:default}
+#demo-action:focus-visible{outline:3px solid #55422e;outline-offset:3px}
+body.demo-mode #think{display:flex;flex-direction:column;top:calc(50% - 34px);width:min(690px,calc(100vw - 28px));max-height:min(700px,calc(100dvh - 100px));padding:15px 16px;overflow:hidden}
+body.demo-mode #think .demo-think-head{flex:none;padding:0 2px}
+body.demo-mode #think .demo-steps{min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 3px 4px;scrollbar-width:thin}
+body.demo-mode #think .demo-steps .L{grid-template-columns:30px minmax(0,1fr) max-content;gap:8px;align-items:start;margin:5px 0;padding:6px 8px}
+body.demo-mode #think .demo-steps .L .e{font-size:20px}
+body.demo-mode #think .demo-steps .L em{font-size:10px}
+body.demo-mode #think .demo-steps small{display:block;color:var(--brown);font:600 12px/1.35 var(--font);margin-top:3px}
+body.demo-mode #think .found{flex:none;margin:0 0 7px;padding:9px 11px;text-align:left;border-radius:12px;font:800 clamp(18px,3vw,26px)/1.13 var(--font);animation:none}
+body.demo-mode #think .demo-think-head h2{font-size:clamp(18px,3vw,27px)}
+body.demo-mode #think .demo-think-head .sub{margin-bottom:6px}
+.demo-forecast-readout{display:flex;align-items:baseline;gap:3px 14px;flex-wrap:wrap;margin:5px 0;padding:7px 10px;background:#fff2df;border:1px solid #e8c7a2;border-radius:9px;text-align:left;color:#542713;font:650 13px/1.3 var(--font)}
+.demo-forecast-readout b{font:800 clamp(17px,3vw,24px)/1.15 var(--font)}
+.demo-log{margin:5px 0 7px;padding:7px 9px;border-radius:8px;background:#2e2822;color:#fff4db;text-align:left}
+.demo-log b{font:700 12px var(--font)}
+.demo-log pre{margin:4px 0 0;font:500 11px/1.35 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.demo-raw{margin:6px 0;text-align:left;color:#542713;font:600 12px/1.3 var(--font)}
+.demo-raw summary{padding:6px 7px;background:#f0e5d0;border-radius:6px;cursor:pointer;font-weight:800}
+.demo-raw label{display:block;margin:6px 0}
+.demo-raw select{font:inherit;margin-left:4px}
+.demo-raw table{width:100%;border-collapse:collapse;font:500 11px/1.2 ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.demo-raw td,.demo-raw th{padding:4px 3px;text-align:right;border-bottom:1px solid #e7d8bd}
+.demo-raw td:first-child,.demo-raw th:first-child{text-align:left}
+.demo-raw caption{text-align:left;padding:4px 0;font:600 11px var(--font)}
+body.demo-mode #think .found .allocation{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:5px}
+body.demo-mode #think .found .allocation span{font:700 13px/1.15 var(--font);color:#542713;background:#fff2df;padding:4px 7px;border-radius:7px;white-space:nowrap}
+body.demo-mode #res{width:min(570px,calc(100vw - 28px))}
+body.demo-mode .demo-score{display:flex;justify-content:center;gap:20px;margin:9px 0}
+body.demo-mode .demo-score div{display:grid;gap:2px;min-width:0}
+body.demo-mode .demo-score b{font-size:27px}
+body.demo-mode .demo-score span{font-size:12px;color:var(--mut)}
+@media(max-width:600px){body.demo-mode #demo-controls{left:10px;bottom:10px}body.demo-mode #think{padding:10px 9px}body.demo-mode #think .demo-steps .L{grid-template-columns:22px minmax(0,1fr)}body.demo-mode #think .demo-steps .L em{display:none}}
+</style>
 </head>
 <body>
 <canvas id="map"></canvas><div id="tip"></div>
+<div class="card" id="demo-controls">
+  <strong>Murmstral</strong>
+  <small id="demo-note" aria-live="polite">20 November 2026 · Recorded ERCOT replay</small>
+  <div id="demo-onboarding">
+    <p>Each marker represents an ERCOT zone. Timestral forecasts the next 24 hours of demand.</p>
+    <div class="keys"><span><i></i>Red MAX · simulated limit</span><span><i class="band-key"></i>Blue · forecast uncertainty</span></div>
+    <p>Mistral uses the forecast to place three 500 MW reserves. Then we reveal the measured demand.</p>
+  </div>
+  <button id="demo-action" type="button" disabled>Replay Mistral's plan</button>
+</div>
+<div class="card" id="demo-map-label"><b>Dallas · North Central</b><span id="demo-dallas-numbers"></span></div>
 <div id="bar"><i id="barfill" style="width:0"></i></div>
 <div id="ctx"><div class="box">
   <div class="beat"><div class="ill">📅⚡</div><h2 id="ctxd">A real day in Texas.</h2><p>Gauge past the red line = <b>blackout</b>. Texas has its own grid: nobody can help.</p></div>
@@ -266,6 +331,7 @@ body.idle #crowd{left:50%;bottom:auto;top:14px;transform:translateX(-50%)}
 <script>
 (function(){
 const $ = id => document.getElementById(id);
+const DEMO = location.pathname === "/demo" || location.pathname === "/demo/";
 const TX = [[-103.04,36.5],[-100.0,36.5],[-100.0,34.56],[-99.7,34.4],[-99.4,34.45],[-99.2,34.33],[-98.95,34.2],[-98.6,34.15],[-98.1,34.13],[-97.95,33.88],[-97.6,33.9],[-97.2,33.75],[-96.9,33.95],[-96.6,33.85],[-96.4,33.75],[-96.0,33.85],[-95.5,33.88],[-95.2,33.95],[-94.8,33.75],[-94.48,33.64],[-94.04,33.55],
  [-94.04,33.0],[-94.04,31.99],[-93.8,31.6],[-93.55,31.2],[-93.6,30.6],[-93.72,30.1],[-93.84,29.7],[-94.4,29.55],[-94.75,29.35],[-95.1,29.1],[-95.5,28.8],[-96.2,28.5],[-96.8,28.15],[-97.0,27.85],[-97.25,27.5],[-97.38,27.0],[-97.4,26.5],[-97.15,25.95],
  [-97.5,25.88],[-97.7,26.03],[-98.3,26.2],[-99.1,26.5],[-99.3,26.9],[-99.5,27.5],[-99.85,27.8],[-100.3,28.3],[-100.6,28.9],[-100.8,29.3],[-101.4,29.77],[-102.0,29.8],[-102.4,29.78],[-102.7,29.6],[-102.9,29.2],[-103.15,28.98],[-103.5,29.15],[-103.8,29.3],
@@ -311,6 +377,7 @@ function resize(){
   island=new Path2D(); ISL.forEach(([x,y],i)=>i?island.lineTo(x,y):island.moveTo(x,y)); island.closePath();
   for(const id of ZIDS) cityS[id]=toS(CITY[id][0],CITY[id][1]);
   buildMasks(); buildObjects(); buildStatic(); buildBg(); drawUsa();
+  if(DEMO && document.body.classList.contains('demo-preview')) positionDemoMapLabel();
   const r=rng(3); waves=[]; for(let i=0;i<70;i++) waves.push({x:r()*W,y:r()*H,p:r()*6,s:.4+r()*.8});
   leaves=[]; for(let i=0;i<26;i++) leaves.push({x:r()*W,y:r()*H,p:r()*6,c:r()<.5?'#7cc35a':'#e8c95a'});
 }
@@ -519,8 +586,8 @@ const LAYERS=[
   ['human','🧑','Human approval','Nothing touches the real grid without a yes']];
 const stepsOf=k=>((mInfo&&mInfo.steps)||[]).filter(st=> k==='nego' ? (st.agent==='drafter'||st.agent==='critic_allocation') : st.agent===k);
 const pickTxt=p=>{ const c={}; p.forEach(z=>c[z]=(c[z]||0)+1); return Object.entries(c).map(([z,n])=>`🔋 ${CITY[z][2]}${n>1?' ×'+n:''}`).join(' · '); };
-function think(){ phase='think'; drawVs(); say('🤔 Votes closed. What does Mistral say?'); $('think').classList.add('on'); thinkTick(0); try{ SimIntro.sfx('ding'); }catch(_){} }
-function thinkTick(e){ const done=!!(mInfo&&mInfo.done), ok=done&&mInfo.ok, k=done ? LAYERS.length : 0, showF=done;
+function think(){ phase='think'; drawVs(); say(DEMO ? 'How did Mistral decide?' : '🤔 Votes closed. What does Mistral say?'); $('think').classList.add('on'); thinkTick(0); try{ SimIntro.sfx('ding'); }catch(_){} }
+function thinkTick(e){ if(DEMO){ renderDemoSteps(e); return; } const done=!!(mInfo&&mInfo.done), ok=done&&mInfo.ok, k=done ? LAYERS.length : 0, showF=done;
   const key=k+'|'+done+'|'+showF; if(key===thinkKey) return; thinkKey=key;
   const em=id=>{ if(!done) return ''; if(!ok) return id==='human'?'':'offline'; if(id==='human') return 'awaiting approval';
     const L=stepsOf(id); if(!L.length) return ''; const ms=L.reduce((a,x)=>a+(x.ms||0),0), md=(L.find(x=>x.model&&x.model!=='rule')||L[0]).model||'';
@@ -532,6 +599,35 @@ function thinkTick(e){ const done=!!(mInfo&&mInfo.done), ok=done&&mInfo.ok, k=do
     `<div class="found ${showF?'on':''}">${!done?'' : ok ? (mPick.length?`🤖 ${mInfo.model === 'rule' ? 'Fallback plan' : 'Mistral proposes'}: ${pickTxt(mPick)}`:'🤖 No battery needed today')+(mInfo.rationale?`<small>« ${mInfo.rationale} »</small>`:'')
       : `🤖 ${pickTxt(mPick)}<small>Agents offline (${mInfo.note||'no link'}): Timestral forecast rule, top 3 of the blue band</small>`}</div>`;
   if(showF) try{ SimIntro.sfx('coin'); }catch(_){} }
+function renderDemoSteps(elapsed){
+  const done=!!mInfo?.done;
+  const active=done ? LAYERS.length : Math.min(LAYERS.length-1,1+Math.floor(elapsed/0.62));
+  const key='demo-'+active+'-'+done;
+  if(thinkKey===key) return;
+  thinkKey=key;
+  const detail=[
+    ['Define the task','Mistral Large sets the objective: distribute three 500 MW reserves across eight ERCOT zones.'],
+    ['Read the inputs','ClickHouse supplies historical demand and weather. Each simulated capacity limit is 95% of the zone’s highest demand in the previous seven days.'],
+    ['Forecast the next 24 hours','Timestral-123M gives an hourly median and q10-q90 band for each zone. Dallas illustrates why uncertainty matters: median peak 14,697 MW, upper band up to 15,398 MW, limit 14,921 MW.'],
+    ['Check yesterday’s forecast','Mean percentage error was 3.2% versus 7.0% for the same-hour-last-week baseline. The observed load fell inside the band for 86.5% of the checked zone-hour observations. The critic accepted the forecast.'],
+    ['Compare reserve allocations','First draft: two reserves in Houston and one in Dallas. The critic showed that moving Houston’s second reserve to Midland could cut 339 MW of projected shortfall at a cost of 37 MW in Houston. On the next draft, it flagged a larger projected gain in Dallas (478 MW versus 339 MW in Midland). The final plan keeps one reserve in each of Houston, Dallas and Austin.'],
+    ['Hand off the proposal','The recorded passage stopped awaiting human approval. The reveal below evaluates its proposal in the simulation.']
+  ];
+  const rows=LAYERS.map(([id,icon],i)=>{
+    const recorded=stepsOf(id);
+    const duration=recorded.reduce((sum,step)=>sum+step.ms,0);
+    const time=done&&duration>0 ? demoDuration(duration) : '';
+    return `<div class="L ${i<active?'on':''} ${i===active-1&&!done?'run':''}"><div class="e">${icon}</div><div><b>${detail[i][0]}</b><small>${i<active?detail[i][1]:''}</small></div><em>${time}</em></div>`;
+  }).join('');
+  const allocation=mPick.map(z=>`<span>${CITY[z][2]} +500 MW</span>`).join(' ');
+  $('think').innerHTML=`<div class="demo-think-head"><h2>${done?'Forecast and reserve plan':'How Mistral chooses the reserves'}</h2><div class="sub">Recorded run · 20 November 2026</div></div>`+
+    (done?`<div class="found on"><b>Mistral proposes</b><div class="allocation">${allocation}</div></div>`:'')+
+    `<div class="demo-steps" tabindex="0" aria-label="Recorded decision steps">${done?demoPeak(false)+demoLog()+demoRawMarkup(false):''}${rows}</div>`;
+  if(done){
+    wireDemoRaw($('think'),false);
+    try{SimIntro.sfx('coin');}catch(_){}
+  }
+}
 function strike(){ phase='vote'; setSteps(2); shakeT=performance.now(); flashT=shakeT; const r=risky();
   $('bi').textContent= r.length>=4?'🚨':'⚡'; $('bh').textContent= r.length ? `${r.length} cit${r.length>1?'ies':'y'} over the line!` : 'Quiet day… ?';
   $('bp').innerHTML= `📱 Place your <b>${NRES} batteries 🔋</b>: Mistral answers after you`;
@@ -544,6 +640,7 @@ function reveal(){ phase='reveal'; setSteps(3); say('⚡ The real day hits…');
   const order=ZIDS.slice().sort((a,b)=>cityS[a][0]-cityS[b][0]); order.forEach((z,i)=>popAt[z]=REV+2.2+i*.35);
 }
 function showResult() {
+  if(DEMO){ showDemoResult(); return; }
   const roomOut = fails.length, otherOut = aiFails.length, crowd = pick.length > 0 && crowdPick().length > 0;
   const m = mInfo || {}, opponent = m.ok && m.model !== 'rule' ? 'Mistral' : 'Fallback rule';
   const saves = (own, opposite) => opposite.filter(z => !own.includes(z));
@@ -570,7 +667,14 @@ function tick(now){ const s=(now-t0)/1000; if(phase==='idle') return 0;
   if(phase==='calm' && s>=DUR.vote) strike();
   else if(phase==='vote' && s>=DUR.think) think();
   else if(phase==='think' && s>=REV) reveal();
-  if(phase==='think') thinkTick(s-DUR.think);
+  if(phase==='think'){
+    if(DEMO && !mInfo && s>=3.2){
+      setMistral(demoReplay.result);
+      $('demo-action').textContent='Reveal real demand';
+      $('demo-action').disabled=false;
+    }
+    thinkTick(s-(DEMO?0:DUR.think));
+  }
   if(phase==='reveal' && s>=REV+2.2+8*.35+.5 && !$('res').classList.contains('on')) showResult();
   { const on=phase==='calm', k=on?Math.min(2,Math.floor(s/(DUR.vote/3))):-1; $('ctx').classList.toggle('off',!on);
     document.querySelectorAll('#ctx .beat').forEach((b,i)=>b.classList.toggle('on',i===k)); document.querySelectorAll('#ctx .dots i').forEach((b,i)=>b.classList.toggle('on',i===k)); }
@@ -578,7 +682,7 @@ function tick(now){ const s=(now-t0)/1000; if(phase==='idle') return 0;
     cd.textContent= L>0? Math.ceil(L) : ''; cd.classList.toggle('hurry', phase==='vote' && L<=5 && L>0); }
   $('barfill').style.width=(phase==='calm'?100-s/DUR.vote*100 : phase==='vote'?100-(s-DUR.vote)/(DUR.think-DUR.vote)*100 : 0)+'%';
   $('hh').textContent=fmtDate(day.date).replace(/ 20\d\d$/,'').toUpperCase();
-  $('hs').textContent= phase==='calm'?'Mistral AI forecast' : phase==='vote'?`⏱ ${Math.max(0,Math.ceil(DUR.think-s))} s to place your batteries` : phase==='think'?'Mistral agents at work…' : s<REV+2.2?'The real day plays out…':'Real ERCOT data';
+  $('hs').textContent= phase==='preview'?'Timestral forecast':phase==='calm'?'Mistral AI forecast' : phase==='vote'?`⏱ ${Math.max(0,Math.ceil(DUR.think-s))} s to place your batteries` : phase==='think'?'Mistral agents at work…' : s<REV+2.2?'The real day plays out…':'Real ERCOT data';
   for(const z in popAt){ if(!popped[z] && s>=popAt[z]){ popped[z]=now; const [x,y]=cityS[z];
     if(fails.includes(z)){ shakeT=now; burst(x,y-U*3,'spark'); burst(x,y-U*2,'smoke'); } else if(pick.includes(z)||Z[z].a>1) burst(x,y-U*6,'conf'); } }
   return s; }
@@ -586,20 +690,22 @@ async function pollVotes(){ const v=await api('api/votes'); if(!v) return; $('pl
   if(phase!=='vote') return; counts=v.count||{}; voteSlots=v.slots||{}; players=v.players||0;
   const np=crowdPick(); for(const z of np) if(!pick.includes(z)) dropAt[z]=performance.now(); pick=np; drawVs(); }
 /* panneau « la salle contre l'IA » : votes du public par ville (barres) et les 3 villes que l'IA (prévision Timestral) choisirait (🤖) */
-function drawVs(){ const on=phase==='vote'||phase==='think'||phase==='reveal'; $('vs').classList.toggle('on',on); if(!on||!day) return;
+function drawVs(){ if(DEMO) return; const on=phase==='vote'||phase==='think'||phase==='reveal'; $('vs').classList.toggle('on',on); if(!on||!day) return;
   const mx=Math.max(1,...ZIDS.map(z=>counts[z]||0)), cp=crowdPick(), shown=phase==='reveal';
   $('vsr').innerHTML=ZIDS.slice().sort((a,b)=>Z[b].hi-Z[a].hi).map(z=>`<div class="r ${cp.includes(z)?'top':''}"><span class="n">${cp.includes(z)?'🔋 ':''}${CITY[z][2]}</span><span class="bar"><i style="width:${(counts[z]||0)/mx*100}%"></i></span><b>${counts[z]||0}</b><span class="ai">${shown&&nb(z,mPick)?'🤖'+(nb(z,mPick)>1?'²':''):''}</span></div>`).join('');
   const room=`<b>👥 Room</b> → ${cp.length?pickTxt(cp):'…'}`;
   $('vsf').innerHTML= shown ? `${room}<br><b>🤖 Mistral</b> → ${mPick.length?pickTxt(mPick).replace(/🔋 /g,''):'no battery'}` : phase==='think' ? `${room}<br><b>🤖 Mistral</b> → thinking…` : `${room}<br>🤖 Mistral answers <b>after</b> the vote. 📱 Vote!`; }
-setInterval(pollVotes,1000);
-setInterval(async()=>{ const r=await api('api/round'); if(r){ srv=r; follow(r); } },1000);
+if(!DEMO){
+  setInterval(pollVotes,1000);
+  setInterval(async()=>{ const r=await api('api/round'); if(r){ srv=r; follow(r); } },1000);
+}
 
 /* ---------- jauge d'une ville : demande prévue vs capacité (même dessin que l'intro sim-intro.js) ----------
    tube blanc cerclé de brun, remplissage = pointe prévue (vraie pointe à la révélation), trait rouge MAX = capacité, 500 MW par batterie */
 const G0=.7, G1=1.2;
 function gaugeBox(x,y){ const w=U*3.8, h=U*15; return {x, y, w, h, top:y-h}; }
 function gauge(z,x,y,now,s){ const {w,h,top}=gaugeBox(x,y), gy=v=>y-clamp((v-G0)/(G1-G0),0,1)*h, q=Z[z], res=pick.includes(z) && phase!=='calm' && phase!=='idle', o=Math.max(2,U*.5);
-  if(phase==='calm'){ const k=.5+.5*Math.sin(now/260); ctx.fillStyle=`rgba(255,240,150,${.25+.35*k})`; rrect(x-w/2-o*3,top-o*3,w+o*6,h+o*6,w); ctx.fill(); }
+  if(phase==='calm'||(DEMO&&phase==='preview'&&z==='NCENT')){ const k=.5+.5*Math.sin(now/260); ctx.fillStyle=`rgba(255,240,150,${.25+.35*k})`; rrect(x-w/2-o*3,top-o*3,w+o*6,h+o*6,w); ctx.fill(); }
   ctx.fillStyle='rgba(40,25,10,.3)'; rrect(x-w/2-o+2,top-o+4,w+o*2,h+o*2,w); ctx.fill();
   ctx.fillStyle='#5b4330'; rrect(x-w/2-o,top-o,w+o*2,h+o*2,w); ctx.fill();
   ctx.fillStyle='#fffaf0'; rrect(x-w/2,top,w,h,w/2); ctx.fill();
@@ -739,7 +845,7 @@ function setMode(r){ const n=r.online??r.players??0;
 $('aStop').onclick=()=>{ if(confirm('Stop the game and go back to the lobby?')) admin('stop'); };
 const playIntro=()=>SimIntro.play({sound:true});
 $('help').onclick=playIntro;
-addEventListener('keydown',e=>{ if(e.key==='h'||e.key==='H'||e.key==='?'||e.key==='i') playIntro(); else if(e.key==='Escape'){ SimIntro.close(); if(mode==='intro'){ ready=true; setLobby(true); } } });
+addEventListener('keydown',e=>{ if(DEMO) return; if(e.key==='h'||e.key==='H'||e.key==='?'||e.key==='i') playIntro(); else if(e.key==='Escape'){ SimIntro.close(); if(mode==='intro'){ ready=true; setLobby(true); } } });
 
 /* ---------- survol d'une ville ---------- */
 cv.addEventListener('mousemove',ev=>{ let best=null,bd=(U*9)**2; for(const z of ZIDS){ const d=(cityS[z][0]-ev.clientX)**2+(cityS[z][1]-ev.clientY)**2; if(d<bd){bd=d;best=z;} }
@@ -750,8 +856,118 @@ cv.addEventListener('mousemove',ev=>{ let best=null,bd=(U*9)**2; for(const z of 
 addEventListener('resize',resize);
 let lastS=0; function frame(now){ lastS=tick(now); draw(now,lastS); requestAnimationFrame(frame); }
 setInterval(()=>{ if(document.visibilityState!=='visible') tick(performance.now()); },500);  // onglet caché : la partie avance quand même
+let demoReplay=null;
+function positionDemoMapLabel(){
+  const [x,y]=cityS.NCENT;
+  const gauge=gaugeBox(x+U*5.4,y+U);
+  const label=$('demo-map-label');
+  const width=label.offsetWidth;
+  const left=gauge.x+gauge.w*2+14;
+  label.style.left=Math.max(10,left+width>W-12 ? gauge.x-width-gauge.w-16 : left)+'px';
+  label.style.top=Math.max(65,gauge.top-8)+'px';
+}
+const demoNumbers=new Intl.NumberFormat('en-US',{maximumFractionDigits:1});
+function demoDuration(ms){return ms<100 ? ms+' ms' : (ms/1000).toFixed(1)+' s';}
+const texasClock=new Intl.DateTimeFormat('en-GB',{timeZone:'America/Chicago',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+function demoHour(row){return texasClock.format(new Date(row.time))+' CT';}
+function demoPeak(showActual){
+  const rows=demoReplay.hourly.NCENT;
+  const forecast=rows.reduce((best,row)=>row.median>best.median?row:best);
+  if(!showActual) return `<div class="demo-forecast-readout"><b>Dallas forecast peak ${demoNumbers.format(forecast.median)} MW</b><span>${demoHour(forecast)} · q10 ${demoNumbers.format(forecast.q10)} / q90 ${demoNumbers.format(forecast.q90)} MW at that hour</span></div>`;
+  const actual=rows.reduce((best,row)=>row.actual>best.actual?row:best);
+  return `<div class="demo-forecast-readout"><b>Dallas observed peak ${demoNumbers.format(actual.actual)} MW</b><span>${demoHour(actual)} · Timestral forecast ${demoNumbers.format(actual.median)} MW at that hour</span></div>`;
+}
+function demoLog(){
+  const stages=demoReplay.result.steps;
+  const duration=id=>demoDuration(stages.filter(s=>s.agent===id).reduce((total,step)=>total+step.ms,0));
+  const allocation=Object.fromEntries(mPick.map(z=>[CITY[z][2],nb(z,mPick)*UNIT_MW]));
+  const lines=[
+    'orchestrator  '+stages.find(s=>s.agent==='orchestrator').model+'  '+duration('orchestrator'),
+    'data          ClickHouse  '+duration('data'),
+    'forecast      Timestral-123M  8 zones × 24 hours  stored forecast',
+    'allocation    '+JSON.stringify(allocation)+' MW'
+  ];
+  return `<div class="demo-log"><b>Recorded run output</b><pre>${lines.join('\n')}</pre></div>`;
+}
+function demoRawMarkup(showActual){
+  const options=ZIDS.map(z=>`<option value="${z}"${z==='NCENT'?' selected':''}>${CITY[z][2]}</option>`).join('');
+  return `<details class="demo-raw"><summary>${showActual?'Raw forecast and observed demand':'Raw Timestral forecast'}</summary><label>Zone <select>${options}</select></label><div class="demo-raw-table"></div></details>`;
+}
+function wireDemoRaw(root,showActual){
+  const raw=root.querySelector('.demo-raw'), select=raw.querySelector('select');
+  const render=()=>{
+    const rows=demoReplay.hourly[select.value];
+    const html=rows.map(row=>`<tr><td>${demoHour(row)}</td><td>${demoNumbers.format(row.q10)}</td><td>${demoNumbers.format(row.median)}</td><td>${demoNumbers.format(row.q90)}</td>${showActual?`<td>${demoNumbers.format(row.actual)}</td>`:''}</tr>`).join('');
+    raw.querySelector('.demo-raw-table').innerHTML=`<table><caption>Hourly demand in MW, shown to one decimal place</caption><thead><tr><th>Hour</th><th>q10</th><th>Median</th><th>q90</th>${showActual?'<th>Observed</th>':''}</tr></thead><tbody>${html}</tbody></table>`;
+  };
+  select.addEventListener('change',render);
+  render();
+}
+function resetDemo(){
+  loadDay(0,demoReplay);
+  startRound();
+  phase='preview';
+  document.body.classList.add('demo-preview');
+  const d=demoReplay.zones.NCENT;
+  const mw=n=>Math.round(n).toLocaleString('en-US')+' MW';
+  $('demo-dallas-numbers').textContent='Median peak '+mw(d.m)+' · MAX '+mw(d.cap)+'. The upper forecast reaches '+mw(d.q90)+', so Dallas could cross the limit.';
+  positionDemoMapLabel();
+  $('demo-action').textContent="Replay Mistral's plan";
+  $('demo-action').disabled=false;
+  say('Timestral forecast · Could Dallas cross MAX?');
+}
+function showDemoResult(){
+  const baseline=ZIDS.filter(z=>!holds(z,[]));
+  const saved=baseline.filter(z=>!fails.includes(z));
+  const mw=n=>Math.round(n).toLocaleString('en-US')+' MW';
+  const lines=saved.map(z=>`<div class="verdict-evidence"><b>${CITY[z][2]} stays powered</b><span>Peak demand ${mw(Z[z].raw.a)} · limit ${mw(Z[z].raw.cap)} · with reserve ${mw(capacityWith(z,pick))}</span></div>`).join('');
+  $('rl').textContent='Simulated verdict · '+fmtDate(day.date);
+  $('rh').textContent=saved.length ? `${saved.length} ${saved.length===1?'zone':'zones'} saved` : 'No outages avoided';
+  $('rt').innerHTML=demoPeak(true)+`<div class="demo-score"><div><b>${baseline.length}</b><span>Outages without reserves</span></div><div><b>${fails.length}</b><span>Outages with Mistral</span></div></div>${lines}`+
+    (fails.length?`<div class="agents">Still out: ${fails.map(z=>`${CITY[z][2]} (${mw(Z[z].raw.a)} demand vs ${mw(capacityWith(z,pick))} limit)`).join(', ')}</div>`:'')+
+    `<div class="agents">Houston stayed below its limit even without its reserve. The verdict uses the day’s observed demand and the game’s simulated limits.</div>`+demoRawMarkup(true);
+  wireDemoRaw($('res'),true);
+  say('Real demand revealed');
+  $('res').classList.add('on');
+  $('demo-action').textContent='Replay from forecast';
+  $('demo-action').disabled=false;
+}
+async function bootDemo(){
+  document.body.classList.add('demo-mode');
+  phase='idle';
+  const action=$('demo-action');
+  try{
+    const reply=await fetch('/sim-demo-data.json');
+    if(!reply.ok) throw Error('Replay unavailable');
+    demoReplay=await reply.json();
+    if(!demoReplay.result?.ok || !ZIDS.every(z=>demoReplay.zones[z] && demoReplay.hourly?.[z]?.length===24)) throw Error('Incomplete replay');
+  }catch(_){
+    $('demo-note').textContent='Replay unavailable. Reload the page to retry.';
+    return;
+  }
+  resetDemo();
+  action.onclick=()=>{
+    if(phase==='preview'){
+      document.body.classList.remove('demo-preview');
+      SimIntro.unlock();
+      action.disabled=true;
+      action.textContent='Replaying agent steps…';
+      t0=performance.now();
+      think();
+    }else if(phase==='think' && mInfo?.done){
+      action.disabled=true;
+      action.textContent='Revealing real demand…';
+      REV=(performance.now()-t0)/1000;
+      reveal();
+    }else if(phase==='reveal'){
+      resetDemo();
+    }
+  };
+}
 resize(); loadDay(0);
-liveGrid().finally(()=>{ api('api/round').then(r=>{ srv=r; follow(r); }); }); requestAnimationFrame(frame);
+if(DEMO) bootDemo();
+else liveGrid().finally(()=>{ api('api/round').then(r=>{ srv=r; follow(r); }); });
+requestAnimationFrame(frame);
 })();
 </script>
 </body>

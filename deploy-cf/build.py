@@ -11,7 +11,8 @@ SRC = os.path.join(HERE, "..", "mockup")
 FILES = {"sim-carte.html": "text/html; charset=utf-8", "sim-mobile.html": "text/html; charset=utf-8",
          "sim-days.js": "text/javascript; charset=utf-8", "sim-core.js": "text/javascript; charset=utf-8",
          "sim-onboard.js": "text/javascript; charset=utf-8", "sim-intro.js": "text/javascript; charset=utf-8",
-         "sim-valider.html": "text/html; charset=utf-8"}
+         "sim-valider.html": "text/html; charset=utf-8",
+         "sim-demo-data.json": "application/json; charset=utf-8"}
 
 # SIM_MOBILE_SRC : prendre la page téléphone ailleurs (ex. la fenêtre de claude-10 qui la tient)
 OVERRIDE = {"sim-mobile.html": os.environ.get("SIM_MOBILE_SRC")}
@@ -156,8 +157,10 @@ export default {
     const p = new URL(req.url).pathname;
     if (p === "/" || p === "/index.html") return Response.redirect(new URL("/sim-carte.html", req.url).toString(), 302);
     if (p.startsWith("/api/") || p === "/_relay") return env.ROOM.get(env.ROOM.idFromName("salle-v2")).fetch(req);
-    const a = ASSETS[p];
-    if (a) return new Response(a[0], { headers: { "Content-Type": a[1], "Cache-Control": "no-cache" } });
+    if (p === "/demo/" && (req.method === "GET" || req.method === "HEAD")) return Response.redirect(new URL("/demo", req.url).toString(), 302);
+    if ((p === "/demo" || p === "/sim-demo-data.json") && req.method !== "GET" && req.method !== "HEAD") return new Response(null, {status: 405, headers: {Allow: "GET, HEAD"}});
+    const a = ASSETS[p === "/demo" ? "/sim-carte.html" : p];
+    if (a) return new Response(req.method === "HEAD" ? null : a[0], { headers: { "Content-Type": a[1], "Cache-Control": "no-cache" } });
     return J({ error: "not found" }, 404);
   },
 };
