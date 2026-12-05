@@ -7,6 +7,7 @@ Every number below comes from ClickHouse or from the pre-registered test (`docs/
 - [ ] The demo screen really calls `/api/grid/day` (at 13:20 no game page did: they used synthetic data).
 - [ ] `/api/health` shows `mistral: true` and `langfuse: true` on the demo server.
 - [ ] One orchestrator run on a November 2026 day ends with a proposal, and its Langfuse trace opens.
+- [ ] In that run the drafter step shows `mistral-large-latest`, not `rule` (at 14:05 it fell back to `rule`: if so, say "the orchestrator is Mistral Large" and do not credit the drafter to it).
 - [ ] The Langfuse tab and the ClickHouse SQL console are already open, logged in.
 - [ ] The demo day has a backup file in `data/grid/` (used if ClickHouse is unreachable).
 
