@@ -408,27 +408,27 @@ def _():
         eq(len(j["zones"]), 8, p.name)
 
 
-@check("8", "ClickHouse coupé : la route sert le fichier de secours (200, source), 2010-01-01 → 503")
+@check("8", "ClickHouse coupé (hôte 127.0.0.1:9) : 200 « fichier de secours », date sans fichier ou piégée → 503")
 def _():
     if not (ROOT / "data" / "grid" / "2021-02-15.json").exists():
         raise Todo("secours pas encore exporté")
-    from ahead import store
-    import server
-    orig = store.grid_day
-
-    def panne(*a, **k):
-        raise RuntimeError("wifi coupé")
-    store.grid_day = panne
-    try:
-        r = app().get("/api/grid/day?date=2021-02-15")
-        eq(r.status_code, 200, "statut")
-        eq(r.json()["source"], "fichier de secours")
-        eq(len(r.json()["zones"]), 8, "zones")
-        eq(app().get("/api/grid/day?date=2010-01-01").status_code, 503, "date inconnue hors ligne")
-    finally:
-        store.grid_day = orig
+    env = dict(os.environ, CLICKHOUSE_HOST="127.0.0.1", CLICKHOUSE_PORT="9", WARMUP="0")
+    code = (
+        "from fastapi.testclient import TestClient; import server, json\n"
+        "c = TestClient(server.app, raise_server_exceptions=False); o = {}\n"
+        "for d in ('2021-02-15', '2019-08-12', '2020-05-12', '2010-01-01', '../../server', '2021-02-15/../../x'):\n"
+        "    r = c.get('/api/grid/day?date=' + d)\n"
+        "    o[d] = [r.status_code, r.json().get('source') if r.status_code == 200 else None]\n"
+        "print('JSON' + json.dumps(o))")
+    p = subprocess.run([str(ROOT / ".venv/bin/python"), "-c", code], capture_output=True, text=True, env=env, timeout=120)
+    o = json.loads(p.stdout.split("JSON", 1)[1])
+    for d in ("2021-02-15", "2019-08-12", "2020-05-12"):
+        eq(o[d], [200, "fichier de secours"], d)
+    for d in ("2010-01-01", "../../server", "2021-02-15/../../x"):
+        eq(o[d][0], 503, d)
     r = app().get("/api/grid/day?date=2021-02-15")
-    eq(r.json().get("source"), "clickhouse", "retour en ligne")
+    eq(r.status_code, 200, "retour en ligne")
+    assert r.json().get("source") != "fichier de secours", "sert le secours alors que ClickHouse répond"
 
 
 # ---------------------------------------------------------------- étape 9 (facultative)
