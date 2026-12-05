@@ -43,3 +43,14 @@ Captures (1440 px de large et mobile 390 px) dans `captures/`. Tokens prêts à 
 - Labels en Space Mono majuscules (`ZONE NORTH · 18:00`), titres en Inter 500 serré qui finissent par un point.
 - Aucune ombre, rayons ≤ 6 px, cloisons de 1 px entre les panneaux.
 - Ne pas copier le logo Mistral ni ses images : s'en inspirer.
+
+## Référence retenue par l'équipe (5 déc., 12 h 30) : la carte pixel art
+`captures/reference-carte-usa-pixel.png` : carte des États-Unis en pixel art façon carte du monde de jeu vidéo (Super Mario World) : mer bleue avec vagues pixel, terre avec un **bord épais ombré** en dessous, routes claires qui relient des **points de niveau** (ovales colorés), monuments en sprites.
+
+Ce qu'on en garde, aux couleurs Mistral :
+- mer bleue Mistral `#0082E6` + vagues `#55B3FB` ; terre crème `#F2F1E8`, désert de l'Ouest jaune `#FFE8A2` ; bord ombré `#545248` ;
+- **zoom États-Unis → Texas** à l'ouverture ;
+- les **8 zones ERCOT = 8 points de niveau** ; leur couleur suit la tension prévue (vert `#3AA475` → jaune → orange → rouge `#E61300`) ;
+- sprites : gratte-ciel (Dallas, Houston), Alamo (San Antonio), éoliennes qui tournent (Ouest), panneaux solaires (Far West), derricks.
+
+Maquette : `mockup/carte-texas.html` (branchée sur `mockup/sim-core.js` de Moss'Ab : mêmes zones, scénarios, méthodes et score). Paramètres d'URL : `?tx` (ouvre zoomé), `&s=heat|wind|storm`, `&reveal`. Capture : `captures/maquette-carte-texas.png`.
