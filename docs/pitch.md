@@ -68,6 +68,10 @@ Back to the game. Approve the plan (or let the room choose a zone), then reveal 
 
 Not the test days: 1 November to 2 December 2026, after its release on 15 October 2026. The champion configuration was chosen on July–October 2026 and written down before the test (`docs/prereg-texas.md`). The 2019–2021 days in the game are for the story, not for the score.
 
+## You score a holdout released at judging time. Can you run on it?
+
+The rule says: "We also score you on a holdout we only release at judging time." The forecast step takes a date and the series up to the evening before, nothing else: `scripts/forecast_day.py <date>` writes the 24 hourly values with their band to ClickHouse, and the SQL view scores them once the real values are loaded. It needs Timestral installed on the machine that runs it. Check before judging that this command runs on the demo machine; do not promise it otherwise.
+
 ## Is the weather leaking the future?
 
 No. The covariate is the temperature forecast issued the day before (Open-Meteo previous runs), not the observed temperature. With the observed temperature the error would be 4.10 % instead of 4.15 %.
