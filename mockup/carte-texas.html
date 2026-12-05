@@ -62,6 +62,13 @@ button:hover{border-color:var(--ink)}
   <div class="synth" id="src">Données synthétiques façon ERCOT · à brancher sur ClickHouse</div>
 </div>
 
+<div class="p" id="agents" style="left:16px;top:400px;width:360px;display:none">
+  <div class="lbl">Multi-agents · dernier passage</div>
+  <h2 id="ag-t" style="margin-top:4px">—</h2>
+  <div id="ag-steps" style="display:flex;gap:4px;flex-wrap:wrap"></div>
+  <div class="lbl" id="ag-meta" style="margin-top:8px"></div>
+</div>
+
 <div class="p" id="score">
   <div class="lbl">Erreur moyenne sur 6 h · 8 zones</div>
   <h2 style="margin-top:4px">Qui prévoit le mieux&nbsp;?</h2>
@@ -281,6 +288,15 @@ async function loadReal(){
   real=null; return false;
 }
 const mae=(a,b)=>a.reduce((s,v,i)=>s+Math.abs(v-b[i]),0)/a.length;
+async function loadRuns(){
+  for(const base of ['', 'http://localhost:3100']){
+    try{ const r=await fetch(base+'/api/grid/runs'); if(!r.ok) continue; const L=await r.json(); if(!L.length) continue; const x=L[0];
+      const col={human:'#101013',critic:'#fa500f',forecast:'#ff8204',data:'#0082e6',drafter:'#ffaf01',orchestrator:'#3aa475',human_decision:'#101013'};
+      $('ag-t').textContent=x.run_id+' · '+({approved:'approuvé',waiting_human:'en attente de l’humain',rejected:'refusé'}[x.dernier_statut]||x.dernier_statut);
+      $('ag-steps').innerHTML=x.agents.map(a=>`<span class="tag" style="background:${col[a]||'#6d6d78'}">${a}</span>`).join('');
+      $('ag-meta').textContent=`${x.etapes} étapes · ${x.tokens} tokens · ${x.cout_usd} $ · ${(x.duree_ms/1000).toFixed(1)} s · trace Langfuse`;
+      $('agents').style.display='block'; return; }catch(e){} }
+}
 function computeReal(){
   const ids=Object.keys(real).filter(k=>k!=='_meta');
   ids.forEach(id=>{ const r=real[id], peak=Math.max(...(revealed?r.act:r.f)); stress[id]=Math.max(0,Math.min(1,(peak/r.cap-0.85)/0.2)); });
@@ -296,7 +312,7 @@ function computeReal(){
 }
 function renderZoneReal(){
   const r=real[sel]; if(!r){ return; } const c=$('zc'), g=c.getContext('2d'), W=c.width, Hh=c.height;
-  $('zlbl').textContent=`Zone ${r.z.zone} · ${CITY[sel][2]}`; $('zname').textContent=`Charge ${REAL_DATE}, GW · capacité ${(r.cap/1000).toFixed(1)} GW`;
+  $('zlbl').textContent=`Zone ${r.z.zone} · ${CITY[sel][2]}`; $('zname').textContent=`Charge ${REAL_DATE}, GW · ${(real._meta.model||'').replace('mistralai/','')} · capacité ${(r.cap/1000).toFixed(1)} GW`;
   const G=v=>v/1000, past=r.hist.map(G), f=r.f.map(G), q10=r.q10.map(G), q90=r.q90.map(G), act=r.act.map(G), cap=G(r.cap);
   const all=[...past,...q10,...q90,...act,cap], lo_=Math.min(...all)*0.97, hi=Math.max(...all)*1.03, n0=past.length, N=n0+f.length;
   const X=i=>8+i*(W-16)/(N-1), Y=v=>Hh-10-(v-lo_)/(hi-lo_)*(Hh-20);
@@ -309,7 +325,7 @@ function renderZoneReal(){
   if(revealed) line([past[n0-1],...act],n0-1,'#101013',3,[6,5]);
   g.fillStyle='#101013'; g.fillRect(X(n0-1)-1,0,2,Hh); g.font='18px "Space Mono", monospace'; g.fillText('00:00',X(n0-1)+6,20);
   g.fillStyle='#e61300'; g.fillText('capacité',W-110,Y(cap)-6);
-  $('lg-dec').textContent='Timestral'; $('lg-dec').style.setProperty('--c','#fa500f'); $('lg-band').style.setProperty('--c','#ffaf01'); $('lg-act').style.setProperty('--c',revealed?'#101013':'#bfbcac');
+  $('lg-dec').textContent=(real._meta.model||'Timestral').replace('mistralai/',''); $('lg-dec').style.setProperty('--c','#fa500f'); $('lg-band').style.setProperty('--c','#ffaf01'); $('lg-act').style.setProperty('--c',revealed?'#101013':'#bfbcac');
 }
 function compute(){
   if(scen==='real'){ if(real) return computeReal(); }
@@ -352,7 +368,7 @@ function renderZone(){
 
 /* ---------- interface ---------- */
 const SC=[['normal','Journée normale','Journée normale. Cliquez une zone de la carte.'],...Object.entries(S.SCENARIOS).map(([k,v])=>[k,v.name,v.head])];
-SC.push(['real','Données réelles','Données réelles ERCOT : prévision Timestral à 24 h, stockée dans ClickHouse.']);
+SC.push(['real','Données réelles','Données réelles ERCOT : prévision Timestral-123M à 24 h, stockée dans ClickHouse.']);
 $('scen').innerHTML=SC.map(([k,n])=>`<button data-s="${k}" class="${k===scen?'on':''}">${n}</button>`).join('');
 $('scen').onclick=e=>{ const k=e.target.dataset.s; if(!k) return; scen=k; revealed=false; $('reveal').textContent='Révéler la réalité'; if(k==='real'&&!real){ $('news').textContent='Chargement des données réelles…'; loadReal().then(ok=>{ if(!ok){ $('news').textContent='Données réelles indisponibles ('+realErr+'). Lancez le serveur (port 3100).'; scen='normal'; [...$('scen').children].forEach(b=>b.classList.toggle('on',b.dataset.s==='normal')); $('src').textContent='Données synthétiques façon ERCOT'; } else { [...$('scen').children].forEach(b=>b.classList.toggle('on',b.dataset.s==='real')); $('news').textContent=SC.find(q=>q[0]==='real')[2]; setCrit(0); } compute(); }); return; }
   if(k!=='real') $('src').textContent='Données synthétiques façon ERCOT · à brancher sur ClickHouse';
@@ -385,7 +401,8 @@ function frame(now){
 }
 if(/[?&]tx\b/.test(location.search)) zoomStart=-1e9;      // ?tx : ouvrir directement sur le Texas
 resize(); compute(); requestAnimationFrame(frame);
-{ const q=new URLSearchParams(location.search), s=q.get('s');               // ?s=wind|heat|storm , ?reveal
+loadRuns();
+{ const q=new URLSearchParams(location.search), s=q.get('s')||(q.has('synth')?null:'real');               // ?s=wind|heat|storm , ?reveal
   if(s){ const b=[...$('scen').children].find(e=>e.dataset.s===s); if(b) b.click(); }
   if(q.has('reveal')) $('reveal').click(); }
 })();
