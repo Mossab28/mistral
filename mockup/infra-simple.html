@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le projet expliqué simplement</title>
+<style>
+  :root{
+    --bg:#f6f4ef; --card:#fff; --ink:#1c1b19; --mute:#6b6760; --line:#dedad1;
+    --ecran:#2f6fed; --ecran-bg:#eaf1ff;
+    --guichet:#1c1b19; --guichet-bg:#ecebe7;
+    --memoire:#d9a400; --memoire-bg:#fff6d6;
+    --prev:#e8590c; --prev-bg:#ffeadd;
+    --conseil:#d6336c; --conseil-bg:#ffe6ef;
+    --chef:#7a5af5; --chef-bg:#f0ecff;
+    --carnet:#0c8f6f; --carnet-bg:#e0f6ef;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:1000px;margin:0 auto;padding:28px 20px 80px}
+  h1{font-size:32px;line-height:1.15;margin:0 0 8px;letter-spacing:-.02em}
+  .sub{color:var(--mute);margin:0 0 22px;font-size:18px}
+  h2{font-size:23px;margin:0 0 6px;letter-spacing:-.01em}
+  .lead{color:#45423d;margin:0 0 18px}
+  section{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px;margin:0 0 18px}
+  .tag{display:inline-block;font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
+  em.vrai{font-style:normal;font-size:13px;color:var(--mute);display:block;margin-top:6px}
+
+  /* 3 questions */
+  .q3{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+  .q{flex:1 1 220px;border-radius:16px;padding:16px;border:2px solid}
+  .q .num{font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;opacity:.7}
+  .q b{display:block;font-size:20px;line-height:1.2;margin:4px 0 8px}
+  .q span{display:block;font-size:15px}
+  .arr{flex:0 0 22px;display:flex;align-items:center;justify-content:center;font-size:22px;color:#9a958b}
+  .under{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .under div{flex:1 1 280px;border-radius:14px;padding:12px 16px;border:2px dashed;font-size:15.5px}
+
+  .c-ecran{border-color:var(--ecran);background:var(--ecran-bg)}
+  .c-guichet{border-color:var(--guichet);background:var(--guichet-bg)}
+  .c-memoire{border-color:var(--memoire);background:var(--memoire-bg)}
+  .c-prev{border-color:var(--prev);background:var(--prev-bg)}
+  .c-conseil{border-color:var(--conseil);background:var(--conseil-bg)}
+  .c-chef{border-color:var(--chef);background:var(--chef-bg)}
+  .c-carnet{border-color:var(--carnet);background:var(--carnet-bg)}
+
+  /* acteurs */
+  .actors{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+  .actor{border-radius:16px;padding:14px 16px;border:2px solid;display:flex;gap:12px}
+  .actor .ico{font-size:34px;line-height:1}
+  .actor b{display:block;font-size:18px}
+  .actor span{display:block;font-size:15px;line-height:1.4;margin-top:3px}
+
+  /* schéma qui parle à qui */
+  .map{display:flex;flex-direction:column;align-items:center;gap:0}
+  .mrow{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;width:100%}
+  .box{border-radius:14px;padding:12px 16px;border:2px solid;text-align:center;flex:1 1 180px;max-width:260px}
+  .box b{display:block;font-size:17px}
+  .box span{font-size:14px;color:#3d3b37}
+  .v{display:flex;flex-direction:column;align-items:center;color:var(--mute);font-size:14px;margin:6px 0}
+  .v::before{content:"";width:2px;height:14px;background:#9a958b}
+  .v::after{content:"▼";font-size:11px;color:#9a958b;line-height:1}
+  .v i{order:-1;font-style:normal;background:#fff;border:1px dashed #b9b4a9;border-radius:999px;padding:2px 12px;margin-bottom:4px;color:var(--ink)}
+  .rule{margin-top:16px;border-left:5px solid var(--ink);background:#faf9f6;border-radius:0 12px 12px 0;padding:12px 16px}
+
+  /* dialogues */
+  .chat{display:flex;flex-direction:column;gap:10px;max-width:760px}
+  .msg{display:flex;gap:10px;align-items:flex-start}
+  .msg .who{flex:0 0 44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;font-size:22px;border:2px solid}
+  .msg .bub{border-radius:4px 16px 16px 16px;padding:10px 14px;border:1.5px solid;max-width:620px}
+  .msg .bub small{display:block;font-size:12.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.75;margin-bottom:2px}
+  .msg.r{flex-direction:row-reverse}
+  .msg.r .bub{border-radius:16px 4px 16px 16px}
+  .stop{align-self:center;background:#1c1b19;color:#fff;border-radius:999px;padding:8px 20px;font-weight:700;margin:4px 0}
+  .facts{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+  .facts div{flex:1 1 150px;background:#faf9f6;border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:14.5px}
+  .facts b{display:block;font-size:22px}
+
+  /* fourchette */
+  .range{margin:18px 0 6px;max-width:760px}
+  .track{position:relative;height:64px}
+  .band{position:absolute;top:22px;height:20px;border-radius:10px;background:linear-gradient(90deg,#ffd0b5,#e8590c,#ffd0b5);left:9.9%;right:9.5%}
+  .tick{position:absolute;top:10px;width:3px;height:44px;border-radius:2px;background:#1c1b19}
+  .lab{position:absolute;top:66px;transform:translateX(-50%);font-size:13.5px;text-align:center;white-space:nowrap}
+  .lab b{display:block;font-size:15px}
+  .real{position:absolute;top:0;transform:translateX(-50%);font-size:13.5px;font-weight:700;color:#0c8f6f;white-space:nowrap}
+  .real::after{content:"";display:block;margin:2px auto 0;width:14px;height:14px;border-radius:7px;background:#0c8f6f;border:3px solid #fff;box-shadow:0 0 0 2px #0c8f6f;position:relative;top:10px}
+
+  table{width:100%;border-collapse:collapse;font-size:15.5px;max-width:760px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+  th{font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
+  td.n{text-align:right;font-variant-numeric:tabular-nums}
+  .scroll{overflow-x:auto}
+
+  /* et si */
+  .cases{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+  .case{border:1px solid var(--line);border-radius:16px;padding:16px;background:#fcfbf8}
+  .case .if{font-weight:700;font-size:17px;margin-bottom:8px}
+  .case .then{border-radius:12px;padding:10px 12px;border:2px solid;font-size:15px}
+  .case .seen{font-size:13px;color:var(--mute);margin-top:8px}
+
+  .places{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+  .place{border:2px solid var(--line);border-radius:16px;padding:14px;background:#fcfbf8}
+  .place h3{margin:0 0 8px;font-size:16px}
+  .place .chip{display:inline-block;border-radius:999px;border:2px solid;padding:3px 11px;font-size:14px;margin:3px 4px 3px 0;font-weight:600}
+  dl{margin:0;display:grid;grid-template-columns:max-content 1fr;gap:6px 18px;font-size:15.5px}
+  dt{font-weight:700}
+  dd{margin:0;color:#3d3b37}
+  @media (max-width:640px){.arr{flex-basis:100%;transform:rotate(90deg);height:18px}dl{grid-template-columns:1fr}}
+  footer{color:var(--mute);font-size:14px;margin-top:22px}
+  a{color:var(--ecran)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Le projet expliqué simplement</h1>
+<p class="sub">On joue la personne qui surveille le réseau électrique du Texas. Si la consommation dépasse ce que le réseau peut fournir, c'est la coupure.</p>
+
+<!-- A -->
+<section>
+  <span class="tag">L'idée</span>
+  <h2>Chaque jour, trois questions</h2>
+  <p class="lead">Tout le projet sert à répondre à ces trois questions, dans cet ordre.</p>
+  <div class="q3">
+    <div class="q c-prev"><span class="num">Question 1</span><b>Combien d'électricité faudra-t-il demain ?</b><span>Le <b style="display:inline;font-size:inherit">prévisionniste</b> répond, heure par heure, pour 8 zones du Texas.</span></div>
+    <div class="arr">→</div>
+    <div class="q c-conseil"><span class="num">Question 2</span><b>Où placer les groupes de secours ?</b><span>Les <b style="display:inline;font-size:inherit">conseillers</b> discutent entre eux et font une proposition.</span></div>
+    <div class="arr">→</div>
+    <div class="q c-chef"><span class="num">Question 3</span><b>On y va ?</b><span>Un <b style="display:inline;font-size:inherit">humain</b> dit oui ou non. Sans son accord, rien ne part.</span></div>
+  </div>
+  <div class="under">
+    <div class="c-memoire">🗄️ <b>Tout est rangé</b> dans une mémoire : les mesures, les prévisions, les décisions.</div>
+    <div class="c-carnet">📒 <b>Tout est noté</b> dans un carnet de bord : qui a fait quoi, en combien de temps, pour quel prix.</div>
+  </div>
+</section>
+
+<!-- B -->
+<section>
+  <span class="tag">Les acteurs</span>
+  <h2>Sept acteurs, chacun son métier</h2>
+  <p class="lead">Je leur donne un surnom pour la suite. Le vrai nom est écrit en petit.</p>
+  <div class="actors">
+    <div class="actor c-ecran"><div class="ico">🖥️</div><div><b>L'écran</b><span>Ce que tu vois : le jeu, le téléphone, la page de validation. Il montre, il ne calcule rien.</span><em class="vrai">vrai nom : les pages du jeu</em></div></div>
+    <div class="actor c-guichet"><div class="ico">🛎️</div><div><b>Le guichet</b><span>Tout le monde s'adresse à lui. Lui seul sait à qui demander quoi.</span><em class="vrai">vrai nom : le serveur du projet</em></div></div>
+    <div class="actor c-memoire"><div class="ico">🗄️</div><div><b>La mémoire</b><span>Une immense armoire de chiffres : 49 millions de mesures. Elle sait aussi compter très vite.</span><em class="vrai">vrai nom : ClickHouse</em></div></div>
+    <div class="actor c-prev"><div class="ico">🔮</div><div><b>Le prévisionniste</b><span>Il regarde le passé et la météo, puis annonce demain avec une fourchette.</span><em class="vrai">vrai nom : Timestral, de Mistral</em></div></div>
+    <div class="actor c-conseil"><div class="ico">🧠</div><div><b>Les conseillers</b><span>Une petite équipe qui se passe la main et se contredit avant de proposer.</span><em class="vrai">vrai nom : les agents, avec Mistral Large et Medium</em></div></div>
+    <div class="actor c-chef"><div class="ico">🙋</div><div><b>L'humain</b><span>Il lit la proposition et décide. C'est lui qui signe.</span><em class="vrai">vrai nom : l'approbation humaine</em></div></div>
+    <div class="actor c-carnet"><div class="ico">📒</div><div><b>Le carnet de bord</b><span>Il enregistre chaque geste des conseillers, étape par étape.</span><em class="vrai">vrai nom : Langfuse</em></div></div>
+  </div>
+</section>
+
+<!-- C -->
+<section>
+  <span class="tag">Le schéma</span>
+  <h2>Qui parle à qui</h2>
+  <div class="map">
+    <div class="mrow"><div class="box c-ecran"><b>🖥️ L'écran</b><span>pose une question</span></div></div>
+    <div class="v"><i>une seule porte d'entrée</i></div>
+    <div class="mrow"><div class="box c-guichet" style="max-width:420px"><b>🛎️ Le guichet</b><span>transmet à la bonne personne et rapporte la réponse</span></div></div>
+    <div class="v"></div>
+    <div class="mrow">
+      <div class="box c-memoire"><b>🗄️ La mémoire</b><span>donne et range les chiffres</span></div>
+      <div class="box c-conseil"><b>🧠 Les conseillers</b><span>proposent une décision</span></div>
+      <div class="box c-carnet"><b>📒 Le carnet</b><span>note tout</span></div>
+    </div>
+    <div class="v"><i>la mémoire appelle elle-même le prévisionniste</i></div>
+    <div class="mrow"><div class="box c-prev"><b>🔮 Le prévisionniste</b><span>reçoit le passé, renvoie demain</span></div></div>
+  </div>
+  <div class="rule"><b>La règle à retenir :</b> l'écran ne parle qu'au guichet. Il ne va jamais chercher lui-même dans la mémoire ni chez les conseillers. Si on change quelque chose derrière, l'écran ne s'en rend pas compte.</div>
+</section>
+
+<!-- D -->
+<section>
+  <span class="tag">Exemple 1</span>
+  <h2>Tu ouvres le jeu sur la journée du 20 novembre 2026</h2>
+  <p class="lead">Le cas le plus simple : on lit, on ne calcule rien.</p>
+  <div class="chat">
+    <div class="msg"><div class="who c-ecran">🖥️</div><div class="bub c-ecran"><small>L'écran</small>Donne-moi la journée du 20 novembre.</div></div>
+    <div class="msg"><div class="who c-guichet">🛎️</div><div class="bub c-guichet"><small>Le guichet</small>Je demande à la mémoire : la consommation réelle et la prévision, pour les 8 zones.</div></div>
+    <div class="msg"><div class="who c-memoire">🗄️</div><div class="bub c-memoire"><small>La mémoire</small>Les voilà : 8 zones, 24 heures chacune, avec la fourchette basse et haute de la prévision.</div></div>
+    <div class="msg"><div class="who c-ecran">🖥️</div><div class="bub c-ecran"><small>L'écran</small>Merci, je dessine la carte.</div></div>
+  </div>
+  <div class="facts">
+    <div><b>0,2 s</b>du clic à la réponse</div>
+    <div><b>Aucun calcul</b>la prévision avait été faite avant et rangée</div>
+  </div>
+</section>
+
+<!-- E -->
+<section>
+  <span class="tag">Exemple 2</span>
+  <h2>Le prévisionniste au travail</h2>
+  <p class="lead">Ici on refait la prévision devant le jury. Le prévisionniste n'a pas la clé de la mémoire : c'est la mémoire qui lui apporte le dossier et qui reprend la réponse.</p>
+  <div class="chat">
+    <div class="msg"><div class="who c-memoire">🗄️</div><div class="bub c-memoire"><small>La mémoire</small>Voici la consommation des 85 derniers jours pour les 8 zones, et la température annoncée pour demain.</div></div>
+    <div class="msg r"><div class="who c-prev">🔮</div><div class="bub c-prev"><small>Le prévisionniste</small>Zone Coast, demain à 13 h : <b>13 537 MW</b>. Au plus bas 13 109, au plus haut 13 995.</div></div>
+    <div class="msg"><div class="who c-memoire">🗄️</div><div class="bub c-memoire"><small>La mémoire</small>Je range les 192 valeurs (8 zones × 24 heures), pour qu'on puisse les relire plus tard.</div></div>
+  </div>
+
+  <p style="margin:22px 0 0"><b>Et le lendemain, la vraie consommation ?</b> 13 576 MW : dans la fourchette, tout près de la valeur annoncée.</p>
+  <div class="range">
+    <div class="track">
+      <div class="band"></div>
+      <div class="tick" style="left:48.8%"></div>
+      <div class="real" style="left:52.4%">réel : 13 576</div>
+      <div class="lab" style="left:9.9%"><b>13 109</b>au plus bas</div>
+      <div class="lab" style="left:48.8%"><b>13 537</b>annoncé</div>
+      <div class="lab" style="left:90.5%"><b>13 995</b>au plus haut</div>
+    </div>
+  </div>
+  <div class="facts" style="margin-top:56px">
+    <div><b>≈ 2 s</b>pour refaire toute la journée</div>
+    <div><b>4,15 %</b>d'erreur moyenne sur 32 jours de test</div>
+    <div><b>8,86 %</b>pour la méthode simple « comme la semaine dernière »</div>
+    <div><b>8 fois sur 10</b>la réalité tombe dans la fourchette (79,5 %)</div>
+  </div>
+</section>
+
+<!-- F -->
+<section>
+  <span class="tag">Exemple 3</span>
+  <h2>Les conseillers décident où placer les secours</h2>
+  <p class="lead">Vrai passage du 20 novembre 2026. On a 4 groupes de secours à placer ; chacun apporte 500 MW à une zone. On regarde, zone par zone, ce qui manquerait si la consommation montait au plus haut de la fourchette.</p>
+  <div class="scroll"><table>
+    <tr><th>Zone</th><th style="text-align:right">Ce que la zone peut fournir</th><th style="text-align:right">Au plus haut demain</th><th style="text-align:right">Il manquerait</th></tr>
+    <tr><td>Coast</td><td class="n">13 765 MW</td><td class="n">14 301 MW</td><td class="n"><b>537 MW</b></td></tr>
+    <tr><td>North Central</td><td class="n">14 921 MW</td><td class="n">15 398 MW</td><td class="n"><b>478 MW</b></td></tr>
+    <tr><td>South Central</td><td class="n">8 528 MW</td><td class="n">8 915 MW</td><td class="n"><b>387 MW</b></td></tr>
+    <tr><td>Far West</td><td class="n">7 284 MW</td><td class="n">7 623 MW</td><td class="n"><b>339 MW</b></td></tr>
+    <tr><td>West, East</td><td class="n">—</td><td class="n">—</td><td class="n">15 MW et 6 MW</td></tr>
+  </table></div>
+  <p style="font-size:14px;color:var(--mute);margin:8px 0 18px">« Ce que la zone peut fournir » est une hypothèse du jeu, pas un chiffre officiel du réseau texan.</p>
+
+  <div class="chat">
+    <div class="msg"><div class="who c-conseil">🧭</div><div class="bub c-conseil"><small>Le chef d'équipe</small>Voici le plan : on charge les données, on lit la prévision, on la contrôle, on rédige une proposition, puis on demande à l'humain.</div></div>
+    <div class="msg"><div class="who c-memoire">🗄️</div><div class="bub c-memoire"><small>Le chargé des données</small>J'ai sorti l'historique des 8 zones de la mémoire.</div></div>
+    <div class="msg"><div class="who c-prev">🔮</div><div class="bub c-prev"><small>Le chargé de la prévision</small>J'ai lu la prévision rangée : Coast peut monter jusqu'à 14 301 MW.</div></div>
+    <div class="msg"><div class="who c-guichet">🔎</div><div class="bub c-guichet"><small>Le contrôleur</small>Cette prévision se trompe deux fois moins que la méthode simple sur les jours récents. Je l'accepte.</div></div>
+    <div class="msg"><div class="who c-conseil">✍️</div><div class="bub c-conseil"><small>Le rédacteur</small>Je propose : 2 groupes à Coast, 1 à North Central, 1 à South Central.</div></div>
+    <div class="msg r"><div class="who c-conseil">🤨</div><div class="bub c-conseil"><small>Le critique</small>À revoir. Le deuxième groupe à Coast ne couvre que 37 MW. Placé à Far West, il en couvrirait 339.</div></div>
+    <div class="msg"><div class="who c-conseil">✍️</div><div class="bub c-conseil"><small>Le rédacteur</small>D'accord : 1 à Coast, 1 à Far West, 1 à North Central, 1 à South Central.</div></div>
+    <div class="msg r"><div class="who c-guichet">🛡️</div><div class="bub c-guichet"><small>Le garde-fou</small>Deux tours de discussion, c'est le maximum. Cette répartition respecte les règles : acceptée. Il reste 58 MW non couverts.</div></div>
+    <div class="stop">✋ Les conseillers s'arrêtent ici et attendent</div>
+    <div class="msg r"><div class="who c-chef">🙋</div><div class="bub c-chef"><small>L'humain</small>J'approuve.</div></div>
+  </div>
+  <div class="facts">
+    <div><b>14 s</b>pour tout le passage</div>
+    <div><b>0,005 $</b>dépensé chez Mistral</div>
+    <div><b>10 lignes</b>écrites dans la mémoire, une par étape</div>
+    <div><b>25 étapes</b>notées dans le carnet de bord</div>
+  </div>
+  <p style="font-size:14px;color:var(--mute);margin:14px 0 0">Les répliques résument les vraies réponses du passage <code>run_ebfa570f45</code>. Détail honnête : au deuxième tour, le critique demandait encore une retouche ; c'est le garde-fou, écrit dans le code, qui a tranché.</p>
+</section>
+
+<!-- G -->
+<section>
+  <span class="tag">Les cas particuliers</span>
+  <h2>Et si quelque chose ne marche pas ?</h2>
+  <p class="lead">Le système ne plante pas : il se replie et il le dit.</p>
+  <div class="cases">
+    <div class="case"><div class="if">🗄️ Et si la mémoire est coupée ?</div><div class="then c-memoire">Le guichet lit des fichiers de secours et l'écrit à l'écran. Les conseillers, eux, refusent de travailler : sans données, pas de décision.</div><div class="seen">Vu à 15 h 44, en coupant la mémoire exprès.</div></div>
+    <div class="case"><div class="if">🔮 Et si le prévisionniste est éteint ?</div><div class="then c-prev">On garde la prévision faite d'avance, déjà rangée dans la mémoire.</div><div class="seen">Testé par l'agent de Gabriel, pas par moi.</div></div>
+    <div class="case"><div class="if">🧠 Et si Mistral ne répond pas ?</div><div class="then c-conseil">Deux nouveaux essais. Ensuite le rédacteur applique une règle simple, et le signale.</div><div class="seen">Vu vers 13 h, pendant une coupure.</div></div>
+    <div class="case"><div class="if">🔎 Et si la prévision est mauvaise ?</div><div class="then c-guichet">Le contrôleur la rejette. Exemple : le 15 février 2021, en pleine tempête, il refuse. C'est voulu.</div><div class="seen">Décision de Gabriel, notée par son agent.</div></div>
+    <div class="case"><div class="if">🙋 Et si l'humain dit non ?</div><div class="then c-chef">Rien n'est exécuté. Le refus est rangé dans la mémoire et noté dans le carnet.</div><div class="seen">Le « oui » est vérifié à 15 h 44 ; le « non » n'a pas été rejoué.</div></div>
+    <div class="case"><div class="if">📒 Et si le carnet ne répond pas ?</div><div class="then c-carnet">Les conseillers continuent. Leurs étapes restent dans la mémoire.</div><div class="seen">Prévu dans le code, pas vu par moi.</div></div>
+  </div>
+</section>
+
+<!-- H -->
+<section>
+  <span class="tag">Les lieux</span>
+  <h2>Où tout cela tourne</h2>
+  <p class="lead">Quatre endroits différents, reliés par internet.</p>
+  <div class="places">
+    <div class="place"><h3>Chez toi</h3><span class="chip c-ecran">🖥️ L'écran</span><div style="font-size:14.5px;margin-top:6px">Dans ton navigateur ou ton téléphone, par le site texas.murmell.com.</div></div>
+    <div class="place"><h3>Sur l'espace de travail Murmell</h3><span class="chip c-guichet">🛎️ Le guichet</span><span class="chip c-conseil">🧠 L'équipe des conseillers</span><div style="font-size:14.5px;margin-top:6px">C'est là que notre programme tourne.</div></div>
+    <div class="place"><h3>Chez des services en ligne</h3><span class="chip c-memoire">🗄️ La mémoire</span><span class="chip c-carnet">📒 Le carnet</span><span class="chip c-conseil">Mistral</span><div style="font-size:14.5px;margin-top:6px">ClickHouse, Langfuse et Mistral nous louent leur service.</div></div>
+    <div class="place"><h3>Sur une machine louée</h3><span class="chip c-prev">🔮 Le prévisionniste</span><div style="font-size:14.5px;margin-top:6px">Un ordinateur puissant chez Amazon, à éteindre après la démo.</div></div>
+  </div>
+</section>
+
+<!-- I -->
+<section>
+  <span class="tag">Les mots</span>
+  <h2>Petit lexique</h2>
+  <dl>
+    <dt>Zone</dt><dd>Un morceau du Texas. Il y en a 8 : Coast, East, Far West, North, North Central, Southern, South Central, West.</dd>
+    <dt>MW</dt><dd>Mégawatt, l'unité de puissance électrique. Coast consomme environ 13 500 MW en journée.</dd>
+    <dt>Groupe de secours</dt><dd>Une centrale d'appoint qu'on allume en renfort. Dans le jeu, chacune apporte 500 MW.</dd>
+    <dt>Fourchette</dt><dd>La prévision n'est pas un seul chiffre : elle donne un plus bas et un plus haut probables.</dd>
+    <dt>Passage</dt><dd>Un tour complet des conseillers, du plan jusqu'à la demande d'accord.</dd>
+    <dt>Trace</dt><dd>Le récit d'un passage dans le carnet de bord, étape par étape.</dd>
+  </dl>
+</section>
+
+<footer>Version simple. La version détaillée, avec les noms techniques et l'état des serveurs, est dans <a href="infra-projet.html">infra-projet.html</a>. Chiffres relus dans la base le 5 décembre 2026 à 15 h 58.</footer>
+</div>
+</body>
+</html>

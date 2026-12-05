@@ -18,7 +18,7 @@ function connect() {
     let status = 502, body = '{"zones":null}';
     if (ALLOW.test(m.path || "")) {
       try {
-        const r = await fetch(TARGET + m.path, { method: m.method || "GET", headers: { "Content-Type": "application/json" }, body: m.body || undefined, signal: AbortSignal.timeout(18000) });
+        const r = await fetch(TARGET + m.path, { method: m.method || "GET", headers: { "Content-Type": "application/json" }, body: m.body || undefined, signal: AbortSignal.timeout(Math.min(120000, Number(m.ms) || 18000)) });
         status = r.status; body = await r.text();
       } catch (e) { status = 503; body = JSON.stringify({ zones: null, note: String(e).slice(0, 120) }); }
     } else status = 403;

@@ -11,3 +11,4 @@ CLAUDE.local.md
 var/
 .pytest_cache/
 .awscli/
+.wrangler/

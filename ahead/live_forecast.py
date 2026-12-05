@@ -18,7 +18,9 @@ import pandas as pd
 
 from ahead.data import ch_client
 
-DATASET = "ercot_eia"
+DATASET = "ercot_eia"   # EIA-930, heures UTC, du 1er juil. 2025 à aujourd'hui (météo prévue disponible)
+OLD_DATASET = "ercot"   # historique ERCOT 2004 → août 2021, heure du Texas rangée telle quelle, sans météo
+EIA_START = pd.Timestamp("2025-07-01")
 CONTEXT = 2048
 H = 24
 COLS = ("run_id String, dataset String, series_id String, as_of DateTime64(3, 'UTC'), step UInt16, "
@@ -34,29 +36,38 @@ def service_url() -> str:
     return os.environ.get("TIMESTRAL_SVC", "").rstrip("/")
 
 
+def dataset_for(date: str) -> str:
+    """Journées de démo 2019, 2020, 2021 : historique ERCOT ; à partir de juil. 2025 : EIA-930."""
+    return DATASET if pd.Timestamp(date) >= EIA_START else OLD_DATASET
+
+
 def t0_for(date: str) -> pd.Timestamp:
-    """Minuit au Texas du jour prévu, en UTC (06:00 en hiver, 05:00 en été)."""
+    """Minuit au Texas du jour prévu. EIA-930 : en UTC (06:00 en hiver, 05:00 en été). Historique ERCOT : l'heure
+    du Texas y est rangée telle quelle, donc minuit = 00:00 (comme /api/grid/day et l'orchestrateur)."""
+    if dataset_for(date) == OLD_DATASET:
+        return pd.Timestamp(date, tz="UTC").normalize()
     return pd.Timestamp(date).tz_localize("America/Chicago").tz_convert("UTC")
 
 
 def build_sql(date: str, svc: str, job: str, run_id: str) -> tuple[str, str]:
     t0 = t0_for(date).strftime("%Y-%m-%d %H:%M:%S")
+    ds = dataset_for(date)
     send = f"""INSERT INTO FUNCTION url({_lit(svc + '/job/' + job)}, 'JSONEachRow')
 WITH toDateTime({_lit(t0)}, 'UTC') AS t0
 SELECT h.series_id AS series_id, toUnixTimestamp(h.ts) AS ts,
        if(h.ts < t0, s.value, NULL) AS value, w.temp_c AS temp
 FROM (SELECT series_id, t0 - toIntervalHour({CONTEXT}) + toIntervalHour(number) AS ts
-      FROM (SELECT DISTINCT series_id FROM series WHERE dataset = {_lit(DATASET)}) AS z
+      FROM (SELECT DISTINCT series_id FROM series WHERE dataset = {_lit(ds)}) AS z
       CROSS JOIN numbers({CONTEXT + H}) AS n) AS h
 LEFT JOIN (SELECT series_id, ts, any(value) AS value FROM series
-           WHERE dataset = {_lit(DATASET)} AND ts >= t0 - toIntervalHour({CONTEXT}) AND ts < t0
+           WHERE dataset = {_lit(ds)} AND ts >= t0 - toIntervalHour({CONTEXT}) AND ts < t0
            GROUP BY series_id, ts) AS s ON s.series_id = h.series_id AND s.ts = h.ts
 LEFT JOIN (SELECT zone, ts, any(temp_c) AS temp_c FROM weather
            WHERE kind = 'fc_d1' AND ts >= t0 - toIntervalHour({CONTEXT}) AND ts < t0 + toIntervalHour({H})
            GROUP BY zone, ts) AS w ON w.zone = h.series_id AND w.ts = h.ts
 ORDER BY series_id, ts
 SETTINGS join_use_nulls = 1"""
-    q = f"run_id={run_id}&dataset={DATASET}&context={CONTEXT}&h={H}"
+    q = f"run_id={run_id}&dataset={ds}&context={CONTEXT}&h={H}"
     write = f"""INSERT INTO series_forecasts
 SELECT * FROM url({_lit(svc + '/job/' + job + '?' + q)}, 'JSONEachRow', {_lit(COLS)})"""
     return send, write
@@ -68,7 +79,7 @@ def day_payload(date: str, run_id: str) -> dict:
 
     t0 = t0_for(date)
     t1 = t0 + pd.Timedelta(hours=H)
-    days = [store.grid_day(d.date().isoformat(), DATASET) for d in (t0.normalize(), (t1 - pd.Timedelta(hours=1)).normalize())]
+    days = [store.grid_day(d.date().isoformat(), dataset_for(date)) for d in (t0.normalize(), (t1 - pd.Timedelta(hours=1)).normalize())]
     fc = store._ch_df("SELECT series_id, target_ts, median, q10, q90, model_id FROM series_forecasts "
                       "WHERE run_id = {r:String} ORDER BY series_id, target_ts", {"r": run_id})
     inwin = lambda ts: t0 <= pd.Timestamp(ts) < t1
@@ -93,7 +104,7 @@ def day_payload(date: str, run_id: str) -> dict:
                          "q10": [None if pd.isna(x) else round(float(x), 1) for x in f["q10"]],
                          "q90": [None if pd.isna(x) else round(float(x), 1) for x in f["q90"]]},
             "forecast_source": "live_sql", "model_id": f["model_id"].iloc[0], "run_id": run_id})
-    return {"dataset": DATASET, "date": date, "tz": "UTC", "window": [t0.isoformat(), t1.isoformat()], "zones": zones}
+    return {"dataset": dataset_for(date), "date": date, "tz": "UTC", "window": [t0.isoformat(), t1.isoformat()], "zones": zones}
 
 
 def run(date: str, svc: str | None = None, client=None) -> dict:

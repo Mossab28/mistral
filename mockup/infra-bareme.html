@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L'infrastructure face au barème</title>
+<style>
+  :root{
+    --bg:#f6f4ef; --card:#fff; --ink:#1c1b19; --mute:#6b6760; --line:#dedad1;
+    --c1:#e8590c; --c1-bg:#ffeadd;   /* prévision */
+    --c2:#d6336c; --c2-bg:#ffe6ef;   /* multi-agents */
+    --c3:#0c8f6f; --c3-bg:#e0f6ef;   /* observabilité */
+    --c4:#b88a00; --c4-bg:#fff6d6;   /* ClickHouse */
+    --c5:#2f6fed; --c5-bg:#eaf1ff;   /* décision */
+    --neutral:#1c1b19; --neutral-bg:#ecebe7;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:1120px;margin:0 auto;padding:28px 20px 80px}
+  h1{font-size:30px;line-height:1.15;margin:0 0 6px;letter-spacing:-.02em}
+  .sub{color:var(--mute);margin:0 0 20px}
+  h2{font-size:22px;margin:0 0 2px;letter-spacing:-.01em;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+  h3{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--mute);margin:20px 0 8px}
+  .en{font-size:14px;color:var(--mute);margin:0 0 4px}
+  section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin:0 0 18px}
+  section.crit{border-top-width:6px}
+  code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:#f1efe9;border-radius:5px;padding:1px 5px}
+  .pts{font-size:13px;font-weight:700;border-radius:999px;padding:2px 11px;color:#fff;white-space:nowrap}
+  .k1{--c:var(--c1);--b:var(--c1-bg)} .k2{--c:var(--c2);--b:var(--c2-bg)} .k3{--c:var(--c3);--b:var(--c3-bg)}
+  .k4{--c:var(--c4);--b:var(--c4-bg)} .k5{--c:var(--c5);--b:var(--c5-bg)} .k0{--c:var(--neutral);--b:var(--neutral-bg)}
+  section.crit{border-top-color:var(--c)}
+  .pts{background:var(--c)}
+
+  /* barre du barème */
+  .bar{display:flex;border-radius:12px;overflow:hidden;border:1px solid var(--line);margin:0 0 8px}
+  .bar a{display:block;padding:10px 12px;color:#fff;text-decoration:none;font-size:14px;font-weight:700;background:var(--c);line-height:1.25}
+  .bar a small{display:block;font-weight:400;opacity:.92}
+  @media (max-width:760px){.bar{flex-direction:column}.bar a{flex:none !important}}
+
+  /* boîtes */
+  .box{border-radius:12px;padding:10px 12px;border:2px solid var(--c);background:var(--b)}
+  .box .k{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;color:var(--c)}
+  .box .t{font-weight:700;font-size:15px;line-height:1.25}
+  .box .d{font-size:13.5px;color:#3a3833;margin-top:3px}
+  .badges{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}
+  .badge{font-size:11.5px;font-weight:700;border-radius:999px;padding:1px 8px;color:#fff;background:var(--c);white-space:nowrap}
+
+  /* carte d'ensemble */
+  .arch{display:flex;flex-direction:column;align-items:center}
+  .arch .box{width:100%;max-width:560px}
+  .wire{display:flex;flex-direction:column;align-items:center;margin:2px 0}
+  .wire i{width:2px;height:12px;background:var(--ink);display:block}
+  .wire b{width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid var(--ink)}
+  .wire span{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:#fff;border:1px solid var(--line);border-radius:999px;padding:1px 9px}
+  .fan{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;width:100%}
+  .fan .col{flex:1 1 240px;max-width:345px;display:flex;flex-direction:column;align-items:center}
+  .fan .col .box{max-width:none}
+
+  /* chaîne horizontale */
+  .chain{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px}
+  .chain .box{flex:1 1 150px;min-width:150px}
+  .chain .arr{align-self:center;font-size:20px;font-weight:700;color:var(--ink);flex:0 0 auto}
+  .chain .box.stop{border-color:#c92a2a;background:#fff1f1}
+  .chain .box.stop .k{color:#c92a2a}
+
+  /* blocs de texte */
+  .clair{background:#faf9f5;border:1px solid var(--line);border-left:5px solid var(--c);border-radius:10px;padding:12px 14px;font-size:15.5px}
+  .mots{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px}
+  .mot{border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px}
+  .mot b{display:block;font-size:14.5px}
+  .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+  .tile{border-radius:12px;padding:12px 14px;background:var(--b);border:1px solid var(--c)}
+  .tile .v{font-size:25px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+  .tile .l{font-size:13.5px;color:#3a3833;margin-top:4px}
+  ul.plain{margin:0;padding-left:20px;font-size:15px}
+  ul.plain li{margin:3px 0}
+  .dire{background:var(--ink);color:#fff;border-radius:12px;padding:14px 16px;font-size:16px;line-height:1.45}
+  .dire small{display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;opacity:.7;margin-bottom:4px}
+  .savoir{border:1px dashed #b3ada0;border-radius:10px;padding:10px 14px;font-size:14.5px;background:#fffdf7}
+  table{width:100%;border-collapse:collapse;font-size:14.5px}
+  th,td{text-align:left;vertical-align:top;padding:7px 10px;border-bottom:1px solid var(--line)}
+  th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+  td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700}
+  tr.us td{background:var(--b)}
+  .foot{color:var(--mute);font-size:13.5px;margin-top:24px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>L'infrastructure face au barème</h1>
+<p class="sub">Projet « Tenir le réseau du Texas ». Pour chaque critère du jury : ce qu'il regarde, la partie du système qui y répond, les mots à connaître, la preuve chiffrée et la phrase à dire. Chiffres relus dans la base le 5 décembre 2026 à 16 h 10, heure de Paris.</p>
+
+<div class="bar">
+  <a class="k1" style="flex:25" href="#c1">Prévision et prescription<small>25 points</small></a>
+  <a class="k2" style="flex:25" href="#c2">Conception multi-agents<small>25 points</small></a>
+  <a class="k3" style="flex:20" href="#c3">Observabilité et évaluation<small>20 points</small></a>
+  <a class="k4" style="flex:15" href="#c4">ClickHouse à l'échelle<small>15 points</small></a>
+  <a class="k5" style="flex:15" href="#c5">Décision et impact<small>15 points</small></a>
+</div>
+<p class="sub" style="margin-bottom:18px">La largeur de chaque bloc est proportionnelle à son poids : 100 points au total.</p>
+
+<!-- 0 -->
+<section>
+  <h2>Le projet en trois phrases</h2>
+  <div class="clair k0" style="margin-top:10px">
+    Le réseau électrique du Texas est découpé en 8 zones. Chaque jour, on <b>prévoit</b> la consommation du lendemain dans chaque zone, heure par heure. Quand la prévision dépasse ce que la zone peut fournir, une <b>équipe d'agents</b> propose où placer des unités de réserve (4 unités de 500 MW par défaut), puis <b>s'arrête et demande l'accord d'une personne</b>.
+  </div>
+
+  <h3>La carte du système, avec le critère servi par chaque brique</h3>
+  <div class="arch">
+    <div class="box k5"><div class="k">Écran</div><div class="t">Le jeu et la carte, dans le navigateur</div><div class="d">Ce que le jury voit : les 8 zones, la prévision, la proposition des agents, la décision.</div><div class="badges"><span class="badge k5">Décision et impact</span></div></div>
+    <div class="wire"><i></i><span>internet (HTTPS)</span><i></i><b></b></div>
+    <div class="box k0"><div class="k">Serveur</div><div class="t">Le backend : <code>server.py</code></div><div class="d">Le programme central. Il reçoit les demandes de l'écran et fait travailler les quatre services ci-dessous. C'est lui qui fait tourner les agents.</div><div class="badges"><span class="badge k2">Multi-agents</span></div></div>
+    <div class="fan">
+      <div class="col">
+        <div class="wire"><i></i><span>requêtes SQL</span><i></i><b></b></div>
+        <div class="box k4"><div class="k">Base de données</div><div class="t">ClickHouse Cloud</div><div class="d">Tout y est rangé : 49,5 millions de mesures, la météo, les prévisions, chaque étape des agents, les évaluations.</div><div class="badges"><span class="badge k4">ClickHouse</span><span class="badge k3">Évaluation</span></div></div>
+        <div class="wire"><i></i><span>appel lancé depuis SQL</span><i></i><b></b></div>
+        <div class="box k1"><div class="k">Modèle de prévision</div><div class="t">Timestral-123M sur une machine à GPU</div><div class="d">Le modèle de Mistral pour les séries temporelles. Il calcule la consommation du lendemain.</div><div class="badges"><span class="badge k1">Prévision</span></div></div>
+      </div>
+      <div class="col">
+        <div class="wire"><i></i><span>API Mistral</span><i></i><b></b></div>
+        <div class="box k2"><div class="k">Modèles de langage</div><div class="t">Mistral Large et Mistral Medium</div><div class="d">Les « cerveaux » des agents qui planifient, rédigent et critiquent.</div><div class="badges"><span class="badge k2">Multi-agents</span><span class="badge k1">Prescription</span></div></div>
+      </div>
+      <div class="col">
+        <div class="wire"><i></i><span>envoi du journal</span><i></i><b></b></div>
+        <div class="box k3"><div class="k">Journal des agents</div><div class="t">Langfuse</div><div class="d">Enregistre chaque passage des agents, étape par étape, avec son coût et la décision humaine.</div><div class="badges"><span class="badge k3">Observabilité</span></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 1 -->
+<section class="crit k1" id="c1">
+  <h2>1 · Qualité de la prévision et de la prescription <span class="pts">25 points</span></h2>
+  <p class="en">Critère du jury : Forecast and prescription quality</p>
+
+  <h3>En clair</h3>
+  <div class="clair">Deux questions. <b>La prévision</b> : est-ce que notre estimation de la consommation de demain est juste, et mieux qu'une méthode simple ? <b>La prescription</b> : est-ce que l'action proposée à partir de cette prévision est bonne, c'est-à-dire est-ce qu'elle évite vraiment des coupures ?</div>
+
+  <h3>La partie du système qui y répond</h3>
+  <div class="chain">
+    <div class="box k4"><div class="k">ClickHouse</div><div class="t">Historique + météo</div><div class="d">2 048 heures de consommation par zone et la température annoncée la veille.</div></div>
+    <div class="arr">→</div>
+    <div class="box k1"><div class="k">GPU</div><div class="t">Timestral-123M</div><div class="d">Calcule les 24 heures du lendemain, sans avoir été réentraîné sur nos données.</div></div>
+    <div class="arr">→</div>
+    <div class="box k4"><div class="k">ClickHouse</div><div class="t">Table <code>series_forecasts</code></div><div class="d">Une valeur centrale et une fourchette basse-haute par zone et par heure.</div></div>
+    <div class="arr">→</div>
+    <div class="box k2"><div class="k">Agents</div><div class="t">Plan de répartition</div><div class="d">Où placer les unités de réserve pour couvrir le manque prévu.</div></div>
+  </div>
+
+  <h3>Les mots à connaître</h3>
+  <div class="mots">
+    <div class="mot"><b>Timestral</b>Le modèle de Mistral spécialisé dans les séries temporelles, c'est-à-dire les suites de mesures dans le temps. Le jury vérifie que la prévision vient bien de lui.</div>
+    <div class="mot"><b>Zero-shot</b>On utilise le modèle tel qu'il est livré, sans l'entraîner sur nos données. Rien à apprendre avant de prévoir.</div>
+    <div class="mot"><b>Référence naïve (baseline)</b>La méthode la plus simple possible, par exemple « demain sera comme hier ». Si on ne la bat pas, le modèle ne sert à rien.</div>
+    <div class="mot"><b>Fourchette q10–q90</b>Le modèle donne une borne basse et une borne haute. Bien réglée, la vraie valeur tombe dedans 8 fois sur 10.</div>
+    <div class="mot"><b>MWh non servis</b>L'électricité demandée qu'on n'a pas pu fournir. C'est la mesure des coupures : plus c'est bas, mieux c'est.</div>
+  </div>
+
+  <h3>La preuve : la prévision</h3>
+  <div class="tiles">
+    <div class="tile"><div class="v">4,15 %</div><div class="l">d'erreur moyenne par zone, pour la prévision du lendemain</div></div>
+    <div class="tile"><div class="v">6,44 % et 8,86 %</div><div class="l">pour les deux références naïves (la veille ; la semaine d'avant)</div></div>
+    <div class="tile"><div class="v">79,5 %</div><div class="l">des vraies valeurs dans la fourchette, pour une cible de 80 %</div></div>
+    <div class="tile"><div class="v">32 jours × 8 zones</div><div class="l">de test, du 1<sup>er</sup> novembre au 2 décembre 2026, réglages fixés avant le test</div></div>
+  </div>
+
+  <h3>La preuve : la prescription, sur 29 jours (2 au 30 novembre 2026)</h3>
+  <table>
+    <tr><th>Stratégie</th><th style="text-align:right">MWh non servis</th><th>Lecture</th></tr>
+    <tr><td>Ne rien faire</td><td class="n">180 406</td><td>Le point de départ.</td></tr>
+    <tr><td>Partage égal entre les zones</td><td class="n">100 686</td><td>Répartir sans réfléchir.</td></tr>
+    <tr class="us"><td><b>Nos agents</b></td><td class="n">80 854</td><td>55 % de moins que ne rien faire, 20 % de moins que le partage égal.</td></tr>
+    <tr><td>Règle automatique simple</td><td class="n">72 334</td><td>Servir d'abord la zone qui manque le plus.</td></tr>
+    <tr><td>Optimum théorique</td><td class="n">36 090</td><td>Le mieux possible si on connaissait l'avenir.</td></tr>
+  </table>
+
+  <h3>Où le montrer</h3>
+  <ul class="plain">
+    <li>Le tableau « Résultat mesuré » du <code>README.md</code>.</li>
+    <li>La page des deux slides de démonstration (<code>sim-slides.html</code>), qui reprend l'évaluation sur 29 jours.</li>
+    <li>La table <code>eval_runs</code> dans ClickHouse : une ligne par jour évalué.</li>
+  </ul>
+
+  <h3>La phrase à dire</h3>
+  <div class="dire"><small>au jury</small>« Timestral, utilisé sans entraînement avec la température annoncée la veille, fait 4,15 % d'erreur là où la méthode naïve fait 8,86 %. Et sur 29 jours, le plan des agents réduit de 55 % l'électricité non servie. »</div>
+
+  <h3>À savoir si on te pose la question</h3>
+  <div class="savoir">Sur le total du réseau, la prévision officielle de l'opérateur texan (ERCOT) reste meilleure que la nôtre : 1,11 % contre 2,09 %. Et la règle automatique simple fait mieux que nos agents sur les 29 jours : 25 jours à égalité, 2 jours où les agents gagnent, 2 où ils perdent. Les deux faits sont écrits dans le dépôt.</div>
+</section>
+
+<!-- 2 -->
+<section class="crit k2" id="c2">
+  <h2>2 · Conception multi-agents <span class="pts">25 points</span></h2>
+  <p class="en">Critère du jury : Multi-agent design — « agents that stop and ask before anything risky »</p>
+
+  <h3>En clair</h3>
+  <div class="clair">Le jury veut voir plusieurs agents avec chacun un rôle précis, qui se passent le travail et se contrôlent entre eux. Et surtout : des agents qui <b>s'arrêtent et demandent</b> avant toute action risquée, au lieu de décider seuls.</div>
+
+  <h3>La partie du système qui y répond</h3>
+  <div class="chain">
+    <div class="box k2"><div class="k">1 · Chef d'orchestre</div><div class="t">orchestrator</div><div class="d">Mistral Large. Décide de l'ordre des étapes.</div></div>
+    <div class="arr">→</div>
+    <div class="box k4"><div class="k">2 · Données</div><div class="t">data</div><div class="d">Lit l'historique dans ClickHouse, sans modèle de langage.</div></div>
+    <div class="arr">→</div>
+    <div class="box k1"><div class="k">3 · Prévision</div><div class="t">forecast</div><div class="d">Récupère la prévision de Timestral.</div></div>
+    <div class="arr">→</div>
+    <div class="box k0"><div class="k">4 · Contrôle</div><div class="t">critic</div><div class="d">Une règle écrite en code accepte ou rejette la prévision.</div></div>
+  </div>
+  <div class="chain" style="margin-top:8px">
+    <div class="box k2"><div class="k">5 · Rédacteur</div><div class="t">drafter</div><div class="d">Mistral Medium. Propose la répartition des réserves.</div></div>
+    <div class="arr">⇄</div>
+    <div class="box k2"><div class="k">6 · Contradicteur</div><div class="t">critic_allocation</div><div class="d">Mistral Medium. Conteste la proposition, deux allers-retours au plus.</div></div>
+    <div class="arr">→</div>
+    <div class="box stop"><div class="k">7 · Arrêt</div><div class="t">human</div><div class="d">Le passage se met en attente : <code>waiting_human</code>. Rien n'est appliqué.</div></div>
+    <div class="arr">→</div>
+    <div class="box k5"><div class="k">Décision</div><div class="t">human_decision</div><div class="d">Une personne approuve ou refuse. La décision est enregistrée.</div></div>
+  </div>
+
+  <h3>Les mots à connaître</h3>
+  <div class="mots">
+    <div class="mot"><b>Agent</b>Un rôle confié à un programme : une mission précise, une entrée, une sortie. Certains utilisent un modèle de langage, d'autres une simple règle.</div>
+    <div class="mot"><b>Orchestrateur</b>Le programme qui fait passer le travail d'un agent au suivant, dans l'ordre. Chez nous : <code>ahead/orchestrator.py</code>.</div>
+    <div class="mot"><b>LLM</b>Grand modèle de langage, ici ceux de Mistral. Il lit un texte et en écrit un autre.</div>
+    <div class="mot"><b>Garde-fou (guardrail)</b>Une vérification écrite en code que la proposition d'un LLM doit passer. Si elle sort des limites, elle est refusée.</div>
+    <div class="mot"><b>Human-in-the-loop</b>« L'humain dans la boucle » : le système s'arrête et attend l'accord d'une personne avant d'agir.</div>
+  </div>
+
+  <h3>La preuve</h3>
+  <div class="tiles">
+    <div class="tile"><div class="v">7 rôles</div><div class="l">dont 3 avec un modèle de langage Mistral et 1 humain</div></div>
+    <div class="tile"><div class="v">163 sur 169</div><div class="l">passages enregistrés se terminent par l'arrêt <code>waiting_human</code></div></div>
+    <div class="tile"><div class="v">44 sur 95</div><div class="l">fois, le contradicteur a renvoyé la proposition au rédacteur pour correction</div></div>
+    <div class="tile"><div class="v">9 sur 177</div><div class="l">prévisions rejetées par le contrôle : les agents se surveillent réellement</div></div>
+  </div>
+
+  <h3>Où le montrer</h3>
+  <ul class="plain">
+    <li>Un passage en direct : il dure 12 à 16 secondes et s'arrête sur la demande d'accord.</li>
+    <li>La page « Feu vert humain » (<code>sim-valider.html</code>) : le bouton qui approuve ou refuse.</li>
+    <li>La table <code>agent_runs</code> : une ligne par étape de chaque passage.</li>
+  </ul>
+
+  <h3>La phrase à dire</h3>
+  <div class="dire"><small>au jury</small>« Sept rôles : un chef d'orchestre, un agent de données, un agent de prévision, un contrôle, un rédacteur et son contradicteur, puis un arrêt. Aucun plan n'est appliqué tant qu'une personne ne l'a pas approuvé. »</div>
+
+  <h3>À savoir si on te pose la question</h3>
+  <div class="savoir">16 approbations sont enregistrées. Le chemin du refus existe dans le code mais n'a pas été testé de bout en bout aujourd'hui.</div>
+</section>
+
+<!-- 3 -->
+<section class="crit k3" id="c3">
+  <h2>3 · Observabilité et évaluation <span class="pts">20 points</span></h2>
+  <p class="en">Critère du jury : Observability and evaluation — « Every run traced, at least one scored evaluation, and the cost per run »</p>
+
+  <h3>En clair</h3>
+  <div class="clair">Trois exigences. <b>Chaque passage des agents laisse une trace</b> qu'on peut rouvrir et relire. <b>Au moins une évaluation notée</b> : un chiffre qui dit si le système fait bien son travail. <b>Le coût de chaque passage</b>, en dollars.</div>
+
+  <h3>La partie du système qui y répond</h3>
+  <div class="chain">
+    <div class="box k2"><div class="k">Agents</div><div class="t">Chaque étape</div><div class="d">Entrée, sortie, durée, nombre de mots lus et écrits.</div></div>
+    <div class="arr">→</div>
+    <div class="box k3"><div class="k">Langfuse</div><div class="t">Une trace par passage</div><div class="d">25 étapes visibles, avec le coût et la note <code>human_decision</code>.</div></div>
+  </div>
+  <div class="chain" style="margin-top:8px">
+    <div class="box k2"><div class="k">Agents</div><div class="t">Chaque étape</div><div class="d">La même information, écrite une seconde fois.</div></div>
+    <div class="arr">→</div>
+    <div class="box k4"><div class="k">ClickHouse</div><div class="t">Table <code>agent_runs</code></div><div class="d">Coût, durée et lien vers la trace Langfuse.</div></div>
+    <div class="arr">→</div>
+    <div class="box k4"><div class="k">ClickHouse</div><div class="t">Table <code>eval_runs</code></div><div class="d">L'évaluation jour par jour : erreur de prévision et MWh non servis.</div></div>
+  </div>
+
+  <h3>Les mots à connaître</h3>
+  <div class="mots">
+    <div class="mot"><b>Observabilité</b>Pouvoir regarder à l'intérieur d'un système pendant qu'il tourne : qui a fait quoi, avec quelle entrée, en combien de temps.</div>
+    <div class="mot"><b>Trace</b>Le journal complet d'un passage. Elle est découpée en <b>observations</b>, une par étape.</div>
+    <div class="mot"><b>Score</b>Une note attachée à une trace. Chez nous, <code>human_decision</code> vaut 1 si la personne approuve, 0 si elle refuse.</div>
+    <div class="mot"><b>Tokens</b>Les morceaux de mots qu'un LLM lit et écrit. C'est l'unité de facturation : le coût en découle.</div>
+    <div class="mot"><b>Évaluation notée</b>Rejouer le système sur des jours passés dont on connaît la suite, et mesurer le résultat par un chiffre.</div>
+  </div>
+
+  <h3>La preuve</h3>
+  <div class="tiles">
+    <div class="tile"><div class="v">167 sur 169</div><div class="l">passages ont leur lien de trace Langfuse enregistré</div></div>
+    <div class="tile"><div class="v">0,005 $</div><div class="l">coût médian d'un passage complet (0,0054 $ ; moyenne 0,0093 $)</div></div>
+    <div class="tile"><div class="v">29 jours</div><div class="l">évalués et notés, pour un coût total de 0,13 $</div></div>
+    <div class="tile"><div class="v">1,37 $</div><div class="l">dépensés en tout pour les 169 passages</div></div>
+  </div>
+
+  <h3>Où le montrer</h3>
+  <ul class="plain">
+    <li>Le projet Langfuse, dont le lien est dans le <code>README.md</code>, avec une trace d'exemple de 25 étapes.</li>
+    <li>La liste des passages servie par <code>/api/grid/runs</code> : coût, durée, lien de trace, décision.</li>
+    <li>La table <code>eval_runs</code> pour l'évaluation notée.</li>
+  </ul>
+
+  <h3>La phrase à dire</h3>
+  <div class="dire"><small>au jury</small>« Chaque passage est tracé deux fois : dans Langfuse pour le relire étape par étape, et dans ClickHouse pour le compter. Un passage coûte environ un demi-centime, et l'évaluation sur 29 jours a coûté 13 centimes. »</div>
+
+  <h3>À savoir si on te pose la question</h3>
+  <div class="savoir">Le lien du projet Langfuse ne s'ouvre que pour les membres du projet : il faut y inviter le jury par e-mail, ou le montrer sur notre écran. Deux passages sur 169 n'ont pas de lien de trace enregistré.</div>
+</section>
+
+<!-- 4 -->
+<section class="crit k4" id="c4">
+  <h2>4 · ClickHouse à l'échelle <span class="pts">15 points</span></h2>
+  <p class="en">Critère du jury : Using ClickHouse at scale</p>
+
+  <h3>En clair</h3>
+  <div class="clair">Le jury veut voir ClickHouse utilisé pour ce qu'il sait faire : <b>beaucoup de données, des réponses rapides</b>, et un vrai rôle dans le système, pas un simple fichier de rangement.</div>
+
+  <h3>La partie du système qui y répond</h3>
+  <div class="chain">
+    <div class="box k4"><div class="k">Entrée</div><div class="t">Table <code>series</code></div><div class="d">49,5 millions de mesures : consommation du Texas, solaire, éolien.</div></div>
+    <div class="arr">→</div>
+    <div class="box k4"><div class="k">Calcul</div><div class="t">ClickHouse appelle Timestral</div><div class="d">Une requête SQL envoie l'historique au modèle et range sa réponse.</div></div>
+    <div class="arr">→</div>
+    <div class="box k4"><div class="k">Sortie</div><div class="t">Prévisions, agents, évaluations</div><div class="d">Tout revient dans la même base : les notes se calculent en SQL.</div></div>
+  </div>
+
+  <h3>Les mots à connaître</h3>
+  <div class="mots">
+    <div class="mot"><b>ClickHouse</b>Une base de données faite pour l'analyse : elle range les données par colonnes, ce qui la rend très rapide pour compter et faire des moyennes sur des millions de lignes.</div>
+    <div class="mot"><b>SQL</b>Le langage pour interroger une base de données. <code>SELECT</code> lit, <code>INSERT</code> écrit.</div>
+    <div class="mot"><b>Série temporelle</b>Une suite de mesures dans le temps, par exemple la consommation d'une zone heure par heure.</div>
+    <div class="mot"><b>Fonction <code>url()</code></b>Une fonction de ClickHouse qui permet à une requête SQL d'appeler une adresse internet. C'est par elle que la base parle au modèle.</div>
+    <div class="mot"><b>MergeTree</b>Le moteur de stockage de ClickHouse. Les lignes sont triées par une clé (ici : jeu de données, série, date), ce qui rend la lecture d'une zone immédiate.</div>
+  </div>
+
+  <h3>La preuve</h3>
+  <div class="tiles">
+    <div class="tile"><div class="v">49 511 807</div><div class="l">lignes dans la table <code>series</code>, de 2004 à décembre 2026</div></div>
+    <div class="tile"><div class="v">5 523</div><div class="l">séries temporelles réparties en 5 jeux de données</div></div>
+    <div class="tile"><div class="v">0,33 s</div><div class="l">pour une moyenne par année sur 45 millions de lignes (mesuré à 16 h 10)</div></div>
+    <div class="tile"><div class="v">1 requête SQL</div><div class="l">suffit pour lancer Timestral et stocker sa prévision</div></div>
+  </div>
+
+  <h3>Où le montrer</h3>
+  <ul class="plain">
+    <li>Les volumes en direct, servis par <code>/api/grid/stats</code>, avec le nombre de lignes lues et le temps de réponse.</li>
+    <li>Le fichier <code>sql/timestral_from_sql.sql</code> : l'appel du modèle depuis la base.</li>
+    <li>La console ClickHouse Cloud, pour lancer une requête devant le jury.</li>
+  </ul>
+
+  <h3>La phrase à dire</h3>
+  <div class="dire"><small>au jury</small>« ClickHouse n'est pas seulement notre stockage. Il garde 49,5 millions de mesures, il appelle lui-même Timestral par une requête SQL, et il garde aussi les prévisions, chaque étape des agents et les évaluations : la note se calcule là où sont les données. »</div>
+</section>
+
+<!-- 5 -->
+<section class="crit k5" id="c5">
+  <h2>5 · Décision et impact <span class="pts">15 points</span></h2>
+  <p class="en">Critère du jury : Decision and impact</p>
+
+  <h3>En clair</h3>
+  <div class="clair">Une prévision seule ne suffit pas. Le jury veut savoir <b>quelle décision concrète</b> elle permet de prendre, <b>qui la prend</b>, et <b>ce que ça change</b> dans le monde réel.</div>
+
+  <h3>La partie du système qui y répond</h3>
+  <div class="chain">
+    <div class="box k1"><div class="k">Prévision</div><div class="t">Le manque prévu</div><div class="d">Zone par zone : la demande attendue dépasse-t-elle la capacité ?</div></div>
+    <div class="arr">→</div>
+    <div class="box k2"><div class="k">Agents</div><div class="t">Le plan</div><div class="d">Où placer les 4 unités de réserve de 500 MW.</div></div>
+    <div class="arr">→</div>
+    <div class="box k5"><div class="k">Personne</div><div class="t">La décision</div><div class="d">Approuver ou refuser, sur l'écran.</div></div>
+    <div class="arr">→</div>
+    <div class="box k3"><div class="k">Mesure</div><div class="t">L'impact</div><div class="d">Les MWh non servis évités, comparés à ne rien faire.</div></div>
+  </div>
+
+  <h3>Les mots à connaître</h3>
+  <div class="mots">
+    <div class="mot"><b>ERCOT</b>L'opérateur du réseau électrique du Texas. Nos données de consommation viennent de ses 8 zones.</div>
+    <div class="mot"><b>Capacité</b>Ce qu'une zone peut fournir au maximum. Au-delà, il y a un déficit, donc des coupures.</div>
+    <div class="mot"><b>Unité de réserve</b>Un moyen de production d'appoint qu'on peut placer dans une zone pour couvrir un déficit.</div>
+    <div class="mot"><b>MW et MWh</b>Le MW mesure une puissance à un instant. Le MWh mesure une quantité d'électricité : 1 MW pendant une heure.</div>
+  </div>
+
+  <h3>La preuve</h3>
+  <div class="tiles">
+    <div class="tile"><div class="v">99 552 MWh</div><div class="l">non servis évités en 29 jours par rapport à ne rien faire</div></div>
+    <div class="tile"><div class="v">69 %</div><div class="l">de ce que l'optimum théorique aurait évité</div></div>
+    <div class="tile"><div class="v">3 journées</div><div class="l">réelles rejouées : canicule d'août 2019, journée ordinaire de mai 2020, tempête de février 2021</div></div>
+    <div class="tile"><div class="v">1 accord humain</div><div class="l">obligatoire avant toute application, enregistré dans la base et dans Langfuse</div></div>
+  </div>
+
+  <h3>Où le montrer</h3>
+  <ul class="plain">
+    <li>Le jeu sur la carte du Texas : le public vit la décision à la place de l'opérateur.</li>
+    <li>La journée de la tempête de février 2021, où la consommation chute de 66 271 à 44 100 MW, avec des coupures tournantes.</li>
+    <li>La page « Feu vert humain » (<code>sim-valider.html</code>), pour la décision humaine.</li>
+  </ul>
+
+  <h3>La phrase à dire</h3>
+  <div class="dire"><small>au jury</small>« La décision est simple à énoncer : où placer les réserves demain. Les agents proposent, une personne tranche, et sur 29 jours ce plan évite près de 100 000 MWh de coupures par rapport à ne rien faire. »</div>
+</section>
+
+<!-- 6 -->
+<section>
+  <h2>Les deux contrôles faits à chaque démonstration</h2>
+  <p class="en">Annoncé par les organisateurs : « In every demo we check that the forecasts come from Timestral and that every agent run shows up in Langfuse. »</p>
+
+  <h3>Contrôle 1 : la prévision vient bien de Timestral</h3>
+  <ul class="plain">
+    <li>Le modèle chargé par le service de prévision est <code>mistralai/Timestral-123M</code> (fichier <code>scripts/timestral_sql_service.py</code>).</li>
+    <li>La prévision en direct passe par la route <code>/api/grid/forecast-live</code> : ClickHouse appelle le service, qui répond avec le calcul de Timestral.</li>
+    <li>Chaque prévision calculée en direct est rangée dans <code>series_forecasts</code> avec un identifiant qui commence par <code>live-</code> : il y en a 92 dans la base.</li>
+  </ul>
+
+  <h3>Contrôle 2 : chaque passage d'agents apparaît dans Langfuse</h3>
+  <ul class="plain">
+    <li>Chaque passage ouvre une trace Langfuse, et son lien est écrit dans la colonne <code>trace_url</code> de la table <code>agent_runs</code>.</li>
+    <li>167 passages sur 169 ont ce lien ; la liste est servie par <code>/api/grid/runs</code>.</li>
+    <li>Pour le prouver devant le jury : lancer un passage, puis ouvrir le lien de sa trace.</li>
+  </ul>
+</section>
+
+<p class="foot">Sources : tables <code>series</code>, <code>series_forecasts</code>, <code>agent_runs</code> et <code>eval_runs</code> de la base de l'équipe, lues à 16 h 10 ; tableau « Résultat mesuré » du README ; code du dépôt. Version centrée sur la technique : <code>infra-technique.html</code>.</p>
+
+</div>
+</body>
+</html>

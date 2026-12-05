@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L'infrastructure, avec les vrais mots</title>
+<style>
+  :root{
+    --bg:#f6f4ef; --card:#fff; --ink:#1c1b19; --mute:#6b6760; --line:#dedad1;
+    --front:#2f6fed; --front-bg:#eaf1ff;
+    --edge:#7a5af5; --edge-bg:#f0ecff;
+    --api:#1c1b19; --api-bg:#ecebe7;
+    --db:#b88a00; --db-bg:#fff6d6;
+    --gpu:#e8590c; --gpu-bg:#ffeadd;
+    --llm:#d6336c; --llm-bg:#ffe6ef;
+    --obs:#0c8f6f; --obs-bg:#e0f6ef;
+    --ok:#0c8f6f; --bad:#c92a2a; --warn:#c77700;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:1120px;margin:0 auto;padding:28px 20px 80px}
+  h1{font-size:30px;line-height:1.15;margin:0 0 6px;letter-spacing:-.02em}
+  .sub{color:var(--mute);margin:0 0 20px}
+  h2{font-size:21px;margin:0 0 4px;letter-spacing:-.01em}
+  h2 .n{display:inline-block;min-width:30px;height:30px;line-height:30px;text-align:center;border-radius:15px;background:var(--ink);color:#fff;font-size:15px;margin-right:8px}
+  .lead{color:var(--mute);margin:0 0 16px}
+  section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin:0 0 18px}
+  code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:#f1efe9;border-radius:5px;padding:1px 5px}
+  pre{font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:#1c1b19;color:#f3f0e8;border-radius:10px;padding:12px 14px;margin:8px 0 0;overflow-x:auto;white-space:pre-wrap}
+  .nav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+  .nav a{font-size:14px;color:var(--ink);text-decoration:none;background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 12px}
+
+  /* schéma d'architecture */
+  .arch{display:flex;flex-direction:column;align-items:center;gap:0}
+  .tier{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;width:100%}
+  .box{flex:1 1 220px;max-width:340px;border-radius:12px;padding:12px 14px;border-width:2px;border-style:solid}
+  .box.wide{max-width:520px}
+  .box .t{font-weight:700;font-size:16px;line-height:1.25}
+  .box .k{font-size:12px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;margin-bottom:2px}
+  .box .d{font-size:14px;color:#3a3833;margin-top:4px}
+  .front{background:var(--front-bg);border-color:var(--front)} .front .k{color:var(--front)}
+  .edge{background:var(--edge-bg);border-color:var(--edge)} .edge .k{color:var(--edge)}
+  .api{background:var(--api-bg);border-color:var(--api)} .api .k{color:var(--api)}
+  .db{background:var(--db-bg);border-color:var(--db)} .db .k{color:var(--db)}
+  .gpu{background:var(--gpu-bg);border-color:var(--gpu)} .gpu .k{color:var(--gpu)}
+  .llm{background:var(--llm-bg);border-color:var(--llm)} .llm .k{color:var(--llm)}
+  .obs{background:var(--obs-bg);border-color:var(--obs)} .obs .k{color:var(--obs)}
+  .wire{display:flex;flex-direction:column;align-items:center;margin:2px 0}
+  .wire .bar{width:2px;height:14px;background:var(--ink)}
+  .wire .lab{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:#fff;border:1px solid var(--line);border-radius:999px;padding:2px 10px;color:var(--ink)}
+  .wire .tip{width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid var(--ink)}
+  .fan{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;width:100%;margin-top:2px}
+  .fan .col{flex:1 1 240px;max-width:340px;display:flex;flex-direction:column;align-items:center}
+  .fan .col .box{width:100%;max-width:none;flex:0 0 auto}
+  .side{margin-top:10px;font-size:14px;background:#fff6d6;border:1px dashed var(--db);border-radius:10px;padding:8px 12px}
+
+  /* tableaux */
+  table{width:100%;border-collapse:collapse;font-size:14.5px}
+  th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+  th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+  td:first-child{white-space:nowrap;font-weight:700}
+  .scroll{overflow-x:auto}
+  #tables td:nth-child(4){white-space:nowrap}
+  .tag{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:1px 9px;white-space:nowrap}
+  .tag.ok{background:#e0f6ef;color:var(--ok)} .tag.bad{background:#fde3e3;color:var(--bad)} .tag.warn{background:#fff0d6;color:var(--warn)}
+
+  /* séquences */
+  .seq{counter-reset:s;display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
+  .seq li{counter-increment:s;display:grid;grid-template-columns:34px 190px 1fr;gap:10px;align-items:start;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .seq li::before{content:counter(s);width:26px;height:26px;line-height:26px;text-align:center;border-radius:13px;background:var(--ink);color:#fff;font-size:13px;font-weight:700}
+  .seq .who{font-weight:700;font-size:14px}
+  .seq .who small{display:block;font-weight:400;color:var(--mute);font-size:12.5px}
+  .seq .what{font-size:14.5px}
+  .seq li.stop{border:2px solid var(--bad);background:#fff5f5}
+  @media (max-width:720px){.seq li{grid-template-columns:34px 1fr}.seq .what{grid-column:2}}
+  .note{font-size:14px;color:var(--mute);margin-top:12px}
+  .foot{color:var(--mute);font-size:13.5px;margin-top:24px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>L'infrastructure, avec les vrais mots</h1>
+<p class="sub">Projet « Tenir le réseau du Texas ». Chaque terme technique est expliqué une fois, au moment où il apparaît. État des serveurs mesuré le 5 décembre 2026 à 16 h 06, heure de Paris.</p>
+
+<div class="nav">
+  <a href="#archi">1 Architecture</a><a href="#glossaire">2 Glossaire</a><a href="#lecture">3 Lecture</a><a href="#inference">4 Inférence</a><a href="#agents">5 Agents</a><a href="#tables">6 Tables</a><a href="#routes">7 Routes</a><a href="#etat">8 État</a>
+</div>
+
+<!-- 1 -->
+<section id="archi">
+  <h2><span class="n">1</span>Architecture d'ensemble</h2>
+  <p class="lead">De haut en bas : le chemin d'une requête partie d'un navigateur. Sur chaque flèche, le protocole utilisé.</p>
+
+  <div class="arch">
+    <div class="tier">
+      <div class="box front wide"><div class="k">Client</div><div class="t">Navigateur du jury et des joueurs</div><div class="d">Frontend statique : des pages HTML et JavaScript (<code>mockup/sim-carte.html</code>, <code>sim-mobile.html</code>) qui appellent l'API avec <code>fetch()</code>.</div></div>
+    </div>
+    <div class="wire"><div class="bar"></div><div class="lab">HTTPS</div><div class="bar"></div><div class="tip"></div></div>
+    <div class="tier">
+      <div class="box edge wide"><div class="k">Edge · Cloudflare</div><div class="t">Worker <code>tenir-le-reseau</code> sur texas.murmell.com</div><div class="d">Un <b>Worker</b> est du code exécuté sur le réseau de Cloudflare, sans machine à nous. Il sert les pages et contient un <b>Durable Object</b> <code>Room</code> : un petit objet à état, unique, qui garde l'horloge de la manche et les votes.</div></div>
+    </div>
+    <div class="wire"><div class="bar"></div><div class="lab">WebSocket · wss://…/_relay · seulement /api/grid/*</div><div class="bar"></div><div class="tip"></div></div>
+    <div class="tier">
+      <div class="box edge wide"><div class="k">Relais</div><div class="t"><code>deploy-cf/relay.mjs</code> (Node.js)</div><div class="d">La machine Murmell ne peut pas recevoir de connexion entrante. Ce script ouvre donc une connexion <b>sortante</b> permanente vers le Worker, reçoit les requêtes par ce canal et les rejoue en local.</div></div>
+    </div>
+    <div class="wire"><div class="bar"></div><div class="lab">HTTP local · port 3291</div><div class="bar"></div><div class="tip"></div></div>
+    <div class="tier">
+      <div class="box api wide"><div class="k">Backend</div><div class="t">API FastAPI servie par uvicorn (<code>server.py</code>)</div><div class="d"><b>FastAPI</b> est le framework d'API en Python ; <b>uvicorn</b> est le serveur qui l'exécute. C'est le seul composant qui parle aux quatre services ci-dessous.</div></div>
+    </div>
+    <div class="fan">
+      <div class="col">
+        <div class="wire"><div class="bar"></div><div class="lab">SQL sur HTTPS</div><div class="bar"></div><div class="tip"></div></div>
+        <div class="box db"><div class="k">Données</div><div class="t">ClickHouse Cloud, base <code>ahead</code></div><div class="d">Base analytique en colonnes, hébergée. Source de vérité : historique, météo, prévisions, passages d'agents, évaluations.</div></div>
+        <div class="wire"><div class="bar"></div><div class="lab">url() · HTTP POST puis GET</div><div class="bar"></div><div class="tip"></div></div>
+        <div class="box gpu"><div class="k">Inférence</div><div class="t">Service Timestral-123M sur GPU</div><div class="d">Instance AWS EC2 <code>g6e.xlarge</code>, script <code>timestral_sql_service.py</code>, exposée par un tunnel Cloudflare (adresse en <code>trycloudflare.com</code>).</div></div>
+      </div>
+      <div class="col">
+        <div class="wire"><div class="bar"></div><div class="lab">API Mistral · HTTPS</div><div class="bar"></div><div class="tip"></div></div>
+        <div class="box llm"><div class="k">LLM</div><div class="t">Modèles de langage Mistral</div><div class="d"><code>mistral-large-latest</code> pour l'orchestrateur, <code>mistral-medium-latest</code> pour le rédacteur et son critique.</div></div>
+      </div>
+      <div class="col">
+        <div class="wire"><div class="bar"></div><div class="lab">SDK Langfuse · HTTPS</div><div class="bar"></div><div class="tip"></div></div>
+        <div class="box obs"><div class="k">Observabilité</div><div class="t">Langfuse Cloud (région Europe)</div><div class="d">Une <b>trace</b> par passage d'agents, découpée en <b>observations</b> (une par étape), avec le coût et les <b>scores</b>.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="side"><b>Le point à retenir pour le jury :</b> le backend ne parle pas au GPU. C'est ClickHouse qui appelle le service Timestral par une requête SQL, avec la fonction de table <code>url()</code>, et qui insère la réponse dans ses propres tables (schéma 4).</div>
+</section>
+
+<!-- 2 -->
+<section id="glossaire">
+  <h2><span class="n">2</span>Glossaire des briques</h2>
+  <p class="lead">Le mot exact, ce qu'il veut dire, et où il se trouve chez nous.</p>
+  <div class="scroll">
+  <table>
+    <tr><th>Terme</th><th>Ce que c'est</th><th>Chez nous</th></tr>
+    <tr><td>Frontend statique</td><td>Des pages servies telles quelles, sans programme qui les fabrique à chaque visite.</td><td>Le jeu et la carte, dans <code>mockup/</code>.</td></tr>
+    <tr><td>Cloudflare Worker</td><td>Code exécuté sur le réseau de Cloudflare, au plus près du visiteur.</td><td><code>tenir-le-reseau</code>, construit par <code>deploy-cf/build.py</code>, publié sur texas.murmell.com.</td></tr>
+    <tr><td>Durable Object</td><td>Objet à état, en un seul exemplaire, hébergé par Cloudflare, avec son propre stockage.</td><td>La classe <code>Room</code> : manche en cours, votes, compteur de joueurs (<code>/api/round</code>, <code>/api/vote</code>).</td></tr>
+    <tr><td>WebSocket</td><td>Connexion qui reste ouverte dans les deux sens, au lieu d'une requête puis une réponse.</td><td>Le canal <code>/_relay</code> entre le Worker et <code>relay.mjs</code>.</td></tr>
+    <tr><td>FastAPI, uvicorn</td><td>Le framework qui déclare les routes d'une API en Python, et le serveur qui les exécute.</td><td><code>server.py</code>, lancé par <code>uvicorn server:app</code>.</td></tr>
+    <tr><td>Route (endpoint)</td><td>Une adresse de l'API et l'action associée.</td><td>Les huit routes <code>/api/grid/…</code> (schéma 7).</td></tr>
+    <tr><td>ClickHouse Cloud</td><td>Base de données analytique en colonnes, rapide sur de très gros volumes, gérée par l'éditeur.</td><td>Base <code>ahead</code>, version 26.6.</td></tr>
+    <tr><td>MergeTree</td><td>La famille de moteurs de table de ClickHouse. <code>ReplacingMergeTree</code> dédoublonne les lignes qui ont la même clé de tri.</td><td>Toutes nos tables (schéma 6).</td></tr>
+    <tr><td>Fonction de table url()</td><td>Une requête SQL qui lit ou écrit à une adresse HTTP comme si c'était une table.</td><td><code>sql/timestral_from_sql.sql</code>.</td></tr>
+    <tr><td>Inférence, zero-shot</td><td>Faire tourner un modèle déjà entraîné. Zero-shot : sans l'avoir réentraîné sur nos données.</td><td>Timestral-123M, modèle de prévision de séries temporelles.</td></tr>
+    <tr><td>Quantiles q10, q90</td><td>Les bornes de l'intervalle : la vraie valeur doit tomber entre les deux 8 fois sur 10.</td><td>Renvoyés avec la médiane pour chaque zone et chaque heure.</td></tr>
+    <tr><td>LLM</td><td>Grand modèle de langage, appelé par une API.</td><td>Les modèles Mistral utilisés par les agents.</td></tr>
+    <tr><td>Orchestration multi-agents</td><td>Un programme qui enchaîne plusieurs rôles spécialisés et fait circuler leurs résultats.</td><td><code>ahead/orchestrator.py</code>.</td></tr>
+    <tr><td>Garde-fou (guardrail)</td><td>Une règle écrite en code que la réponse d'un LLM doit respecter, sinon elle est refusée.</td><td>Vérifie l'allocation proposée par le rédacteur.</td></tr>
+    <tr><td>Human-in-the-loop</td><td>Arrêt obligatoire : rien ne s'exécute sans la décision d'une personne.</td><td>Statut <code>waiting_human</code>, puis <code>POST /api/grid/approve</code>.</td></tr>
+    <tr><td>Trace, observation, score</td><td>Le journal d'un passage, ses étapes, et les notes qu'on lui attache.</td><td>Langfuse : 25 observations par passage, score <code>human_decision</code>.</td></tr>
+    <tr><td>Fallback</td><td>La solution de repli quand un composant ne répond pas.</td><td>Fichiers <code>data/grid/*.json</code>, signalés par l'en-tête <code>X-Source: fichier de secours</code>.</td></tr>
+  </table>
+  </div>
+</section>
+
+<!-- 3 -->
+<section id="lecture">
+  <h2><span class="n">3</span>Trajet 1 : la lecture d'une journée</h2>
+  <p class="lead">Ce qui se passe quand la carte affiche la consommation d'une date.</p>
+  <ol class="seq">
+    <li><div class="who">Navigateur<small>frontend</small></div><div class="what">Envoie <code>GET /api/grid/day?date=2026-11-20&amp;dataset=ercot_eia</code>.</div></li>
+    <li><div class="who">Worker + relais<small>Cloudflare, puis relay.mjs</small></div><div class="what">Le Worker pousse la requête dans le WebSocket ; le relais la rejoue sur le backend local.</div></li>
+    <li><div class="who">Backend FastAPI<small>server.py</small></div><div class="what">Exécute des <code>SELECT</code> sur <code>series</code> (consommation réelle), <code>weather</code> (température) et <code>series_forecasts</code> (prévision).</div></li>
+    <li><div class="who">ClickHouse<small>base ahead</small></div><div class="what">Renvoie les lignes des 8 zones du réseau texan pour cette date.</div></li>
+    <li><div class="who">Backend FastAPI<small>réponse</small></div><div class="what">Met en forme en JSON et répond. Si ClickHouse ne répond pas : fallback sur le fichier de secours.</div></li>
+  </ol>
+</section>
+
+<!-- 4 -->
+<section id="inference">
+  <h2><span class="n">4</span>Trajet 2 : l'inférence en direct</h2>
+  <p class="lead">Une prévision calculée à l'instant par Timestral, déclenchée depuis SQL.</p>
+  <ol class="seq">
+    <li><div class="who">Backend FastAPI<small>ahead/live_forecast.py</small></div><div class="what">Reçoit <code>POST /api/grid/forecast-live</code> et lance deux requêtes SQL sur ClickHouse.</div></li>
+    <li><div class="who">ClickHouse → GPU<small>HTTP POST</small></div><div class="what">Envoie le contexte : 2 048 heures d'historique par zone, plus la température prévue la veille.
+      <pre>INSERT INTO FUNCTION url('&lt;service&gt;/job/&lt;id&gt;', 'JSONEachRow')
+SELECT series_id, ts, value, temp FROM …</pre></div></li>
+    <li><div class="who">Service Timestral<small>EC2 g6e.xlarge, GPU</small></div><div class="what">Charge le contexte et fait tourner <code>mistralai/Timestral-123M</code> en zero-shot.</div></li>
+    <li><div class="who">GPU → ClickHouse<small>HTTP GET</small></div><div class="what">ClickHouse lit la réponse et l'insère directement : une ligne par zone et par heure, avec médiane, q10 et q90.
+      <pre>INSERT INTO series_forecasts
+SELECT * FROM url('&lt;service&gt;/job/&lt;id&gt;?run_id=…', 'JSONEachRow', …)</pre></div></li>
+    <li><div class="who">Backend FastAPI<small>réponse</small></div><div class="what">Relit la prévision stockée (identifiant <code>run_id</code> commençant par <code>live-</code>) et la renvoie à l'écran.</div></li>
+  </ol>
+  <p class="note">Qualité mesurée sur la période de test du 1<sup>er</sup> novembre au 2 décembre 2026 : erreur de 4,15 % contre 8,86 % pour la méthode naïve ; l'intervalle q10–q90 contient la vraie valeur dans 79,5 % des cas.</p>
+</section>
+
+<!-- 5 -->
+<section id="agents">
+  <h2><span class="n">5</span>Trajet 3 : l'orchestration multi-agents</h2>
+  <p class="lead">Un passage complet dure 12 à 16 secondes et coûte environ 0,005 dollar. Chaque étape écrit une ligne dans <code>agent_runs</code> et une observation dans Langfuse.</p>
+  <ol class="seq">
+    <li><div class="who">Backend FastAPI<small>orchestrator.py</small></div><div class="what">Reçoit <code>POST /api/grid/orchestrate</code> et ouvre une trace Langfuse.</div></li>
+    <li><div class="who">Agent orchestrator<small>LLM mistral-large-latest</small></div><div class="what">Décide du plan : <code>data → forecast → critic → drafter → human</code>.</div></li>
+    <li><div class="who">Agent data<small>SQL, sans LLM</small></div><div class="what">Lit l'historique et la capacité par zone dans <code>series</code>.</div></li>
+    <li><div class="who">Agent forecast<small>Timestral</small></div><div class="what">Prend la prévision Timestral : en direct si le service GPU répond, sinon celle déjà stockée dans <code>series_forecasts</code>.</div></li>
+    <li><div class="who">Agent critic<small>règle en code</small></div><div class="what">Accepte ou rejette la prévision ; en cas de rejet, une seule révision est permise, avec la méthode de référence (<code>baseline</code>) à la place de Timestral.</div></li>
+    <li><div class="who">Agents drafter ⇄ critic_allocation<small>LLM mistral-medium-latest</small></div><div class="what">Le rédacteur propose une répartition de l'électricité entre zones ; le critique la conteste. Deux allers-retours au plus, sous contrôle d'un garde-fou en code.</div></li>
+    <li class="stop"><div class="who">Human-in-the-loop<small>statut waiting_human</small></div><div class="what"><b>Arrêt.</b> Rien n'est appliqué tant qu'une personne n'a pas répondu.</div></li>
+    <li><div class="who">Décision humaine<small>POST /api/grid/approve</small></div><div class="what">Écrit une ligne <code>human_decision</code> dans <code>agent_runs</code> et envoie à Langfuse le score <code>human_decision</code> : 1 si approuvé, 0 si refusé.</div></li>
+  </ol>
+  <p class="note">Évaluation sur 29 jours (2 au 30 novembre 2026), en MWh non servis : sans action 180 406 ; partage égal 100 686 ; agents 80 854 ; règle gloutonne 72 334 ; optimum théorique 36 090. Les agents font mieux que le partage égal et moins bien que la règle gloutonne.</p>
+</section>
+
+<!-- 6 -->
+<section id="tables">
+  <h2><span class="n">6</span>Les tables ClickHouse</h2>
+  <p class="lead">Base <code>ahead</code>. Nombres de lignes lus à 16 h 06.</p>
+  <div class="scroll">
+  <table>
+    <tr><th>Table</th><th>Moteur</th><th>Clé de tri (ORDER BY)</th><th>Lignes</th><th>Contenu</th></tr>
+    <tr><td>series</td><td>ReplacingMergeTree</td><td><code>dataset, series_id, ts</code></td><td>49 511 807</td><td>Les séries temporelles : une valeur par série et par instant.</td></tr>
+    <tr><td>series_meta</td><td>ReplacingMergeTree</td><td><code>dataset, series_id</code></td><td>5 523</td><td>La fiche de chaque série.</td></tr>
+    <tr><td>weather</td><td>ReplacingMergeTree</td><td><code>zone, kind, ts</code></td><td>299 952</td><td>Température par zone : observée (<code>obs</code>), prévue (<code>fc</code>) et prévue la veille (<code>fc_d1</code>).</td></tr>
+    <tr><td>series_forecasts</td><td>MergeTree</td><td><code>dataset, series_id, as_of, run_id, step</code></td><td>32 880</td><td>Les prévisions : 103 exécutions, dont celles faites en direct.</td></tr>
+    <tr><td>agent_runs</td><td>MergeTree</td><td><code>run_id, seq</code></td><td>1 179</td><td>Une ligne par étape d'agent : 169 passages, avec le lien de la trace.</td></tr>
+    <tr><td>eval_runs</td><td>MergeTree</td><td><code>eval_id, day</code></td><td>37</td><td>Les évaluations jour par jour.</td></tr>
+    <tr><td>grid_scenarios</td><td>ReplacingMergeTree</td><td><code>date</code></td><td>3</td><td>Les trois journées jouées en démonstration.</td></tr>
+  </table>
+  </div>
+  <p class="note">Sur ClickHouse Cloud, ces moteurs s'affichent avec le préfixe <code>Shared</code> (par exemple <code>SharedMergeTree</code>) : c'est la version du même moteur dont le stockage est séparé du calcul.</p>
+</section>
+
+<!-- 7 -->
+<section id="routes">
+  <h2><span class="n">7</span>Les routes de l'API</h2>
+  <p class="lead">Toutes dans <code>server.py</code>. GET lit, POST déclenche une action.</p>
+  <div class="scroll">
+  <table>
+    <tr><th>Route</th><th>Méthode</th><th>Ce qu'elle fait</th></tr>
+    <tr><td><code>/api/grid/day</code></td><td>GET</td><td>Consommation, météo et prévision des 8 zones pour une date.</td></tr>
+    <tr><td><code>/api/grid/scenarios</code></td><td>GET</td><td>Les journées disponibles pour la démonstration.</td></tr>
+    <tr><td><code>/api/grid/score</code></td><td>GET</td><td>La qualité de la prévision pour une date, face à la méthode naïve.</td></tr>
+    <tr><td><code>/api/grid/runs</code></td><td>GET</td><td>Les passages d'agents, avec le lien Langfuse et la décision humaine.</td></tr>
+    <tr><td><code>/api/grid/stats</code></td><td>GET</td><td>Les volumes de la base.</td></tr>
+    <tr><td><code>/api/grid/forecast-live</code></td><td>POST</td><td>Lance l'inférence Timestral en direct (schéma 4).</td></tr>
+    <tr><td><code>/api/grid/orchestrate</code></td><td>POST</td><td>Lance un passage d'agents (schéma 5).</td></tr>
+    <tr><td><code>/api/grid/approve</code></td><td>POST</td><td>Enregistre la décision humaine. Répond 404 si le passage est inconnu, 503 si la base est injoignable.</td></tr>
+  </table>
+  </div>
+</section>
+
+<!-- 8 -->
+<section id="etat">
+  <h2><span class="n">8</span>État mesuré à 16 h 06</h2>
+  <p class="lead">Chaque ligne a été testée par une requête réelle, sauf mention contraire.</p>
+  <div class="scroll">
+  <table>
+    <tr><th>Brique</th><th>État</th><th>Mesure</th></tr>
+    <tr><td>Worker Cloudflare</td><td><span class="tag ok">en ligne</span></td><td>texas.murmell.com répond, les pages s'affichent.</td></tr>
+    <tr><td>Relais + backend 3291</td><td><span class="tag bad">arrêtés</span></td><td><code>/api/grid/runs</code> sur le site répond 503 « serveur de l'équipe non relié ». Les deux processus ne tournent plus. Ils sont tenus par l'agent du jeu, qui est prévenu.</td></tr>
+    <tr><td>Backend équipe 3100</td><td><span class="tag bad">arrêté</span></td><td>Aucune réponse sur le port.</td></tr>
+    <tr><td>ClickHouse Cloud</td><td><span class="tag ok">répond</span></td><td>Requêtes de comptage exécutées à 16 h 06.</td></tr>
+    <tr><td>Service GPU Timestral</td><td><span class="tag ok">répond</span></td><td>Code 200 sur <code>/health</code>.</td></tr>
+    <tr><td>API Mistral, Langfuse</td><td><span class="tag warn">non retestés</span></td><td>Dernier passage d'agents complet et tracé : 15 h 44.</td></tr>
+  </table>
+  </div>
+  <p class="note">Conséquence : tant que le relais et le backend ne sont pas relancés, le jeu en ligne s'affiche mais n'a plus de données réelles.</p>
+</section>
+
+<p class="foot">Sources : le code du dépôt (<code>server.py</code>, <code>ahead/</code>, <code>sql/</code>, <code>deploy-cf/</code>), la table système de ClickHouse pour les moteurs et les volumes, et des requêtes de test pour l'état des serveurs. Version en mots simples : <code>infra-simple.html</code>.</p>
+
+</div>
+</body>
+</html>
