@@ -1,7 +1,10 @@
 # Plan — de l'exemple Nvidia à un panel d'entreprises (avec GPU)
 
 Rédigé le 5 déc. 2026 à 11 h (Paris), corrigé après lecture des slides officielles.
-**Arrêt net à 16 h** (dépôt, vidéo de démo, lien Langfuse). Pitchs à 17 h. Équipe à inscrire avant 12 h 30.
+**Arrêt net à 16 h selon les slides, 17 h selon le resource pack : à faire confirmer, on vise 16 h.**
+Rendu = dépôt, vidéo de démo, lien Langfuse. Équipe à inscrire avant 12 h 30.
+**Accès GPU trouvé** : commande `gpu` du canvas (machines AWS, guide `.awscli/README.md`) — c'est le cas A du §6.3 ;
+le code part par `gpu send`, les résultats reviennent par `gpu fetch`, et on éteint avec `gpu down` (facturé à l'heure).
 Statut : **proposition**, rien n'est lancé tant que les 3 décisions du §9 ne sont pas prises.
 
 ## 0. Ce que les slides changent (à lire en premier)
