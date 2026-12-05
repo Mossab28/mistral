@@ -1,0 +1,182 @@
+:root {
+  --sea: #589ebc;
+  --navy: #101a3c;
+  --ink: #0a1028;
+  --gold: #f8d038;
+  --sky: #bfe4f4;
+  --paper: #f4f0dc;
+  --pixel: "Press Start 2P", "Courier New", monospace;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body { height: 100%; margin: 0; }
+
+body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--ink);
+  color: #fff;
+  font-family: var(--pixel);
+}
+
+button { font: inherit; color: inherit; cursor: pointer; }
+
+#hud, #help { flex: none; background: var(--navy); }
+
+#hud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 8px 12px;
+  border-bottom: 3px solid #fff;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.hud-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.hud-title { color: var(--gold); font-size: 12px; text-shadow: 2px 2px 0 #000; }
+.hud-place { color: var(--sky); }
+.hud-count { color: var(--gold); }
+
+#hud button {
+  padding: 6px 8px;
+  background: #24346c;
+  border: 2px solid #fff;
+  box-shadow: 2px 2px 0 #000;
+}
+#hud button:hover { background: #3450a8; }
+#hud button:active { transform: translate(2px, 2px); box-shadow: none; }
+#hud button[aria-pressed="true"] { background: var(--gold); color: var(--ink); }
+
+#stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--sea);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+#stage.dragging { cursor: grabbing; }
+
+#world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1024px;
+  height: 638px;
+  transform-origin: 0 0;
+}
+
+#fx {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+#hotspots { position: absolute; inset: 0; }
+
+.hotspot, .node { position: absolute; padding: 0; background: transparent; border: 0; }
+
+.hotspot {
+  border-radius: 4px;
+  outline: 1.5px dashed transparent;
+  outline-offset: 1px;
+  transition: background 0.12s;
+}
+.hotspot:hover, .hotspot:focus-visible { background: rgba(255, 255, 255, 0.16); outline-color: #fff; }
+
+.node { z-index: 2; border-radius: 50%; outline: 1.5px solid transparent; }
+.node:hover, .node:focus-visible { background: rgba(255, 243, 106, 0.3); outline-color: #fff36a; }
+
+#tooltip {
+  position: absolute;
+  z-index: 5;
+  padding: 6px 8px;
+  background: var(--navy);
+  border: 2px solid #fff;
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.6);
+  font-size: 9px;
+  line-height: 1.5;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+#card {
+  position: absolute;
+  z-index: 6;
+  left: 50%;
+  bottom: 14px;
+  width: min(660px, calc(100% - 24px));
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 40px 14px 14px;
+  background: var(--navy);
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 3px var(--ink), 6px 6px 0 3px rgba(0, 0, 0, 0.45);
+  transform: translateX(-50%);
+  cursor: default;
+}
+#card.top { top: 14px; bottom: auto; }
+#card.in { animation: card-in 0.22s steps(4) both; }
+
+@keyframes card-in {
+  from { opacity: 0; transform: translate(-50%, 12px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+#card-thumb {
+  flex: none;
+  max-width: 34%;
+  height: auto;
+  background: var(--sea);
+  border: 2px solid #fff;
+  image-rendering: pixelated;
+}
+
+.card-body { min-width: 0; }
+.card-kicker { color: var(--gold); font-size: 9px; }
+#card h2 { margin: 6px 0; font-size: 14px; line-height: 1.4; text-shadow: 2px 2px 0 #000; }
+#card-place { margin: 0 0 8px; color: var(--sky); font-size: 9px; line-height: 1.5; }
+#card-text { margin: 0; color: var(--paper); font: 14px/1.5 "Segoe UI", system-ui, sans-serif; }
+
+#card-close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  background: #b02020;
+  border: 2px solid #fff;
+  font-size: 10px;
+}
+#card-close:hover { background: #d83030; }
+
+#help {
+  padding: 6px 12px;
+  border-top: 3px solid #fff;
+  color: var(--sky);
+  font-size: 8px;
+  line-height: 1.7;
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  #hud { font-size: 8px; }
+  .hud-title { font-size: 10px; }
+  #card { gap: 10px; padding: 10px 34px 10px 10px; }
+  #card h2 { font-size: 11px; }
+  #card-text { font-size: 12px; }
+}
+
+body > #hud, body > #help, #stage > #card { display: none; }
