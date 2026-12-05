@@ -1,7 +1,39 @@
 # Plan — de l'exemple Nvidia à un panel d'entreprises (avec GPU)
 
-Rédigé le 5 déc. 2026 à 11 h (Paris). Rendu à 17 h, checklist à 16 h 30.
+Rédigé le 5 déc. 2026 à 11 h (Paris), corrigé après lecture des slides officielles.
+**Arrêt net à 16 h** (dépôt, vidéo de démo, lien Langfuse). Pitchs à 17 h. Équipe à inscrire avant 12 h 30.
 Statut : **proposition**, rien n'est lancé tant que les 3 décisions du §9 ne sont pas prises.
+
+## 0. Ce que les slides changent (à lire en premier)
+
+Barème sur 100 : prévision et prescription 25 · conception multi-agents 25 · observabilité et évaluation 20 ·
+ClickHouse à l'échelle 15 · décision et impact 15. « Evidence beats polish. »
+
+| Critère | Où on en est | Ce qui manque |
+|---|---|---|
+| Prévision et prescription (25) | backtest sur données postérieures à la sortie du modèle, résultats honnêtes | égalité avec le naïf saisonnier ; une seule entreprise |
+| Multi-agents (25) | un seul agent + validation humaine | orchestrateur Mistral Large 4, agent données, agent prévision, critique, rédacteur ; arrêt et question avant tout risque |
+| Observabilité (20) | traces codées, jamais testées sur un vrai Langfuse | chaque agent tracé, une évaluation notée, le coût par run |
+| ClickHouse à l'échelle (15) | 3 séries, CSV par défaut | beaucoup de séries, prévisions stockées (date, taille du modèle), calculs en SQL, Timestral appelé depuis SQL |
+| Décision et impact (15) | 3 actions simulées | l'incertitude à côté de la décision (« pour couvrir le q90 : … ; à la médiane : … ») |
+
+Conséquences sur ce plan :
+1. **Le multi-entreprises reste utile**, mais surtout pour « beaucoup de séries » et la puissance du backtest. Palier B (30 titres) suffit.
+2. **Priorité 1 = agents + ClickHouse + Langfuse** (60 points sur 100), avant tout raffinement statistique.
+3. **Le GPU passe en dernier** : les slides disent que Timestral tourne « on a plain CPU », aucun point n'y est attaché.
+   Il ne sert qu'à accélérer le backtest. Pas plus de 30 minutes dessus ; H3 (taille du modèle) devient facultative.
+4. Le calendrier du §8 est remplacé par celui ci-dessous.
+
+| Heure | Quoi |
+|---|---|
+| avant 12:30 | Inscrire l'équipe (nom, membres). Clés Mistral (Discord), ClickHouse Cloud, Langfuse. Trois questions à un mentor : comment appeler Timestral depuis SQL ; quel jeu de test le jury note en piste libre ; comment déclarer le code écrit avant 10 h |
+| 11:15–12:30 | Cours et annonces des 30 titres chargés dans ClickHouse Cloud ; table des prévisions ; premières traces Langfuse réelles |
+| 12:30–14:00 | Chaîne d'agents (orchestrateur → données → prévision → critique → rédacteur → humain), chaque étape tracée, coût par run |
+| 13:00–14:00 | En parallèle : backtest 30 titres (GPU si prêt, sinon grille réduite en CPU), protocole figé avant le test |
+| 14:00–14:45 | Test une fois ; évaluation notée dans Langfuse (erreur réelle et pic détecté ou manqué, après le reveal) ; démo : sélecteur + radar |
+| 14:45–15:30 | Gel du code, répétition, **vidéo de démo** |
+| 15:30–15:50 | Dépôt, vidéo, lien Langfuse envoyés |
+| 16:00 | Arrêt net |
 
 ## 1. Pourquoi élargir (et ce que ça change vraiment)
 
