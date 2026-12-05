@@ -39,10 +39,12 @@ def load() -> None:
     c = pd.read_csv(ROOT / "data" / "candles.csv")
     for col in ("start", "end", "available_at"):
         c[col] = naive(c[col])
-    # On ne remplace que les titres présents dans candles.csv : les autres (30 entreprises) restent intacts.
-    syms = ", ".join("'" + x.replace("'", "") + "'" for x in sorted(c["symbol"].unique()))
-    cl.command(f"DELETE FROM {db}.candles WHERE symbol IN ({syms})")
-    cl.insert_df(f"{db}.candles", c)
+    # Pas de TRUNCATE ni de DELETE : les autres titres (30 entreprises) restent intacts. La table est un
+    # ReplacingMergeTree sur (symbol, start), donc réinsérer remplace ; OPTIMIZE FINAL fusionne tout de suite.
+    # insert_deduplicate=0 : ClickHouse Cloud ignore en silence un bloc identique à un bloc déjà inséré,
+    # même après TRUNCATE ou DELETE (constaté le 5 déc. 2026 : table vide après rechargement).
+    cl.insert_df(f"{db}.candles", c, settings={"insert_deduplicate": 0})
+    cl.command(f"OPTIMIZE TABLE {db}.candles FINAL")
     news_path = ROOT / "data" / "news.csv"
     if not news_path.exists():
         news_path = ROOT / "data" / "news_seed.csv"
@@ -52,7 +54,7 @@ def load() -> None:
     n["importance"] = pd.to_numeric(n["importance"], errors="coerce").fillna(0).astype("uint8")
     n["verified"] = n["verified"].astype(str).str.lower().isin(["true", "1", "yes"])
     cl.command(f"TRUNCATE TABLE {db}.announcements")
-    cl.insert_df(f"{db}.announcements", n)
+    cl.insert_df(f"{db}.announcements", n, settings={"insert_deduplicate": 0})
     print(cl.query(f"SELECT symbol, count(), min(start), max(start) FROM {db}.candles GROUP BY symbol").result_rows)
     print("announcements:", cl.command(f"SELECT count() FROM {db}.announcements"))
 
