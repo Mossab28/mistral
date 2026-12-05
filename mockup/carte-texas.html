@@ -59,14 +59,23 @@ button:hover{border-color:var(--ink)}
   <div id="news">Journée normale. Cliquez une zone de la carte.</div>
   <div class="btns" id="scen"></div>
   <button class="main" id="reveal">Révéler la réalité</button>
+  <div class="lbl" style="margin-top:10px">Jour <select id="dsel" style="font:12px var(--mono);border:1px solid var(--line);background:var(--bg);padding:3px 4px"></select></div>
   <div class="synth" id="src">Données synthétiques façon ERCOT · à brancher sur ClickHouse</div>
 </div>
 
-<div class="p" id="agents" style="left:16px;top:400px;width:360px;display:none">
+<div class="p" id="agents" style="left:16px;top:416px;width:360px;display:none">
   <div class="lbl">Multi-agents · dernier passage</div>
   <h2 id="ag-t" style="margin-top:4px">—</h2>
   <div id="ag-steps" style="display:flex;gap:4px;flex-wrap:wrap"></div>
   <div class="lbl" id="ag-meta" style="margin-top:8px"></div>
+</div>
+
+<div class="p" id="wind" style="left:16px;bottom:62px;width:360px;display:none">
+  <div class="lbl" id="wd-l">Éolien du réseau</div>
+  <h2 id="wd-t" style="margin-top:4px">Le vent, en GW</h2>
+  <canvas id="wc" width="720" height="200" style="width:100%;height:100px;display:block;background:var(--bg2);border:1px solid var(--line)"></canvas>
+  <div class="leg"><span style="--c:#fa500f">prévision</span><span style="--c:#ffaf01">q10–q90</span><span id="wd-a" style="--c:#bfbcac">réel</span></div>
+  <div class="synth" id="wd-n"></div>
 </div>
 
 <div class="p" id="score">
@@ -273,7 +282,7 @@ function usLabels(P,t){ const [x,y]=P.toPx(-99.5,31.3).map(Math.round); if(Math.
 const T=S.testIndex;
 /* ---------- VRAIES DONNÉES : GET /api/grid/day (ClickHouse, Timestral-123M) ---------- */
 const ZMAP={COAST:'COAST',EAST:'EAST',FAR_WEST:'FWEST',NORTH:'NORTH',NORTH_C:'NCENT',SOUTHERN:'SOUTH',SOUTH_C:'SCENT',WEST:'WEST'};
-const REAL_DATE=new URLSearchParams(location.search).get('date')||'2026-11-20';
+let REAL_DATE=new URLSearchParams(location.search).get('date')||'2026-11-20';
 let real=null, realErr='';
 async function loadReal(){
   const path=`/api/grid/day?date=${REAL_DATE}&dataset=ercot_eia`;
@@ -282,6 +291,7 @@ async function loadReal(){
       real={}; d.zones.forEach(z=>{ const id=ZMAP[z.zone]; if(!id) return; const h=z.history.value.slice(-24), f=z.forecast.median, a=z.actual.value;
         real[id]={z, hist:h, f, q10:z.forecast.q10, q90:z.forecast.q90, act:a, cap:z.capacity_mw,
           yday:h.slice(0,24), pers:f.map(()=>h[h.length-1]) }; });
+      real._sys=d.system&&d.system.wind_forecast?d.system:null;
       real._meta={date:d.date, model:(d.zones[0].model_id||'Timestral'), src:d.zones[0].forecast_source}; realErr=''; return true;
     }catch(e){ realErr=String(e.message||e); }
   }
@@ -297,8 +307,25 @@ async function loadRuns(){
       $('ag-meta').textContent=`${x.etapes} étapes · ${x.tokens} tokens · ${x.cout_usd} $ · ${(x.duree_ms/1000).toFixed(1)} s · trace Langfuse`;
       $('agents').style.display='block'; return; }catch(e){} }
 }
+function renderWind(){
+  const w=$('wind'), S0=real&&real._sys; if(!S0){ w.style.display='none'; return; } w.style.display='block';
+  const c=$('wc'), g=c.getContext('2d'), W=c.width, Hh=c.height, G=a=>a.map(v=>v/1000), wf=S0.wind_forecast;
+  const f=G(wf.median), q10=G(wf.q10), q90=G(wf.q90), a=G(S0.wind), N=f.length;
+  const all=[...q10,...q90,...a], lo_=Math.min(...all,0), hi=Math.max(...all)*1.05;
+  const X=i=>8+i*(W-16)/(N-1), Y=v=>Hh-10-(v-lo_)/(hi-lo_)*(Hh-20);
+  g.clearRect(0,0,W,Hh); g.fillStyle='#f2f1e8'; g.fillRect(0,0,W,Hh);
+  g.strokeStyle='#e4e3de'; g.lineWidth=1; for(let i=0;i<N;i+=6){ g.beginPath(); g.moveTo(X(i),0); g.lineTo(X(i),Hh); g.stroke(); }
+  g.fillStyle='rgba(255,175,1,.30)'; g.beginPath(); q90.forEach((v,k)=>k?g.lineTo(X(k),Y(v)):g.moveTo(X(k),Y(v))); for(let k=N-1;k>=0;k--) g.lineTo(X(k),Y(q10[k])); g.closePath(); g.fill();
+  const line=(arr,col,lw,dash)=>{ g.strokeStyle=col; g.lineWidth=lw; g.setLineDash(dash||[]); g.beginPath(); arr.forEach((v,i)=>{ const x=X(i),y=Y(v); i?g.lineTo(x,y):g.moveTo(x,y); }); g.stroke(); g.setLineDash([]); };
+  line(f,'#fa500f',4); if(revealed) line(a,'#101013',3,[6,5]);
+  g.fillStyle='#6d6d78'; g.font='16px "Space Mono", monospace'; g.fillText('0 h',6,Hh-14); g.fillText('12 h',X(12)-14,Hh-14); g.fillText('23 h UTC',X(23)-70,Hh-14);
+  $('wd-a').style.setProperty('--c',revealed?'#101013':'#bfbcac');
+  const drop=Math.max(...f)-Math.min(...f);
+  $('wd-t').textContent=`Éolien du réseau : ${Math.max(...f).toFixed(1)} → ${Math.min(...f).toFixed(1)} GW prévus`;
+  $('wd-n').textContent=`${(wf.model_id||'').replace('mistralai/','')} · run ${wf.run_id} · fourchette recalée après le test (pas préenregistrée)`;
+}
 function computeReal(){
-  const ids=Object.keys(real).filter(k=>k!=='_meta');
+  const ids=Object.keys(real).filter(k=>k[0]!=='_');
   ids.forEach(id=>{ const r=real[id], peak=Math.max(...(revealed?r.act:r.f)); stress[id]=Math.max(0,Math.min(1,(peak/r.cap-0.85)/0.2)); });
   const M=[['Timestral-123M','Prévision stockée, médiane (24 h)','f'],['Même heure hier','La veille, heure par heure','yday'],['Persistance','La dernière valeur, tout droit','pers']];
   const tot={}; M.forEach(([n,,k])=>tot[n]=ids.reduce((s,id)=>s+mae(real[id][k],real[id].act),0)/ids.length/1000);
@@ -308,7 +335,7 @@ function computeReal(){
    `<div class="lbl" style="margin-top:8px">${revealed?'Erreur moyenne par zone et par heure · barre orange = gagnant':'L’erreur s’affiche après « Révéler la réalité »'}</div>`;
   $('src').textContent=`Données réelles ERCOT · ${real._meta.date} · ${real._meta.model} (${real._meta.src})`;
   $('clock').textContent='Minuit UTC · prévision stockée sur 24 h'; document.querySelector('#score .lbl').textContent='Erreur moyenne sur 24 h · 8 zones';
-  renderZoneReal();
+  renderZoneReal(); renderWind();
 }
 function renderZoneReal(){
   const r=real[sel]; if(!r){ return; } const c=$('zc'), g=c.getContext('2d'), W=c.width, Hh=c.height;
@@ -327,8 +354,14 @@ function renderZoneReal(){
   g.fillStyle='#e61300'; g.fillText('capacité',W-110,Y(cap)-6);
   $('lg-dec').textContent=(real._meta.model||'Timestral').replace('mistralai/',''); $('lg-dec').style.setProperty('--c','#fa500f'); $('lg-band').style.setProperty('--c','#ffaf01'); $('lg-act').style.setProperty('--c',revealed?'#101013':'#bfbcac');
 }
+const DATES=['2026-11-20','2026-11-29','2026-11-19','2026-11-04','2026-11-06','2026-11-03','2026-11-10','2026-11-13','2026-11-17','2026-11-24','2026-11-27'];
+{ const L={'2026-11-29':'29 nov. · le vent tombe','2026-11-19':'19 nov. · chute du vent','2026-11-04':'4 nov. · chute du vent','2026-11-06':'6 nov. · chute du vent'};
+  if(!DATES.includes(REAL_DATE)) DATES.unshift(REAL_DATE);
+  $('dsel').innerHTML=DATES.map(d=>`<option value="${d}" ${d===REAL_DATE?'selected':''}>${L[d]||d}</option>`).join('');
+  $('dsel').onchange=()=>{ REAL_DATE=$('dsel').value; real=null; revealed=false; $('reveal').textContent='Révéler la réalité'; $('news').textContent='Chargement…'; loadReal().then(ok=>{ if(!ok){ $('news').textContent='Jour indisponible ('+realErr+')'; return; } $('news').textContent='Données réelles ERCOT du '+REAL_DATE+' : prévision Timestral-123M à 24 h.'; scen='real'; compute(); }); }; }
 function compute(){
   if(scen==='real'){ if(real) return computeReal(); }
+  $('wind').style.display='none';
   data=S.generate(scen==='normal'?null:scen, 7);
   scores=S.scoreAll(data,T,votes);
   S.ZONES.forEach(z=>{ const net=data.zones[z.id].net, hist=net.slice(0,T+1), mx=Math.max(...hist), mn=Math.min(...hist);
