@@ -17,3 +17,10 @@ def test_forecast_rows_generic():
 def test_agent_row_json():
     r = store.agent_row("r1", 2, "critic", output={"ok": True}, cost_usd=0.01)
     assert len(r) == len(store.AGENT_COLS) and r[6] == '{"ok": true}' and r[11] == ""
+
+
+def test_load_series_fills_nan(monkeypatch):
+    df = pd.DataFrame({"ts": pd.date_range("2021-03-14", periods=4, freq="h", tz="UTC"), "value": [1.0, float("nan"), 3.0, float("nan")]})
+    monkeypatch.setattr(store, "_ch_df", lambda q, p: df.iloc[::-1].copy())
+    out = store.load_series("ercot", "COAST", "2021-03-14T03:00Z", 4)
+    assert list(out["value"]) == [1.0, 2.0, 3.0, 3.0]

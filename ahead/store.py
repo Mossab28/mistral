@@ -35,12 +35,19 @@ def list_series(dataset: str) -> pd.DataFrame:
     return _ch_df("SELECT * FROM series_meta FINAL WHERE dataset = {d:String} ORDER BY series_id", {"d": dataset})
 
 
-def load_series(dataset: str, series_id: str, as_of, lookback: int = 1024) -> pd.DataFrame:
-    """Les `lookback` derniers points strictement antérieurs ou égaux à as_of (colonnes ts, value)."""
+def load_series(dataset: str, series_id: str, as_of, lookback: int = 1024, fill: bool = True) -> pd.DataFrame:
+    """Les `lookback` derniers points antérieurs ou égaux à as_of (colonnes ts, value).
+
+    fill=True : les rares NaN de la source (changements d'heure ERCOT) sont interpolés à partir des voisins
+    passés uniquement (interpolation puis report de la dernière valeur), donc sans lire après as_of.
+    """
     df = _ch_df("SELECT ts, value FROM series FINAL WHERE dataset = {d:String} AND series_id = {s:String} "
                 "AND ts <= {t:DateTime} ORDER BY ts DESC LIMIT {n:UInt32}",
                 {"d": dataset, "s": series_id, "t": _aware(as_of), "n": lookback})
-    return df.sort_values("ts").reset_index(drop=True)
+    df = df.sort_values("ts").reset_index(drop=True)
+    if fill and len(df):
+        df["value"] = df["value"].interpolate(limit_direction="forward").ffill().bfill()
+    return df
 
 
 def load_actuals(dataset: str, series_id: str, as_of, horizon: int = 24) -> pd.DataFrame:
@@ -100,7 +107,7 @@ def grid_day(date: str, dataset: str = "ercot", history_days: int = 2) -> dict:
                 {"d": dataset, "a": _aware(d0), "b": _aware(d1)})
     zones = []
     for sid, g in obs.groupby("series_id"):
-        s = g.set_index("ts")["value"]
+        s = g.set_index("ts")["value"].interpolate().ffill().bfill()  # NaN des changements d'heure
         day = s[s.index >= d0]
         hist = s[(s.index < d0) & (s.index >= d0 - pd.Timedelta(days=history_days))]
         f = fc[fc["series_id"] == sid] if len(fc) else fc
