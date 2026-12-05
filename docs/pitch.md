@@ -9,6 +9,7 @@ Every number below comes from ClickHouse or from the pre-registered test (`docs/
 - [ ] One orchestrator run on a November 2026 day ends with a proposal, and its Langfuse trace opens.
 - [ ] In that run the `drafter` and `critic_allocation` steps show `mistral-medium-latest` and the orchestrator `mistral-large-latest`, not `rule` (`rule` means Mistral did not answer and the code decided alone: say so if it happens).
 - [ ] The Langfuse tab and the ClickHouse SQL console are already open, logged in.
+- [ ] `/jeu/sim-valider.html` is NOT open yet: each opening of that page starts a new agent run. Open it once, in step 3. Keep one already-approved run of the same day in reserve.
 - [ ] The demo day has a backup file in `data/grid/` (used if ClickHouse is unreachable).
 
 ## Opening — 20 seconds
@@ -37,19 +38,19 @@ Show the 8 zones: grey history, Timestral median, q10–q90 band, capacity line.
 
 ### 3. Multi-agent orchestration — 30 seconds
 
-Click "Run the agents". Measured at 14:25 on the demo server: 12 and 15 seconds for two runs of 20 November 2026. Keep talking while it runs, and keep one finished run of the same day ready in case Mistral is slow.
+Open `/jeu/sim-valider.html` (human validation screen). Opening the page starts the run: no button to click. Measured on the demo server: 9.5 to 15 seconds for a run of 20 November 2026. Keep talking while it runs. The page then shows the proposal zone by zone, the drafter ⇄ critic dialogue, the forecast and the trace link.
 
 > Seven roles. The orchestrator, Mistral Large, plans. The data agent queries ClickHouse. The forecast agent reads Timestral. The critic checks the band against recent days and can reject the forecast. Then two Mistral Medium agents negotiate where the reserve units go, two rounds at most: one drafts, one challenges. The agents argue, the code checks the numbers. Then it stops and waits for a human.
 
 ### 4. Observability — 15 seconds
 
-Switch to the Langfuse tab, open the trace of the run just launched.
+Click the trace link on the validation screen (or switch to the Langfuse tab) and open the trace of the run just launched.
 
 > Every step is traced: prompt, answer, tokens, cost, duration, and the critic's score. This run cost about half a cent.
 
 ### 5. Decision and impact — 20 seconds
 
-Back to the game. Approve the plan (or let the room choose a zone), then reveal the real load.
+Back to the validation screen. Click "J'approuve" (or let the room vote first): nothing is applied without that click, and the decision is written to ClickHouse (`agent_runs`, step `human_decision`). Then reveal the real load.
 
 > Here is what actually happened that day. The plan held, or it did not, and the score says by how much. The decision is recorded next to the forecast it was based on.
 
@@ -102,7 +103,7 @@ ERCOT's forecaster is trained on this grid with its own weather models and is on
 
 ## Is Timestral called from SQL?
 
-No. The forecasts are produced in Python and written to ClickHouse; reading, joining and scoring happen in SQL. Say it as it is.
+Yes for the live path, no for the stored test. `sql/timestral_from_sql.sql`: ClickHouse sends the history and the weather to a Timestral service with the `url()` table function, reads the forecast back and inserts it into `series_forecasts`; the service has no access to the database. The route `/api/grid/forecast-live` uses it (measured once: 192 values from Timestral-123M in 2.3 s). It needs the GPU machine to be up; if it is down the route answers 503 and we say so. The 32-day test figures were produced in Python and written to ClickHouse; reading, joining and scoring are SQL.
 
 ## Where does the capacity line come from?
 
