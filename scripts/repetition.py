@@ -3,6 +3,9 @@
     .venv/bin/python scripts/repetition.py            # ports 3151 (base allumée) et 3152 (base coupée)
     .venv/bin/python scripts/repetition.py 8001 8002
     .venv/bin/python scripts/repetition.py --agents   # en plus : lance un vrai passage d'agents et l'approuve
+    TIMESTRAL_SVC=https://… .venv/bin/python scripts/repetition.py --live
+                                                      # en plus : fait prévoir Timestral en direct (ClickHouse appelle
+                                                      # le service par SQL) ; il faut l'adresse du service de Gabriel
                                                       # (≈ 30 s, un appel Mistral, écrit 7 lignes dans agent_runs)
 
 Lance uvicorn pour de vrai, appelle chaque adresse que le jeu utilise, contrôle le contenu (pas seulement le
@@ -106,6 +109,7 @@ def day_detail(d: dict) -> tuple[bool, str]:
 def main() -> None:
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     with_agents = "--agents" in sys.argv[1:]
+    with_live = "--live" in sys.argv[1:]
     p1, p2 = (int(a) for a in (args[:2] + ["3151", "3152"])[:2])
 
     print(f"== 1. Vrai serveur, base allumée (port {p1}) ==")
@@ -169,6 +173,26 @@ def main() -> None:
                 mine = [r for r in d or [] if r["run_id"] == rid]
                 line(c == 200 and bool(mine) and mine[0]["decision"] == "approved", "grid/runs : décision enregistrée", c, t,
                      "la décision humaine se relit dans la base" if mine else "passage introuvable")
+        c, d, t = post(p1, "/api/grid/forecast-live", {"date": "pas-une-date"}, timeout=60)
+        line(c == 400, "grid/forecast-live (date invalide)", c, t, "refus propre attendu : 400")
+        if with_live:
+            if not os.environ.get("TIMESTRAL_SVC"):
+                line(False, "grid/forecast-live", 0, 0.0, "variable TIMESTRAL_SVC absente : adresse du service de prévision")
+            else:
+                c, d, t = post(p1, "/api/grid/forecast-live", {"date": RECENT}, timeout=180)
+                zs = (d or {}).get("zones", []) if c == 200 else []
+                live = (d or {}).get("live", {}) if c == 200 else {}
+                ok = (c == 200 and {z["zone"] for z in zs} == ZONES and all(len(z["forecast"]["median"]) == 24 for z in zs)
+                      and "Timestral" in str(live.get("model_id")) and live.get("rows") == 192
+                      and str(live.get("run_id", "")).startswith("live-"))
+                line(ok, "grid/forecast-live", c, t,
+                     f"{live.get('run_id')} · {live.get('rows')} valeurs · {live.get('model_id')} · calcul {live.get('seconds')} s"
+                     if ok else str(d)[:200], slow_s=30)
+                # la prévision en direct ne doit pas remplacer celle du test dans l'affichage du jeu
+                c, d, t = get(p1, f"/api/grid/day?date={RECENT}&dataset=ercot_eia")
+                runs = sorted({z.get("run_id") for z in (d or {}).get("zones", [])}) if c == 200 else []
+                line(c == 200 and runs == ["texas-test-champion"], "grid/day après le direct", c, t,
+                     f"prévision affichée : {', '.join(map(str, runs))}")
         c, d, t = get(p1, "/api/grid/stats")
         line(c == 200 and d["rows_total"] > 49_000_000, "grid/stats", c, t,
              f"{d['rows_total']:,} lignes comptées en {d['ms']} ms".replace(",", " ") if c == 200 else "")
@@ -218,9 +242,10 @@ def main() -> None:
         line(c == 200 and src == "fichier de secours" and d.get("source") == "fichier de secours" and d["rows_total"] < 1_000_000,
              "grid/stats (secours)", c, t,
              f"source : {src or 'non déclarée'} · {d.get('rows_total') if d else None} lignes (celles des fichiers, pas les 49 millions de la base)")
-        for path, body in (("orchestrate", {"date": RECENT, "budget_units": 4}), ("approve", {"run_id": "run_x", "approved": True})):
+        for path, body in (("orchestrate", {"date": RECENT, "budget_units": 4}), ("approve", {"run_id": "run_x", "approved": True}),
+                           ("forecast-live", {"date": RECENT})):
             c, d, t = post(p2, f"/api/grid/{path}", body, timeout=60)
-            line(c in (503, 404), f"grid/{path} (base coupée)", c, t, "pas d'agents sans la base : refus propre attendu, pas de plantage")
+            line(c in (503, 404), f"grid/{path} (base coupée)", c, t, "sans la base : refus propre attendu, pas de plantage")
     finally:
         srv.terminate()
 

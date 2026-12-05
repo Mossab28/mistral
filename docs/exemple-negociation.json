@@ -1,0 +1,77 @@
+{
+ "run_id": "run_e6fa92518e",
+ "proposal": {
+  "allocation": {
+   "COAST": 1,
+   "FAR_WEST": 1,
+   "NORTH_C": 1,
+   "SOUTH_C": 1
+  },
+  "units_used": 4,
+  "budget_units": 4,
+  "unit_mw": 500.0,
+  "residual_shortfall_mw": {
+   "COAST": 37,
+   "EAST": 6,
+   "FAR_WEST": 0,
+   "NORTH": 0,
+   "NORTH_C": 0,
+   "SOUTHERN": 0,
+   "SOUTH_C": 0,
+   "WEST": 15
+  },
+  "rationale": "Priorisation des zones avec le plus grand déficit par groupe (COAST, NORTH_C, SOUTH_C) tout en couvrant FAR_WEST pour maximiser l'impact total sous le budget.",
+  "source": "mistral",
+  "model": "mistral-medium-latest",
+  "rounds": 1,
+  "critic_final_verdict": "accept",
+  "kept_round": 1,
+  "negotiation": [
+   {
+    "round": 0,
+    "agent": "drafter",
+    "allocation": {
+     "COAST": 2,
+     "NORTH_C": 1,
+     "SOUTH_C": 1
+    },
+    "rationale": "Couvre les déficits les plus élevés (COAST, NORTH_C, SOUTH_C) avec le budget de 4 groupes.",
+    "source": "mistral"
+   },
+   {
+    "round": 1,
+    "agent": "critic_allocation",
+    "verdict": "revise",
+    "verdict_llm": "revise",
+    "guardrail_override": false,
+    "objections": [
+     "FAR_WEST a 339 MW de gain possible avec un groupe de plus",
+     "NORTH_C perd 478 MW si un groupe de moins",
+     "339 > 478 est faux mais COAST perd 37 MW si un groupe de moins et FAR_WEST gagne 339 MW"
+    ],
+    "source": "mistral"
+   },
+   {
+    "round": 1,
+    "agent": "drafter",
+    "allocation": {
+     "COAST": 1,
+     "FAR_WEST": 1,
+     "NORTH_C": 1,
+     "SOUTH_C": 1
+    },
+    "rationale": "Priorisation des zones avec le plus grand déficit par groupe (COAST, NORTH_C, SOUTH_C) tout en couvrant FAR_WEST pour maximiser l'impact total sous le budget.",
+    "source": "mistral"
+   },
+   {
+    "round": 2,
+    "agent": "critic_allocation",
+    "verdict": "accept",
+    "verdict_llm": "revise",
+    "guardrail_override": true,
+    "objections": [],
+    "source": "mistral"
+   }
+  ]
+ }
+}
