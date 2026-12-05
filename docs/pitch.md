@@ -64,7 +64,7 @@ From `scripts/eval_orchestrator.py`, 29 days of November 2026, same reserve budg
 | Who places the reserve units | Energy not served |
 |---|---|
 | Nobody (no reserve) | 180,406 MWh |
-| Equal split between zones | about 20 % more than the agents |
+| Equal split between zones | not quoted here; the agents do 20 % better |
 | **The agents (with negotiation)** | **80,854 MWh** (55 % avoided) |
 | Greedy rule, no LLM | 72,334 MWh |
 
