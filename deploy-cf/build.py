@@ -10,7 +10,10 @@ SRC = os.path.join(HERE, "..", "mockup")
 FILES = {"sim-carte.html": "text/html; charset=utf-8", "sim-mobile.html": "text/html; charset=utf-8",
          "sim-days.js": "text/javascript; charset=utf-8", "sim-core.js": "text/javascript; charset=utf-8"}
 
-assets = {"/" + f: [open(os.path.join(SRC, f), encoding="utf-8").read(), t] for f, t in FILES.items()}
+# SIM_MOBILE_SRC : prendre la page téléphone ailleurs (ex. la fenêtre de claude-10 qui la tient)
+OVERRIDE = {"sim-mobile.html": os.environ.get("SIM_MOBILE_SRC")}
+path = lambda f: OVERRIDE.get(f) or os.path.join(SRC, f)
+assets = {"/" + f: [open(path(f), encoding="utf-8").read(), t] for f, t in FILES.items()}
 
 WORKER = r"""
 const ASSETS = __ASSETS__;
