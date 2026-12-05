@@ -199,6 +199,14 @@ def main() -> None:
         c, body, t = page(p1, "/")
         line(c == 200 and "Texas" in body and "NVDA" not in body[:3000], "/ (page du jeu)", c, t,
              "carte du Texas" if "Texas" in body else "ce n'est pas la page du Texas")
+        # pages montrées au jury (décision de Talal et Moss'Ab, 15 h 07) : le jeu et l'écran de validation humaine
+        c, body, t = page(p1, "/jeu/sim-carte.html")
+        line(c == 200 and "api/grid/day" in body, "/jeu/sim-carte.html (jeu)", c, t,
+             "lit les vraies journées sur le serveur" if "api/grid/day" in body else "n'appelle pas le serveur")
+        c, body, t = page(p1, "/jeu/sim-valider.html")
+        ok = c == 200 and "api/grid/orchestrate" in body and "api/grid/approve" in body
+        line(ok, "/jeu/sim-valider.html (validation)", c, t,
+             "lance les agents et enregistre l'approbation" if ok else "boutons non branchés")
         c, body, t = page(p1, "/jeu/sim-core.js")
         line(c == 200 and len(body) > 1000, "/jeu/sim-core.js", c, t, f"{len(body)} caractères")
     finally:

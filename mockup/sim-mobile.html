@@ -1,14 +1,14 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#fff6e4">
-<title>Tenir le réseau · téléphone</title>
+<title>Hold the Texas Grid · phone</title>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#fff6e4;--card:#fffdf7;--ink:#5b4330;--mut:#9a8670;--or:#fa500f;--y:#ffaf01;--gr:#3fae5a;--grL:#effbef;--red:#e2402b;--blue:#5aa0e8;
   --spring:cubic-bezier(.34,1.56,.64,1);--out:cubic-bezier(.16,1,.3,1)}
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Fredoka",system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+html,body{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%;margin:0;background:var(--bg);color:var(--ink);font-family:"Fredoka",system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
 body{min-height:100dvh}
 .wrap{max-width:480px;margin:0 auto;padding:0 14px calc(28px + env(safe-area-inset-bottom))}
 /* ---------- en-tête collant : dégradé Mistral = minuteur ---------- */
@@ -111,11 +111,24 @@ h1#title{font-size:30px!important;line-height:1.05;text-align:center}
 .big{font:700 28px/1.15 inherit;text-align:center;margin:30px 10px}
 .big small{display:block;font-size:18px;opacity:.7;margin-top:12px}
 @keyframes beat{50%{transform:scale(1.08)}}
-.vs{font:700 22px inherit;margin-bottom:6px}</style></head><body><div class="wrap">
+.vs{font:700 22px inherit;margin-bottom:6px}
+button{touch-action:manipulation}
+.z .g2{position:relative;width:100%;height:14px;border-radius:999px;background:#eee3cf;overflow:visible}
+.z .g2 i{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:linear-gradient(90deg,#3fae5a,#ffaf01 70%,#fa500f)}
+.z .g2 u{position:absolute;top:0;bottom:0;border-radius:999px;background:repeating-linear-gradient(45deg,rgba(250,80,15,.35) 0 5px,transparent 5px 10px)}
+.z .g2 s{position:absolute;top:-5px;bottom:-5px;width:4px;border-radius:3px;background:#e2402b;transition:left .5s cubic-bezier(.2,1.6,.4,1)}
+.z.on .g2 s{background:#3fae5a;box-shadow:0 0 8px #3fae5a}
+.rule{text-align:center;font-weight:600;font-size:14px;color:var(--mut);margin-top:6px}
+.rule b{color:var(--ink)}
+.z.dup{animation:shake .4s}
+#splash{position:fixed;inset:0;z-index:50;background:radial-gradient(circle at 50% 35%,#2b2140,#120d1d 70%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:24px}
+#splash h1{font-size:40px;margin:0;line-height:1;text-shadow:0 5px 0 #fa500f}
+#splash .go{border:0;border-radius:22px;background:#fa500f;color:#fff;font:700 24px "Fredoka",sans-serif;padding:18px 26px;box-shadow:0 6px 0 #b43a08}
+#splash .no{border:0;background:none;color:#ffe9c2;font:600 16px "Fredoka",sans-serif;text-decoration:underline}</style></head><body><div class="wrap">
 <div class="top">
   <div class="timer" id="timer"><i id="tbar" style="transform:scaleX(0)"></i></div>
-  <div class="row1"><span class="tag">Tenir le réseau du Texas</span><span><span class="sec" id="sec"></span><button class="help" id="help" aria-label="Comment jouer">?</button></span></div>
-  <h1 id="title">Connexion…</h1>
+  <div class="row1"><span class="tag">Hold the Texas Grid</span><span><span class="sec" id="sec"></span><button class="help" id="help" aria-label="How to play">?</button></span></div>
+  <h1 id="title">Connecting…</h1>
   <div class="sub" id="sub"></div>
   <div id="resbox"></div>
 </div>
@@ -123,7 +136,7 @@ h1#title{font-size:30px!important;line-height:1.05;text-align:center}
 <div id="wait" class="state" style="display:none"></div>
 </div>
 <script src="sim-days.js"></script>
-<script src="sim-onboard.js"></script>
+<script src="sim-intro.js"></script>
 <script>
 const DAYS = SimDays.days, NRES = 3, RES = 0.08, ORDER = ['NORTH','NCENT','EAST','FWEST','WEST','SCENT','COAST','SOUTH'];
 const ROUND_S = 50, VOTE_AT = 10, REVEAL_AT = 35;     // même découpage que sim_server.py
@@ -131,8 +144,9 @@ const NAME = { NORTH:'Wichita Falls', NCENT:'Dallas', EAST:'Tyler', FWEST:'Midla
 let client; try { client = localStorage.cid || (localStorage.cid = Math.random().toString(36).slice(2, 10)); } catch (e) { client = Math.random().toString(36).slice(2, 10); }
 const mine = {}; let cur = { round: 0, phase: '', scenario: '' }, skew = 0, shown = '';
 const $ = id => document.getElementById(id);
-const MON = ['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
-const fmt = d => { const [y, m, dd] = d.split('-'); return `${+dd} ${MON[+m - 1]}`; };
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fmt = d => { const [y, m, dd] = d.split('-'); return `${MON[+m - 1]} ${+dd}`; };
+const GX = v => Math.max(0, Math.min(100, (v - .7) / .45 * 100)).toFixed(1) + '%';   // gauge: 70 % → 115 % of capacity, red line at 100 %
 const pct = v => Math.max(0, Math.min(100, (v - .85) / .3 * 100));
 const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -145,30 +159,31 @@ function render() {
   const day = dayOf(), key = cur.round + cur.phase + cur.scenario;
   if (key === shown) return; shown = key;
   $('game').innerHTML = ''; $('resbox').innerHTML = ''; $('wait').style.display = 'none';
-  if (!day) { $('title').textContent = 'Regarde l’écran'; $('sub').textContent = 'La prochaine journée arrive…'; waitView('Attends la prévision.'); return; }
+  if (!day) { $('title').textContent = 'Look at the big screen'; $('sub').textContent = 'Next day coming…'; waitView('Waiting for the forecast.'); return; }
   const sel = mine[cur.round] || (mine[cur.round] = []);
-  $('sub').textContent = 'Journée du ' + fmt(day.date) + ' · prévision Timestral (Mistral)';
+  $('sub').textContent = fmt(day.date) + ' · Mistral AI forecast';
   if (cur.phase === 'vote') return voteView(day, sel);
   if (cur.phase === 'reveal') return revealView(day, sel);
-  $('title').textContent = '🔮 L’IA prévoit demain…'; waitView('<div class="big">Prépare ton doigt 👆<small>Tu vas sauver des villes avec 3 batteries 🔋</small></div>');
+  $('title').textContent = '🔮 The AI is forecasting tomorrow…'; waitView('<div class="big">Get your finger ready 👆<small>3 batteries 🔋 · put them on the cities closest to the red line</small></div><button class="z" style="opacity:1;transform:none;margin:0 auto;min-height:0;display:inline-flex!important;padding:12px 18px!important" onclick="intro()">▶ How to play (25 s)</button>');
 }
 function waitView(msg) { const w = $('wait'); w.style.display = 'block'; w.innerHTML = `<div class="loader"><span></span><span></span><span></span></div>${msg}`; }
 
 function voteView(day, sel) {
-  $('title').textContent = '👆 Tape les villes en danger !';
-  $('resbox').innerHTML = `<div class="res" id="res"><span>Tes batteries</span><div class="slots" id="slots">${'<div class="slot"></div>'.repeat(NRES)}</div></div><div class="hint" id="hint"></div>`;
+  $('title').textContent = '👆 Tap the cities closest to the red line';
+  $('resbox').innerHTML = `<div class="res" id="res"><span>Your batteries</span><div class="slots" id="slots">${'<div class="slot"></div>'.repeat(NRES)}</div></div><div class="hint" id="hint"></div><div class="rule">1 tap = 1 🔋 = red line <b>+8 %</b> · out of 🔋? the oldest one moves</div>`;
   const Z = zonesOf(day).sort((a, b) => b.hi - a.hi);
   $('game').innerHTML = `<div class="grid">` + Z.map((z, i) => { const risk = z.m >= .99, maybe = !risk && z.hi > 1;
     return `<button class="z ${risk ? 'risk' : ''}" data-z="${z.id}" style="--i:${i}">
       <div class="nm">${NAME[z.id]}</div>
-      <div class="st ${maybe ? 'q' : ''}">${risk ? '🔥 EN DANGER' : maybe ? '🤔 peut-être' : '😎 ça va'}</div>
+      <div class="g2" data-m="${z.m}"><u style="left:${GX(z.m)};width:calc(${GX(z.hi)} - ${GX(z.m)})"></u><i style="width:${GX(z.m)}"></i><s style="left:${GX(1)}"></s></div>
+      <div class="st ${maybe ? 'q' : ''}">${risk ? '🔥 OVER' : maybe ? '🤔 MAYBE' : '😎 SAFE'}</div>
       <div class="bt"></div></button>`; }).join('') + `</div>`;
   // remplissage des jauges après l'entrée des cartes
   requestAnimationFrame(() => setTimeout(() => document.querySelectorAll('.g i').forEach((g, k) => setTimeout(() => g.style.width = g.dataset.w + '%', k * 55)), 120));
   paintSel(sel, false);
 }
 function paintSel(sel, anim) {
-  document.querySelectorAll('.z').forEach(b => { const on = sel.includes(b.dataset.z); b.classList.toggle('on', on); const t = b.querySelector('.bt'); if (t) t.textContent = on ? '🔋' : ''; });
+  document.querySelectorAll('.z').forEach(b => { const on = sel.includes(b.dataset.z); b.classList.toggle('on', on); const t = b.querySelector('.bt'); if (t) t.textContent = on ? '🔋' : ''; const l = b.querySelector('.g2 s'); if (l) l.style.left = GX(on ? 1 + RES : 1); });
   const s = [...document.querySelectorAll('.slot')];
   s.forEach((el, k) => { const full = k < NRES - sel.length; const was = el.classList.contains('full');
     el.className = 'slot ' + (full ? 'full' : 'used'); el.textContent = full ? '🔋' : '';
@@ -188,13 +203,17 @@ function ripple(btn, e) {
   s.className = 'ripple'; s.style.width = s.style.height = d + 'px'; s.style.left = (e.clientX - r.left - d / 2) + 'px'; s.style.top = (e.clientY - r.top - d / 2) + 'px';
   btn.appendChild(s); setTimeout(() => s.remove(), 620);
 }
+const lastTap = {};
+document.addEventListener('gesturestart', e => e.preventDefault());
+document.addEventListener('dblclick', e => e.preventDefault());
 document.addEventListener('click', e => {
   const b = e.target.closest('button[data-z]'); if (!b || cur.phase !== 'vote') return;
   const z = b.dataset.z, sel = mine[cur.round] || (mine[cur.round] = []), i = sel.indexOf(z); let adj;
+  const now = performance.now(); if (now - (lastTap[z] || 0) < 450) return; lastTap[z] = now;   // double taps count once
   const slots = [...document.querySelectorAll('.slot.full')];
-  if (i >= 0) { sel.splice(i, 1); adj = 0; buzz(10); }
-  else { if (sel.length >= NRES) send(sel.shift(), 0); sel.push(z); adj = 1; buzz([18, 30, 18]);
-    flyBattery(slots[slots.length - 1], b); ripple(b, e); }
+  if (i >= 0) { b.classList.remove('dup'); void b.offsetWidth; b.classList.add('dup'); buzz(8); const h = $('hint'); if (h) { h.textContent = 'Already charged ✓ — tap another city'; h.classList.add('on'); } return; }
+  if (sel.length >= NRES) send(sel.shift(), 0); sel.push(z); adj = 1; buzz([18, 30, 18]); try { SimIntro.sfx('pop'); } catch (_) {}
+  flyBattery(slots[slots.length - 1], b); ripple(b, e);
   b.classList.add('in'); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump');
   paintSel(sel, true); send(z, adj);
 });
@@ -202,7 +221,7 @@ function send(zone, adj) { fetch('api/vote', { method: 'POST', headers: { 'Conte
 
 /* ---------- verdict personnel : suspense 0 h → 24 h, puis vos villes une à une ---------- */
 function revealView(day, sel) {
-  $('title').textContent = '⚡ Verdict…';
+  $('title').textContent = '⚡ The real day…';
   const Z = zonesOf(day), ai = Z.slice().sort((a, b) => b.hi - a.hi).slice(0, NRES).map(z => z.id);
   const mineFails = Z.filter(z => !holds(z, sel)), aiFails = Z.filter(z => !holds(z, ai));
   // villes à montrer : vos réserves + toutes les pannes
@@ -214,13 +233,13 @@ function revealView(day, sel) {
     if (k < 1) requestAnimationFrame(tick); else showOutcome(); })();
   function showOutcome() {
     const out = rows.map((z, i) => { const p = sel.includes(z.id), ok = holds(z, sel);
-      const [cls, ic, t] = !ok ? ['ko', '⚡', p ? 'Panne malgré la batterie' : 'Panne'] : p && z.a > 1 ? ['ok', '🔋', 'Sauvée ✓'] : ['mid', '😌', 'Tenu (batterie inutile)'];
+      const [cls, ic, t] = !ok ? ['ko', '⚡', p ? 'Blackout despite 🔋' : 'Blackout'] : p && z.a > 1 ? ['ok', '🔋', 'Saved ✓'] : ['mid', '😌', 'Held (🔋 not needed)'];
       return `<div class="o ${cls}" style="--i:${i}"><span class="ic">${ic}</span><b>${NAME[z.id]}</b><span class="t">${t}</span></div>`; }).join('');
     const n = mineFails.length, a = aiFails.length, win = sel.length && n < a, tie = sel.length && n === a;
     const d = (rows.length * 160 + 350) + 'ms';
-    $('res2').innerHTML = (rows.length ? `<div class="out">${out}</div>` : `<div class="state">Tu n’as posé aucune batterie.</div>`) +
-      `<div class="score" style="--d:${d}"><div class="vs">Toi <b>${n}</b> 💥 &nbsp;VS&nbsp; IA <b>${a}</b> 💥</div>
-       <div class="w">${!sel.length ? 'Au prochain tour !' : win ? '🏆 Tu bats l’IA !' : tie ? '🤝 Égalité avec l’IA' : n === 0 ? '✨ Zéro panne !' : 'L’IA a fait mieux cette fois'}</div></div>`;
+    $('res2').innerHTML = (rows.length ? `<div class="out">${out}</div>` : `<div class="state">You placed no battery.</div>`) +
+      `<div class="score" style="--d:${d}"><div class="vs">You <b>${n}</b> 💥 &nbsp;VS&nbsp; AI <b>${a}</b> 💥</div>
+       <div class="w">${!sel.length ? 'Next round!' : win ? '🏆 You beat the AI!' : tie ? '🤝 Tie with the AI' : n === 0 ? '✨ Zero blackout!' : 'The AI did better this time'}</div></div>`;
     if (n) setTimeout(() => buzz([60, 40, 60]), rows.length * 160);
     if (win || (sel.length && n === 0)) setTimeout(() => { confetti(); buzz([20, 40, 20, 40, 80]); }, rows.length * 160 + 350);
   }
@@ -238,14 +257,14 @@ let lastSec = -1;
 function tickTimer() {
   if (cur.t0) {
     const e = Date.now() / 1000 + skew - cur.t0;
-    const [a, b, lbl] = cur.phase === 'vote' ? [VOTE_AT, REVEAL_AT, ''] : cur.phase === 'reveal' ? [REVEAL_AT, ROUND_S, 'suite dans '] : [0, VOTE_AT, ''];
+    const [a, b, lbl] = cur.phase === 'vote' ? [VOTE_AT, REVEAL_AT, ''] : cur.phase === 'reveal' ? [REVEAL_AT, ROUND_S, 'next in '] : [0, VOTE_AT, ''];
     const left = Math.max(0, b - e), k = Math.max(0, Math.min(1, left / (b - a))), sec = Math.ceil(left), hurry = cur.phase === 'vote' && left <= 5;
     $('tbar').style.transform = `scaleX(${k})`; $('timer').classList.toggle('hurry', hurry);
     $('sec').textContent = cur.phase === 'vote' || cur.phase === 'reveal' ? lbl + sec + ' s' : '';
     $('sec').classList.toggle('hurry', hurry);
     if (hurry && sec !== lastSec) { const sel = mine[cur.round] || [];
       if (sel.length < NRES && $('res')) { const r = $('res'); r.classList.remove('nudge'); void r.offsetWidth; r.classList.add('nudge');
-        const h = $('hint'); h.textContent = `Encore ${NRES - sel.length} batterie${NRES - sel.length > 1 ? 's' : ''} à poser !`; h.classList.add('on'); buzz(15); } }
+        const h = $('hint'); h.textContent = `${NRES - sel.length} ${NRES - sel.length > 1 ? 'batteries' : 'battery'} left to place!`; h.classList.add('on'); buzz(15); } }
     lastSec = sec;
   }
   requestAnimationFrame(tickTimer);
@@ -253,10 +272,16 @@ function tickTimer() {
 async function poll() {
   try { const r = await (await fetch('api/round', { cache: 'no-store' })).json();
     if (r.now) skew = r.now - Date.now() / 1000;
-    if (r.round !== cur.round || r.phase !== cur.phase || r.scenario !== cur.scenario) { const cur0 = cur.phase; cur = r; if (r.phase === 'vote') { buzz(30); if (cur0 === 'wait' && SimOnboard.isOpen) SimOnboard.close(); } render(); } else cur = r; }
-  catch (e) { $('title').textContent = 'Hors connexion'; }
+    if (r.round !== cur.round || r.phase !== cur.phase || r.scenario !== cur.scenario) { const cur0 = cur.phase; cur = r; if (r.phase === 'vote') { buzz(30); if (SimIntro.isOpen) SimIntro.notice('🗳️ Voting is open — tap to play!'); } render(); } else cur = r; }
+  catch (e) { $('title').textContent = 'Offline'; }
 }
 /* ---------- accueil « comment jouer » : mockup/sim-onboard.js (s'ouvre seul la 1re fois, « ? » pour le revoir) ---------- */
-$('help').onclick = () => SimOnboard.open();
+function intro() { const sp = $('splash'); if (sp) sp.remove(); try { localStorage.seenIntro = 1; } catch (_) {} SimIntro.play({ sound: true }); }
+$('help').onclick = intro;
+(function firstVisit() { let seen = false; try { seen = !!localStorage.seenIntro; } catch (_) {}
+  if (seen) return; const d = document.createElement('div'); d.id = 'splash';
+  d.innerHTML = '<div style="font-size:64px">⚡🔋</div><h1>HOLD THE<br>TEXAS GRID</h1><button class="go">▶ How to play · 25 s 🔊</button><button class="no">I know, let me play</button>';
+  document.body.appendChild(d); d.querySelector('.go').onclick = intro;
+  d.querySelector('.no').onclick = () => { try { localStorage.seenIntro = 1; } catch (_) {} d.remove(); }; })();
 poll(); setInterval(poll, 1000); requestAnimationFrame(tickTimer);
 </script></body></html>
