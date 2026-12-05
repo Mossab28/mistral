@@ -129,13 +129,55 @@ html,body{margin:0;height:100%;overflow:hidden;background:#6fcfe0;font-family:va
 #live.on{transform:none}
 #live b{display:block;font:700 20px var(--font);color:var(--g)}
 #live small{display:block;margin-top:4px;font:700 11px "Space Mono",monospace;color:var(--mut)}
+/* ===== salle d'attente pilotée par l'animateur (?admin=clé) : lobby → intro → START → manches → Stop ===== */
+#lobby{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:rgba(18,13,29,.6);backdrop-filter:blur(4px);transition:opacity .35s}
+body.idle #stake,body.idle #ctx,body.idle #vs,body.idle #res,body.idle #banner{display:none!important}
+#lobby.hide{opacity:0;pointer-events:none}
+#lobby .box{background:var(--cream);border-radius:40px;padding:34px 44px;display:flex;gap:44px;align-items:center;border:6px solid #fff;box-shadow:0 12px 0 rgba(91,67,48,.3),0 40px 90px rgba(0,0,0,.45);max-width:94vw;animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+#lobby .l{max-width:560px;text-align:left}
+#lobby .em{font-size:clamp(50px,6vw,90px);line-height:1}
+#lobby h1{margin:8px 0 10px;font:700 clamp(40px,5.4vw,88px)/.95 var(--font);color:#fff;-webkit-text-stroke:3px var(--brown);paint-order:stroke fill;text-shadow:0 7px 0 var(--o)}
+#lobby p{margin:0 0 20px;font:600 clamp(18px,1.8vw,28px)/1.3 var(--font);color:var(--mut)}
+#lobby p b{color:var(--o)}
+#lqr{width:clamp(230px,24vw,380px);aspect-ratio:1;background:#fff;padding:12px;border-radius:22px;box-shadow:0 6px 0 #eadfc8}
+#lqr img,#lqr canvas{width:100%!important;height:100%!important;display:block}
+#lobby .qrw{text-align:center;font:700 clamp(20px,2vw,30px) var(--font)}
+#lobby .qrw small{display:block;font:600 14px "Space Mono",monospace;color:var(--mut);margin-top:6px}
+.abtn{border:0;cursor:pointer;font:700 clamp(24px,2.6vw,40px) var(--font);color:#fff;background:var(--g);padding:18px 42px;border-radius:999px;box-shadow:0 7px 0 #2b7f40;position:relative}
+.abtn::after{content:'';position:absolute;inset:-7px;border-radius:999px;border:4px solid var(--g);opacity:.6;animation:pulse 1.6s ease-out infinite;pointer-events:none}
+.abtn:active{transform:translateY(4px);box-shadow:0 3px 0 #2b7f40}
+.abtn.o{background:var(--o);box-shadow:0 7px 0 #b8380a}.abtn.o::after{border-color:var(--o)}
+.wait{font:700 clamp(20px,2vw,30px) var(--font);color:var(--brown)}
+.wait i{display:inline-block;animation:beat 1s infinite}
+#crowd{position:fixed;left:22px;bottom:22px;z-index:85;background:var(--cream);border-radius:999px;padding:12px 24px 12px 18px;font:700 clamp(20px,2vw,32px)/1 var(--font);color:var(--brown);box-shadow:0 6px 0 rgba(91,67,48,.25),0 14px 30px rgba(0,0,0,.2);display:flex;align-items:center;gap:10px}
+#crowd b{font-size:1.35em;color:var(--o);display:inline-block;min-width:1ch;text-align:center}
+#crowd b.bump{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+#crowd small{font:600 .6em var(--font);color:var(--mut)}
+#adm{position:fixed;right:22px;top:22px;z-index:96;display:none;gap:8px}
+#adm.on{display:flex}
+#adm button{border:0;cursor:pointer;font:700 15px var(--font);color:#fff;background:rgba(40,30,20,.55);padding:9px 14px;border-radius:999px;backdrop-filter:blur(4px)}
+#adm button:hover{background:var(--r)}
+/* la salle contre Mistral AI : votes du public par ville vs les 3 villes que l'IA choisirait */
+#vs{left:18px;top:50%;width:min(320px,22vw);transform:translate(-130%,-50%);transition:transform .5s cubic-bezier(.2,1.4,.4,1);padding:14px 16px 12px}
+#vs.on{transform:translate(0,-50%)}
+#vs h3{margin:0 0 8px;font:700 18px/1.15 var(--font);display:flex;justify-content:space-between;gap:8px}
+#vs h3 span{font:700 11px "Space Mono",monospace;color:var(--mut);align-self:center}
+#vs .r{display:grid;grid-template-columns:5.6em 1fr 1.8em 1.6em;align-items:center;gap:6px;font:600 14px var(--font);padding:3px 0}
+#vs .r .bar{height:12px;border-radius:9px;background:#efe5d0;overflow:hidden}
+#vs .r .bar i{display:block;height:100%;background:var(--o);border-radius:9px;transition:width .5s}
+#vs .r.top .bar i{background:var(--g)}
+#vs .r b{text-align:right;font-weight:700}
+#vs .r .ai{text-align:center;font-size:16px}
+#vs .r .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vs .ft{margin-top:8px;padding-top:8px;border-top:2px dashed #eadfc8;font:600 12px/1.35 var(--font);color:var(--mut)}
+#vs .ft b{color:var(--brown)}
 </style>
 </head>
 <body>
 <canvas id="map"></canvas><div id="tip"></div>
 <div id="bar"><i id="barfill" style="width:0"></i></div>
 <div id="ctx"><div class="box">
-  <div class="beat"><div class="ill">🏝️⚡</div><h2>Every city has a <u>power gauge</u>.</h2><p>Past the red line = <b>blackout</b>. Texas has its own grid: nobody can help.</p></div>
+  <div class="beat"><div class="ill">🏝️⚡</div><h2>Next to every city: a <u>power gauge</u>.</h2><p>Gauge past the red line = <b>blackout</b>. Texas has its own grid: nobody can help.</p></div>
   <div class="beat"><div class="ill">🤖📈</div><h2>Mistral AI predicts how full each gauge gets tomorrow.</h2><p><span class="chip r">🔥 OVER</span> over the line &nbsp; <span class="chip y">🤔 MAYBE</span> could go over</p></div>
   <div class="beat"><div class="ill">📱🔋🔋🔋</div><h2>You have 3 batteries: each pushes the line +8 %.</h2><p>Put them on 🔥 first, then 🤔. <b>Beat the AI!</b></p></div>
   <div class="dots"><i></i><i></i><i></i></div>
@@ -168,6 +210,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#6fcfe0;font-family:va
   </div>
   <div class="go"><div id="qr2"></div><small>Scanne maintenant avec ton téléphone pour être prêt.</small><button id="start">C’est parti !</button></div>
 </div></div>
+<div id="lobby" class="hide"><div class="box"><div class="l" id="lbl"></div><div class="qrw"><div id="lqr"></div>📱 Scan to join<small id="lurl"></small></div></div></div>
+<div id="crowd">👥 <b id="onl">0</b> <span>players in<br><small id="onl2">scan the QR to join</small></span></div>
+<div id="adm"><button id="aStop" title="Stop the game and go back to the lobby">⏹ Stop</button></div>
+<div class="card" id="vs"><h3>👥 Room vs 🤖 AI <span>BATTERY VOTES</span></h3><div id="vsr"></div><div class="ft" id="vsf"></div></div>
 <div class="card" id="usa"><canvas id="usac"></canvas><span id="src" hidden></span></div>
 <div id="banner"><div class="ic" id="bi">⚡</div><h2 id="bh">—</h2><p id="bp"></p></div>
 <div class="card" id="res"><span class="tag" id="rl">Verdict</span><h2 id="rh">—</h2><p id="rt"></p></div>
@@ -348,6 +394,7 @@ function pump(o,t){ const x=o.x, y=o.y, a=Math.sin(t/500+o.ph)*.35; shadow(x,y,U
   ctx.strokeStyle='#e0703a'; ctx.lineWidth=U*.6; ctx.beginPath(); ctx.moveTo(x-Math.cos(a)*U*2,y-U*2.2-Math.sin(a)*U*2); ctx.lineTo(x+Math.cos(a)*U*2,y-U*2.2+Math.sin(a)*U*2); ctx.stroke(); ctx.lineCap='butt'; }
 function pylon(o){ const x=o.x, y=o.y, h=U*3.4; shadow(x+U*.5,y,U*.9,U*.3); ctx.strokeStyle='#8b8f99'; ctx.lineWidth=Math.max(1,U*.3);
   ctx.beginPath(); ctx.moveTo(x-U*.7,y); ctx.lineTo(x,y-h); ctx.lineTo(x+U*.7,y); ctx.moveTo(x-U*.9,y-h*.75); ctx.lineTo(x+U*.9,y-h*.75); ctx.stroke(); }
+function bubbleSize(txt,big){ ctx.font=`700 ${big?Math.max(14,U*3.6):Math.max(12,U*2.9)}px Fredoka, system-ui`; return [ctx.measureText(txt).width+U*3.2, big?Math.max(26,U*6.4):Math.max(22,U*5)]; }
 function bubble(x,y,txt,bg,fg,big){ ctx.font=`700 ${big?Math.max(14,U*3.6):Math.max(12,U*2.9)}px Fredoka, system-ui`; const w=ctx.measureText(txt).width+U*3.2, h=big?Math.max(26,U*6.4):Math.max(22,U*5);
   ctx.fillStyle='rgba(60,40,20,.25)'; rrect(x-w/2,y-h+3,w,h,h/2); ctx.fill();
   ctx.fillStyle=bg; rrect(x-w/2,y-h,w,h,h/2); ctx.fill(); ctx.beginPath(); ctx.moveTo(x-U,y-1); ctx.lineTo(x+U,y-1); ctx.lineTo(x,y+U*1.2); ctx.fill();
@@ -401,23 +448,23 @@ function say(h,c){ const e=$('big'); if(e.dataset.h===h) return; e.dataset.h=h; 
 function setSteps(n){ ['s1','s2','s3'].forEach((id,i)=>$(id).classList.toggle('on',i+1===n)); }
 const names=l=>l.map(z=>CITY[z][2]).join(', ');
 function startRound(){ counts={}; players=0; pick=[]; fails=[]; aiFails=[]; popAt={}; popped={}; dropAt={}; t0=performance.now(); phase='calm';
-  setSteps(1); $('res').classList.remove('on');
+  setSteps(1); $('res').classList.remove('on'); drawVs();
   say('🔮 How it works'); }
 /* se caler sur la manche du serveur (même journée, même seconde) */
 let liveOn=0;
 function applyLive(r){ const L=r&&r.live; if(!L || !L.ok || L.date!==day.date || liveOn===r.round || phase==='reveal') return; liveOn=r.round;
   loadDay(0,{...day,zones:L.zones,model:L.model}); const b=$('live'); b.innerHTML=`<b>⚡ Prévision en direct</b>Timestral (Mistral) vient de calculer cette journée<small>${L.rows||192} heures · ${String(L.seconds).slice(0,3).replace('.',',')} s · ${L.run_id}</small>`; b.classList.add('on'); }
-function follow(r){ if(!r || !r.t0) return; applyLive(r); const off=performance.now()-(r.now-r.t0)*1000;
+function follow(r){ if(!r || !r.t0) return; setMode(r); if(r.mode && r.mode!=='play') return; applyLive(r); const off=performance.now()-(r.now-r.t0)*1000;
   if(r.round===round){ if(Math.abs(off-t0)>400) t0=off; return; }
   const di=DAYS.findIndex(d=>d.date===r.scenario); if(di<0) return; round=r.round; loadDay(di); startRound(); t0=off; $('live').classList.remove('on'); applyLive(r); }
 function strike(){ phase='vote'; setSteps(2); shakeT=performance.now(); flashT=shakeT; const r=risky();
   $('bi').textContent= r.length>=4?'🚨':'⚡'; $('bh').textContent= r.length ? `${r.length} cit${r.length>1?'ies':'y'} over the line!` : 'Quiet day… ?';
   $('bp').innerHTML= `📱 Grab your phone and place your <b>${NRES} batteries 🔋</b>`;
-  $('banner').classList.add('on'); setTimeout(()=>{ $('banner').classList.remove('on'); },2800);
+  $('banner').classList.add('on'); setTimeout(()=>{ $('banner').classList.remove('on'); },2800); drawVs();
   say('📱 Scan &amp; TAP the cities near the red line 🔋');
 }
 function reveal(){ phase='reveal'; setSteps(3); say('⚡ The real day…'); $('alert').innerHTML=`⚡ <b>The real day hits…</b><br>Cities past their line go dark.`; if(!pick.length) pick=aiPick.slice();
-  fails=ZIDS.filter(z=>!holds(z,pick)); aiFails=ZIDS.filter(z=>!holds(z,aiPick));
+  fails=ZIDS.filter(z=>!holds(z,pick)); aiFails=ZIDS.filter(z=>!holds(z,aiPick)); drawVs();
   const order=ZIDS.slice().sort((a,b)=>cityS[a][0]-cityS[b][0]); order.forEach((z,i)=>popAt[z]=DUR.reveal+2.2+i*.35);
 }
 function showResult(){ const n=fails.length, crowd=players>0;
@@ -430,7 +477,7 @@ function showResult(){ const n=fails.length, crowd=players>0;
   $('alert').innerHTML= n===0 ? `✨ <b>All of Texas held!</b><br>Next day in a moment.` : `⚡ <b>${n} cit${n>1?'ies':'y'} in the dark.</b><br>Next day in a moment.`;
   say(n===0?'✨ TEXAS HOLDS!':`💥 ${n}&nbsp;CIT${n>1?'IES':'Y'} IN THE DARK`, n===0?'g':'r');
   $('res').classList.add('on'); }
-function tick(now){ const s=(now-t0)/1000;
+function tick(now){ const s=(now-t0)/1000; if(phase==='idle') return 0;
   if(phase==='calm' && s>=DUR.vote) strike();
   else if(phase==='vote' && s>=DUR.reveal) reveal();
   if(phase==='reveal' && s>=DUR.reveal+2.2+8*.35+.5 && !$('res').classList.contains('on')) showResult();
@@ -446,23 +493,34 @@ function tick(now){ const s=(now-t0)/1000;
   return s; }
 async function pollVotes(){ const v=await api('api/votes'); if(!v) return; $('pl').textContent=v.players; $('vt').textContent=v.votes;
   if(phase!=='vote') return; counts=v.count||{}; players=v.players||0;
-  const np=crowdPick(); for(const z of np) if(!pick.includes(z)) dropAt[z]=performance.now(); pick=np; }
+  const np=crowdPick(); for(const z of np) if(!pick.includes(z)) dropAt[z]=performance.now(); pick=np; drawVs(); }
+/* panneau « la salle contre l'IA » : votes du public par ville (barres) et les 3 villes que l'IA (prévision Timestral) choisirait (🤖) */
+function drawVs(){ const on=phase==='vote'||phase==='reveal'; $('vs').classList.toggle('on',on); if(!on||!day) return;
+  const mx=Math.max(1,...ZIDS.map(z=>counts[z]||0)), cp=crowdPick();
+  $('vsr').innerHTML=ZIDS.slice().sort((a,b)=>Z[b].hi-Z[a].hi).map(z=>`<div class="r ${cp.includes(z)?'top':''}"><span class="n">${cp.includes(z)?'🔋 ':''}${CITY[z][2]}</span><span class="bar"><i style="width:${(counts[z]||0)/mx*100}%"></i></span><b>${counts[z]||0}</b><span class="ai">${aiPick.includes(z)?'🤖':''}</span></div>`).join('');
+  $('vsf').innerHTML= players ? `<b>👥 Room</b> → ${cp.length?names(cp):'…'}<br><b>🤖 Timestral AI</b> → ${names(aiPick)}` : `<b>🤖 Timestral AI</b> → ${names(aiPick)}<br>📱 Vote to beat it!`; }
 setInterval(pollVotes,1000);
 setInterval(async()=>{ const r=await api('api/round'); if(r){ srv=r; follow(r); } },1000);
 
-/* ---------- jauge d'une ville : demande prévue vs capacité ---------- */
-const G0=.85, G1=1.15;
-function gauge(z,x,y,now,s){ const w=U*3, h=U*10, top=y-h, gy=v=>y-clamp((v-G0)/(G1-G0),0,1)*h, q=Z[z], res=pick.includes(z) && phase!=='calm';
-  ctx.fillStyle='rgba(60,40,20,.25)'; rrect(x-w/2+2,top+3,w,h,w/2); ctx.fill();
+/* ---------- jauge d'une ville : demande prévue vs capacité (même dessin que l'intro sim-intro.js) ----------
+   tube blanc cerclé de brun, remplissage = pointe prévue (vraie pointe à la révélation), trait rouge MAX = capacité, +8 % par batterie */
+const G0=.7, G1=1.2;
+function gaugeBox(x,y){ const w=U*3.8, h=U*15; return {x, y, w, h, top:y-h}; }
+function gauge(z,x,y,now,s){ const {w,h,top}=gaugeBox(x,y), gy=v=>y-clamp((v-G0)/(G1-G0),0,1)*h, q=Z[z], res=pick.includes(z) && phase!=='calm', o=Math.max(2,U*.5);
+  if(phase==='calm'){ const k=.5+.5*Math.sin(now/260); ctx.fillStyle=`rgba(255,240,150,${.25+.35*k})`; rrect(x-w/2-o*3,top-o*3,w+o*6,h+o*6,w); ctx.fill(); }
+  ctx.fillStyle='rgba(40,25,10,.3)'; rrect(x-w/2-o+2,top-o+4,w+o*2,h+o*2,w); ctx.fill();
+  ctx.fillStyle='#5b4330'; rrect(x-w/2-o,top-o,w+o*2,h+o*2,w); ctx.fill();
   ctx.fillStyle='#fffaf0'; rrect(x-w/2,top,w,h,w/2); ctx.fill();
   ctx.save(); rrect(x-w/2,top,w,h,w/2); ctx.clip();
-  ctx.fillStyle='rgba(90,160,232,.28)'; ctx.fillRect(x-w/2,gy(q.hi),w,gy(q.lo)-gy(q.hi));
+  if(phase!=='reveal'){ ctx.fillStyle='rgba(90,160,232,.35)'; ctx.fillRect(x-w/2,gy(q.hi),w,gy(Math.max(q.m,q.lo))-gy(q.hi)); }
   if(phase==='reveal'){ const f=ease(clamp((s-DUR.reveal)/2.2,0,1)), v=lerp(G0,q.a,f), bad=v>1+(res?RES:0);
     ctx.fillStyle= bad?'#e2402b':'#3fae5a'; ctx.fillRect(x-w/2,gy(v),w,y-gy(v)); }
-  else { ctx.fillStyle= q.m>1?'#fa500f':'#5aa0e8'; ctx.fillRect(x-w/2,gy(q.m),w,y-gy(q.m)); }
+  else { ctx.fillStyle= q.m>=.99?'#fa500f': q.m>=.92?'#ffaf01':'#3fae5a'; ctx.fillRect(x-w/2,gy(q.m),w,y-gy(q.m)); }
+  ctx.fillStyle='rgba(255,255,255,.35)'; ctx.fillRect(x-w*.3,top,w*.16,h);
   ctx.restore();
-  ctx.strokeStyle='#e2402b'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.moveTo(x-w*.85,gy(1)); ctx.lineTo(x+w*.85,gy(1)); ctx.stroke();
-  if(res){ ctx.strokeStyle='#3fae5a'; ctx.setLineDash([4,3]); ctx.beginPath(); ctx.moveTo(x-w*.85,gy(1+RES)); ctx.lineTo(x+w*.85,gy(1+RES)); ctx.stroke(); ctx.setLineDash([]); }
+  const lab=(v,c,t)=>{ ctx.strokeStyle=c; ctx.lineWidth=Math.max(3,U*.8); ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(x-w*.95,gy(v)); ctx.lineTo(x+w*.95,gy(v)); ctx.stroke(); ctx.lineCap='butt';
+    if(U>3.2){ ctx.font=`700 ${Math.max(10,U*2)}px Fredoka, system-ui`; ctx.textAlign='left'; ctx.textBaseline='middle'; ctx.lineWidth=3; ctx.strokeStyle='#fffaf0'; ctx.strokeText(t,x+w*1.05,gy(v)); ctx.fillStyle=c; ctx.fillText(t,x+w*1.05,gy(v)); } };
+  if(res) lab(1+RES,'#2d9a4c','MAX +8%'); else lab(1,'#e2402b','MAX');
   return top; }
 function battery(x,y,sc){ const w=U*2.6*sc, h=U*3.8*sc; ctx.fillStyle='rgba(30,60,30,.25)'; rrect(x-w/2+2,y-h+3,w,h,U*.6); ctx.fill();
   ctx.fillStyle='#3fae5a'; rrect(x-w/2,y-h,w,h,U*.6); ctx.fill(); ctx.fillStyle='#2d8a45'; rrect(x-w*.2,y-h-U*.6*sc,w*.4,U*.7*sc,U*.2); ctx.fill();
@@ -505,19 +563,28 @@ function draw(now,s){
       ctx.fillStyle='rgba(255,220,80,.35)'; ctx.beginPath(); ctx.arc(x,y,U*1.1,0,7); ctx.fill(); ctx.fillStyle='#fff6b0'; ctx.beginPath(); ctx.arc(x,y,U*.45,0,7); ctx.fill(); } }
   ctx.lineCap='round'; for(const l of leaves){ l.x+=1.2; l.y+=Math.sin(now/500+l.p)*.4; if(l.x>W+10) l.x=-10; ctx.fillStyle=l.c; ctx.globalAlpha=.8; ctx.beginPath(); ctx.ellipse(l.x,l.y,U*.7,U*.35,Math.sin(now/300+l.p),0,7); ctx.fill(); } ctx.globalAlpha=1;
   drawParts();
-  // villes : nom, jauge, réserve qui tombe, bulle d'état
+  // villes : nom, jauge, batterie posée sur la jauge, bulle d'état (placées ensuite sans se chevaucher)
+  const obst=[], bub=[];
   for(const z of ZIDS){ const [x,y]=cityS[z]; pill(x,y+U*1.8,CITY[z][2]);
-    const gx=x+U*5.2, gy0=y+U*1; const top=gauge(z,gx,gy0,now,s);
-    if(pick.includes(z) && phase!=='calm'){ const t=dropAt[z]?clamp((now-dropAt[z])/550,0,1):1, b=t<1? -(1-t)*(1-t)*U*30 : Math.abs(Math.sin((now-dropAt[z])/120))*U*Math.max(0,1-(now-dropAt[z]-550)/600)*2;
-      if(dropAt[z] && t>=1 && !dropAt[z+'_b']){ dropAt[z+'_b']=1; burst(x-U*5,y-U*2,'conf'); }
-      battery(x-U*6,y-U*1.5+b,1.5); }
-
-    const bob=Math.sin(now/220+x)*U*.6, by=y-U*7.5+bob;
-    if(phase==='vote' && isRisk(z) && !pick.includes(z)) bubble(x,by,' 🔥 OVER ','#e2402b','#fff',true);
-    else if(phase==='vote' && maybe(z) && !pick.includes(z)) bubble(x,by,' 🤔 MAYBE ','#ffaf01','#fff');
-    else if(phase==='reveal' && popped[z]){ const pop=1+Math.max(0,1-(now-popped[z])/300)*.4; ctx.save(); ctx.translate(x,by); ctx.scale(pop,pop);
-      if(fails.includes(z)) bubble(0,0,'⚡ BLACKOUT','#e2402b','#fff',true); else if(pick.includes(z)&&Z[z].a>1) bubble(0,0,'SAVED ✓','#3fae5a','#fff',true); else if(isRisk(z)||maybe(z)) bubble(0,0,'HELD ✓','#3fae5a','#fff'); ctx.restore(); }
+    const gx=x+U*5.4, gy0=y+U*1, top=gauge(z,gx,gy0,now,s), bw=U*3.8, picked=pick.includes(z) && phase!=='calm';
+    obst.push({l:gx-bw, r:gx+bw*2.6, t:top-(picked?U*6.5:U*1), b:gy0+U});
+    if(picked){ const t=dropAt[z]?clamp((now-dropAt[z])/550,0,1):1, bb=t<1? -(1-t)*(1-t)*U*30 : Math.abs(Math.sin((now-dropAt[z])/120))*U*Math.max(0,1-(now-dropAt[z]-550)/600)*2;
+      if(dropAt[z] && t>=1 && !dropAt[z+'_b']){ dropAt[z+'_b']=1; burst(gx,top-U*2,'conf'); }
+      battery(gx,top-U*1.2+bb,1.25); }
+    const bob=Math.sin(now/220+x)*U*.5, by=top-(picked?U*7:U*1.6)+bob;
+    if(phase==='vote' && isRisk(z) && !pick.includes(z)) bub.push({x:gx,y:by,txt:' 🔥 OVER ',bg:'#e2402b',big:true});
+    else if(phase==='vote' && maybe(z) && !pick.includes(z)) bub.push({x:gx,y:by,txt:' 🤔 MAYBE ',bg:'#ffaf01'});
+    else if(phase==='reveal' && popped[z]){ const pop=1+Math.max(0,1-(now-popped[z])/300)*.4;
+      if(fails.includes(z)) bub.push({x:gx,y:by,txt:'⚡ BLACKOUT',bg:'#e2402b',big:true,pop}); else if(pick.includes(z)&&Z[z].a>1) bub.push({x:gx,y:by,txt:'SAVED ✓',bg:'#3fae5a',big:true,pop}); else if(isRisk(z)||maybe(z)) bub.push({x:gx,y:by,txt:'HELD ✓',bg:'#3fae5a',pop}); }
     if(z===hover){ ctx.strokeStyle='#fffaf0'; ctx.lineWidth=3; ctx.beginPath(); ctx.ellipse(x,y,U*7,U*4,0,0,7); ctx.stroke(); } }
+  // mise en place : de bas en haut, chaque bulle remonte jusqu'à ne toucher ni une autre bulle ni la jauge d'une autre ville
+  bub.sort((a,b)=>b.y-a.y); const placed=[];
+  for(const q of bub){ const [w,h]=bubbleSize(q.txt,q.big); q.w=w*(q.pop||1); q.h=h*(q.pop||1);
+    for(let k=0;k<12;k++){ const box={l:q.x-q.w/2-3,r:q.x+q.w/2+3,t:q.y-q.h-3,b:q.y+U*1.2};
+      const hit=placed.concat(obst.filter(o=>!(o.l<=q.x && q.x<=o.r && o.b>=q.y && o.t<=q.y+U*8))).find(o=>o.l<box.r && box.l<o.r && o.t<box.b && box.t<o.b);
+      if(!hit) break; q.y=hit.t-U*1.3; }
+    placed.push({l:q.x-q.w/2-3,r:q.x+q.w/2+3,t:q.y-q.h-3,b:q.y+U*1.2}); }
+  for(const q of bub){ ctx.save(); ctx.translate(q.x,q.y); if(q.pop) ctx.scale(q.pop,q.pop); bubble(0,0,q.txt,q.bg,'#fff',q.big); ctx.restore(); }
   ctx.setTransform(DPR,0,0,DPR,0,0);
   const fl=Math.max(0,1-(now-flashT)/350); if(fl>0){ ctx.fillStyle=`rgba(255,255,255,${fl*.8})`; ctx.fillRect(0,0,W,H); }
   if(phase==='reveal' && s<DUR.reveal+2.1){ ctx.fillStyle=`rgba(20,30,60,${.2*Math.sin(clamp((s-DUR.reveal)/2.1,0,1)*Math.PI)})`; ctx.fillRect(0,0,W,H); }
@@ -527,7 +594,7 @@ function draw(now,s){
 /* ---------- QR : page téléphone ---------- */
 const q0=new URLSearchParams(location.search);
 const pubEl=$('pub'); pubEl.value=(q0.get('pub')||location.origin).replace(/\/$/,'')+'/sim-mobile.html';
-function drawQR(){ for(const id of ['qr','qr2']){ const el=$(id); el.innerHTML=''; if(window.QRCode) new QRCode(el,{text:pubEl.value,width:152,height:152,correctLevel:QRCode.CorrectLevel.M}); else el.innerHTML='<div style="font:10px monospace;padding:8px;word-break:break-all">'+pubEl.value+'</div>'; } }
+function drawQR(){ $('lurl').textContent=pubEl.value.replace(/^https?:\/\//,'').replace(/\/sim-mobile\.html$/,''); for(const id of ['qr','qr2','lqr']){ const el=$(id); el.innerHTML=''; const n=id==='lqr'?380:152; if(window.QRCode) new QRCode(el,{text:pubEl.value,width:n,height:n,correctLevel:QRCode.CorrectLevel.M}); else el.innerHTML='<div style="font:10px monospace;padding:8px;word-break:break-all">'+pubEl.value+'</div>'; } }
 pubEl.onchange=drawQR; { const sc=document.createElement('script'); sc.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'; sc.onload=drawQR; sc.onerror=drawQR; document.head.appendChild(sc); }
 drawQR();
 
@@ -536,12 +603,37 @@ const intro=$('intro'), showIntro=on=>{ intro.classList.toggle('off',!on); if(on
 if(q0.get('intro')==='0') showIntro(false);
 $('start').onclick=()=>showIntro(false); intro.addEventListener('click',e=>{ if(e.target===intro) showIntro(false); });
 showIntro(false);   // old 3-card onboarding replaced by the cinematic (sim-intro.js)
-const playIntro=()=>{ const g=$('go0'); if(g) g.remove(); SimIntro.play({sound:true}); };
+/* ---------- l'animateur pilote la salle : ouvrir avec ?admin=<clé> (gardée pour l'onglet). Sans clé, l'écran suit seulement ----------
+   lobby : QR géant + joueurs connectés · « ▶ Start the game » lance l'intro partout · à la fin « ▶ START » lance les manches · ⏹ Stop revient au lobby */
+if(q0.has('admin')) try{ sessionStorage.simAdmin=q0.get('admin'); }catch(_){}
+let ADMIN=null; try{ ADMIN=sessionStorage.simAdmin ?? null; }catch(_){ ADMIN=q0.get('admin'); }
+const isAdmin=ADMIN!==null;
+let mode=null, ready=false, lastOn=-1;
+async function admin(action){ SimIntro.unlock(); const r=await fetch('api/admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,key:ADMIN||''})}).then(x=>x.json().then(j=>({ok:x.ok,j}))).catch(()=>null);
+  if(!r||!r.ok){ alert(r&&r.j&&r.j.error==='bad key'?'Wrong admin key (open the page with ?admin=YOUR_KEY)':'Server unreachable'); return; }
+  srv=r.j; follow(r.j); }
+function lobbyView(){ const L=$('lbl');
+  if(mode==='lobby') L.innerHTML=`<div class="em">⚡🔋</div><h1>HOLD THE<br>TEXAS GRID</h1><p>Scan the QR code with your phone to join.<br>Then <b>save Texas from blackouts</b> together.</p>`+
+      (isAdmin?`<button class="abtn o" id="aGo">▶ Start the game</button>`:`<div class="wait"><i>⏳</i> Waiting for the host…</div>`);
+  else L.innerHTML=`<div class="em">📱🔋</div><h1>READY?</h1><p>Phones out: you'll have <b>25 seconds</b> to place your 3 batteries.<br>First day coming up!</p>`+
+      (isAdmin?`<button class="abtn" id="aGo">▶ START</button> <button class="abtn o" id="aRe" style="font-size:20px;padding:12px 22px">🎬 Replay intro</button>`:`<div class="wait"><i>⏳</i> Get ready…</div>`);
+  const g=$('aGo'); if(g) g.onclick=()=>admin(mode==='lobby'?'intro':'start'); const re=$('aRe'); if(re) re.onclick=()=>admin('intro'); }
+function setLobby(on){ $('lobby').classList.toggle('hide',!on); if(on) lobbyView(); }
+function introOn(){ ready=false; setLobby(false); SimIntro.play({sound:true, noSkip:!isAdmin, onEnd:()=>{ if(mode==='intro'){ ready=true; setLobby(true); } }}); }
+function setMode(r){ const n=r.online??r.players??0;
+  if(n!==lastOn){ const b=$('onl'); b.textContent=n; b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); if(lastOn>=0 && n>lastOn && mode!=='play') try{ SimIntro.sfx('coin'); }catch(_){} lastOn=n; }
+  $('onl2').textContent= n ? (mode==='play'?`${r.players||0} voted this round`:'scan the QR to join') : 'scan the QR to join';
+  const m=r.mode||'play', introAgain= m==='intro' && mode==='intro' && r.t0 && r.t0!==setMode.at; setMode.at=r.t0;
+  if(m===mode && !introAgain) return; mode=m; $('adm').classList.toggle('on',isAdmin && m==='play');
+  document.body.classList.toggle('idle',m!=='play');
+  if(m!=='play'){ phase='idle'; round=0; pick=[]; counts={}; popAt={}; popped={}; $('vs').classList.remove('on'); $('res').classList.remove('on'); $('ctx').classList.add('off'); }
+  if(m==='lobby'){ SimIntro.close(); setLobby(true); }
+  else if(m==='intro') introOn();
+  else { SimIntro.close(); setLobby(false); } }
+$('aStop').onclick=()=>{ if(confirm('Stop the game and go back to the lobby?')) admin('stop'); };
+const playIntro=()=>SimIntro.play({sound:true});
 $('help').onclick=playIntro;
-if(q0.get('intro')!=='0'){ const g=document.createElement('div'); g.id='go0';
-  g.innerHTML='<div style="font-size:90px">⚡🔋</div><h1>HOLD THE<br>TEXAS GRID</h1><button>▶ PLAY INTRO 🔊</button><small>H = replay the intro · Esc = skip</small>';
-  g.onclick=playIntro; document.body.appendChild(g); }
-addEventListener('keydown',e=>{ if(e.key==='h'||e.key==='H'||e.key==='?'||e.key==='i') playIntro(); else if(e.key==='Escape'){ const g=$('go0'); if(g) g.remove(); SimIntro.close(); } });
+addEventListener('keydown',e=>{ if(e.key==='h'||e.key==='H'||e.key==='?'||e.key==='i') playIntro(); else if(e.key==='Escape'){ SimIntro.close(); if(mode==='intro'){ ready=true; setLobby(true); } } });
 
 /* ---------- survol d'une ville ---------- */
 cv.addEventListener('mousemove',ev=>{ let best=null,bd=(U*9)**2; for(const z of ZIDS){ const d=(cityS[z][0]-ev.clientX)**2+(cityS[z][1]-ev.clientY)**2; if(d<bd){bd=d;best=z;} }

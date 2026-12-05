@@ -3,7 +3,7 @@
 et remplace mockup/sim_server.py (horloge commune + votes) par un Durable Object « Room » unique.
 Usage : python3 deploy-cf/build.py   puis   bash deploy-cf/deploy.sh
 /api/grid/* passe par un relais WebSocket (deploy-cf/relay.mjs, lancé sur le canvas à côté du serveur de l'équipe) ;
-sans relais, la carte bascule sur sa copie locale sim-days.js. Chaque manche, le DO demande une prévision Timestral en direct (/api/grid/forecast-live)."""
+sans relais, la carte bascule sur sa copie locale sim-days.js. /api/admin {action, key} (clé = secret ADMIN_KEY, sinon RELAY_KEY) pilote lobby/intro/play. Chaque manche, le DO demande une prévision Timestral en direct (/api/grid/forecast-live)."""
 import json, os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -24,7 +24,7 @@ const ROUND_S = 50, VOTE_AT = 10, REVEAL_AT = 35;
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 
 export class Room {
-  constructor(state, env) { this.state = state; this.env = env; this.clock = null; this.votes = {}; this.ws = null; this.wait = new Map(); this.seq = 0; this.live = {}; this.asked = {}; }
+  constructor(state, env) { this.state = state; this.env = env; this.clock = null; this.votes = {}; this.ws = null; this.wait = new Map(); this.seq = 0; this.live = {}; this.asked = {}; this.mode = null; this.seen = new Map(); }
   /* ---- relais : le serveur de l'équipe (canvas) ouvre un WebSocket sortant vers /_relay, les requêtes /api/grid/* passent dedans ---- */
   relay(method, path, body, ms = 20000) {
     if (!this.ws) return Promise.resolve({ status: 503, body: JSON.stringify({ zones: null, note: "serveur de l'équipe non relié" }) });
@@ -47,14 +47,27 @@ export class Room {
     this.live[rnd] = { ok: true, date, zones, run_id: L.run_id || j.zones[0].run_id, model: L.model_id || j.zones[0].model_id, seconds: L.seconds ?? (Date.now() - t) / 1000, rows: L.rows };
     for (const k of Object.keys(this.live)) if (+k < rnd - 1) delete this.live[k];
   }
-  async load() { if (!this.clock) this.clock = (await this.state.storage.get("clock")) || { round: 1, t0: Date.now() / 1000 }; }
+  async load() { if (!this.clock) this.clock = (await this.state.storage.get("clock")) || { round: 1, t0: Date.now() / 1000, base: 1 };
+    if (!this.mode) this.mode = (await this.state.storage.get("mode")) || { mode: "lobby", at: Date.now() / 1000 }; }
+  online() { const now = Date.now(); for (const [c, t] of this.seen) if (now - t > 8000) this.seen.delete(c); return this.seen.size; }
+  /* l'animateur pilote la salle : lobby (QR + joueurs connectés) → intro (cinématique partout) → play (manches en boucle) → stop */
+  async admin(a) {
+    const now = Date.now() / 1000;
+    if (a === "lobby" || a === "stop") { this.mode = { mode: "lobby", at: now }; this.votes = {}; }
+    else if (a === "intro") this.mode = { mode: "intro", at: now };
+    else if (a === "start") { this.mode = { mode: "play", at: now }; this.votes = {}; const r = (this.clock.round || 0) + 1; this.clock = { round: r, t0: now, base: r }; this.asked = {}; await this.state.storage.put("clock", this.clock); }
+    else return false;
+    await this.state.storage.put("mode", this.mode); return true;
+  }
   st() {
-    const now = Date.now() / 1000, c = this.clock, k = Math.floor((now - c.t0) / ROUND_S);
+    const now = Date.now() / 1000, c = this.clock;
+    if (this.mode.mode !== "play") return { mode: this.mode.mode, phase: this.mode.mode, round: c.round, scenario: "", t0: this.mode.at, now, players: 0, online: this.online(), linked: !!this.ws, live: null };
+    const k = Math.floor((now - c.t0) / ROUND_S);
     if (k > 0) { c.round += k; c.t0 += k * ROUND_S; for (const r of Object.keys(this.votes)) if (+r < c.round) delete this.votes[r]; this.state.storage.put("clock", c); }
     const e = now - c.t0, phase = e < VOTE_AT ? "wait" : e < REVEAL_AT ? "vote" : "reveal";
-    const scenario = DAYS[(c.round - 1) % DAYS.length];
+    const scenario = DAYS[(((c.round - (c.base || 1)) % DAYS.length) + DAYS.length) % DAYS.length];
     if (this.ws && !this.asked[c.round]) { this.asked[c.round] = 1; for (const k of Object.keys(this.asked)) if (+k < c.round - 2) delete this.asked[k]; this.goLive(c.round, scenario); }
-    return { round: c.round, scenario, phase, t0: c.t0, now, players: Object.keys(this.votes[c.round] || {}).length, linked: !!this.ws, live: this.live[c.round] || null };
+    return { mode: "play", online: this.online(), round: c.round, scenario, phase, t0: c.t0, now, players: Object.keys(this.votes[c.round] || {}).length, linked: !!this.ws, live: this.live[c.round] || null };
   }
   agg(rnd) {
     const per = this.votes[rnd] || {}, zones = {};
@@ -83,7 +96,7 @@ export class Room {
     }
     const p = new URL(req.url).pathname, st = this.st();
     if (req.method === "GET") {
-      if (p === "/api/round") return J(st);
+      if (p === "/api/round") { const cl = (u0.searchParams.get("c") || "").slice(0, 40); if (cl) this.seen.set(cl, Date.now()); return J(cl ? { ...st, online: this.online() } : st); }
       if (p === "/api/votes") return J(this.agg(st.round));
       return J({ error: "not found" }, 404);
     }
@@ -91,11 +104,18 @@ export class Room {
     if (p === "/api/vote") {
       const zone = String(b.zone || "").slice(0, 12), client = String(b.client || "").slice(0, 40);
       const adj = Math.max(-15, Math.min(15, Number(b.adj) || 0));
+      if (client) this.seen.set(client, Date.now());
       if (st.phase !== "vote" || !zone || !client) return J({ ok: false, phase: st.phase }, 409);
       ((this.votes[st.round] ||= {})[client] ||= {})[zone] = adj;
       return J({ ok: true });
     }
     if (p === "/api/round") return J(st);
+    if (p === "/api/admin") {
+      const key = this.env.ADMIN_KEY || this.env.RELAY_KEY;
+      if (!key || b.key !== key) return J({ ok: false, error: "bad key" }, 403);
+      if (!(await this.admin(String(b.action || "")))) return J({ ok: false, error: "action ?" }, 400);
+      return J(this.st());
+    }
     if (p === "/api/reset") { this.votes = {}; this.clock = { round: 1, t0: Date.now() / 1000 }; await this.state.storage.put("clock", this.clock); return J(this.st()); }
     return J({ error: "not found" }, 404);
   }
