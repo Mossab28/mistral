@@ -57,6 +57,21 @@ Back to the game. Approve the plan (or let the room choose a zone), then reveal 
 
 > We tested on 32 days after Timestral's release, so it cannot have seen them. Per zone, its error is 4.2 %, against 8.9 % for the same-hour-last-week baseline and 6.4 % for yesterday's curve. Its band contains the truth 79.5 % of the time for a target of 80. ERCOT's own forecaster is still better on the state total: 1.1 % against our 2.1 %. We beat it 7 days out of 32.
 
+## Decision impact, measured — say one sentence of it in step 5
+
+From `scripts/eval_orchestrator.py`, 29 days of November 2026, same reserve budget each day:
+
+| Who places the reserve units | Energy not served |
+|---|---|
+| Nobody (no reserve) | 180,406 MWh |
+| Equal split between zones | about 20 % more than the agents |
+| **The agents (with negotiation)** | **80,854 MWh** (55 % avoided) |
+| Greedy rule, no LLM | 72,334 MWh |
+
+> The plan avoids 55 % of the unserved energy and beats an equal split by 20 %. A simple greedy rule does 12 % better than our agents; the two give the same plan 25 days out of 29. The agents are there to explain and justify the decision, the code checks the numbers, the human approves. Cost of the agents for the 29 days: 13 cents.
+
+Do not say the agents beat the rule. They do not.
+
 ## Close — 15 seconds
 
 > And February 15th, 2021, the day of the blackout? Our critic rejects the forecast: the band is wrong, and the system says so instead of acting on it. A forecast you can trust is one that tells you when not to trust it. Ahead of Time: forecast, plan, trace, decide.
@@ -72,6 +87,10 @@ Not the test days: 1 November to 2 December 2026, after its release on 15 Octobe
 ## You score a holdout released at judging time. Can you run on it?
 
 The rule says: "We also score you on a holdout we only release at judging time." The forecast step takes a date and the series up to the evening before, nothing else: `scripts/forecast_day.py <date>` writes the 24 hourly values with their band to ClickHouse, and the SQL view scores them once the real values are loaded. It needs Timestral installed on the machine that runs it. Check before judging that this command runs on the demo machine; do not promise it otherwise.
+
+## Why use LLM agents if a greedy rule allocates better?
+
+On 29 days the greedy rule leaves 72,334 MWh unserved and the agents 80,854, and they agree 25 days out of 29. The rule gives a number; the agents give a plan a human can read, challenge and sign, with the reasoning traced. The code keeps the last word on the arithmetic.
 
 ## Is the weather leaking the future?
 
