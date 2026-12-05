@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Tenir le réseau du Texas — maquette 3D (tout est factice)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#070b14;color:#e8eefc;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+canvas{display:block}
+.hud{position:fixed;pointer-events:none}
+.card{background:rgba(10,16,32,.78);border:1px solid rgba(120,150,255,.25);border-radius:12px;padding:10px 14px;backdrop-filter:blur(6px)}
+#top{top:10px;left:50%;transform:translateX(-50%);text-align:center}
+#clock{font-size:40px;font-weight:800;letter-spacing:2px;font-variant-numeric:tabular-nums}
+#msg{font-size:14px;color:#a9b9e8;margin-top:2px;max-width:560px}
+#sideH{top:10px;left:10px;width:230px}
+#sideA{top:10px;right:10px;width:230px;text-align:right}
+.big{font-size:12px;letter-spacing:1.5px;font-weight:700;color:#8fa6ff;text-transform:uppercase}
+.kpi{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-top:6px;color:#b8c5ea}
+#sideA .kpi{flex-direction:row-reverse}
+.kpi b{font-size:22px;color:#fff;font-variant-numeric:tabular-nums}
+.kpi b.bad{color:#ff5a5a}.kpi b.good{color:#4dff9a}
+#ctrl{bottom:150px;left:50%;transform:translateX(-50%);display:flex;gap:10px;pointer-events:auto}
+button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:12px 20px;cursor:pointer;background:#4f6bff;color:#fff;box-shadow:0 4px 20px rgba(79,107,255,.45)}
+button.alt{background:#1b2547;box-shadow:none;border:1px solid #3a4a85}
+button:hover{filter:brightness(1.15)}
+#sql{bottom:10px;left:10px;width:34%;height:130px;overflow:hidden;font:11px/1.4 ui-monospace,Menlo,Consolas,monospace;color:#ffd866}
+#sql .t{color:#8fa6ff;font:700 11px system-ui;letter-spacing:1.4px;margin-bottom:4px}
+#sql div.l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#trace{bottom:10px;right:10px;width:34%;height:130px;overflow:hidden;font-size:12px}
+#trace .t{color:#8fa6ff;font:700 11px system-ui;letter-spacing:1.4px;margin-bottom:4px}
+#trace .s{display:flex;justify-content:space-between;color:#cfe0ff;padding:1px 0;animation:in .3s}
+#trace .s i{color:#7dffb0;font-style:normal}
+@keyframes in{from{opacity:0;transform:translateX(10px)}to{opacity:1}}
+#badges{bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:6px;flex-direction:column;align-items:center}
+#badges .row{display:flex;gap:6px}
+.b{font-size:11px;font-weight:700;padding:7px 9px;border-radius:8px;background:#121a33;border:1px solid #2c3866;color:#6676aa;transition:.4s;text-align:center;line-height:1.2}
+.b.on{background:#1d3b2c;border-color:#4dff9a;color:#bfffd9;box-shadow:0 0 14px rgba(77,255,154,.45)}
+#legend{bottom:112px;left:50%;transform:translateX(-50%);font-size:11px;color:#6f7fb3;white-space:nowrap}
+#end{top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;display:none;padding:26px 40px;pointer-events:auto}
+#end h1{font-size:34px;margin-bottom:8px}
+#end p{color:#b8c5ea;margin:4px 0}
+#mock{top:10px;left:260px;font-size:11px;color:#ff9f43;letter-spacing:1px;font-weight:700}
+</style>
+</head>
+<body>
+<div id="mock" class="hud">MAQUETTE · TOUT EST FACTICE</div>
+<div id="top" class="hud card"><div id="clock">06:00</div><div id="msg">Texas, août 2019 : vague de chaleur. Tenez le réseau jusqu'à 21 h.</div></div>
+<div id="sideH" class="hud card"><div class="big">👥 La salle</div>
+ <div class="kpi"><span>Coupure</span><b id="hMin">0 min</b></div>
+ <div class="kpi"><span>Coût</span><b id="hCost">0,0 M$</b></div>
+ <div class="kpi"><span>Groupes en réserve</span><b id="hLeft">3</b></div></div>
+<div id="sideA" class="hud card"><div class="big">🤖 L'IA · Timestral + Mistral</div>
+ <div class="kpi"><span>Coupure</span><b id="aMin">0 min</b></div>
+ <div class="kpi"><span>Coût</span><b id="aCost">0,0 M$</b></div>
+ <div class="kpi"><span>Coût de l'agent</span><b id="aTok">0,00 $</b></div></div>
+<div id="sql" class="hud card"><div class="t">CLICKHOUSE · requêtes en direct</div><div id="sqlLines"></div></div>
+<div id="trace" class="hud card"><div class="t">LANGFUSE · trace de la décision</div><div id="traceLines"></div></div>
+<div id="ctrl" class="hud"><button id="go">▶ Lancer la journée</button></div>
+<div id="legend" class="hud">Clique sur une zone de GAUCHE pour y allumer une centrale d'appoint · 3 par tour</div>
+<div id="badges" class="hud"><div class="row">
+ <div class="b" id="b1">Prévision<br>25</div><div class="b" id="b2">Multi-agents<br>25</div><div class="b" id="b3">Observabilité<br>20</div><div class="b" id="b4">ClickHouse<br>15</div><div class="b" id="b5">Décision<br>15</div></div></div>
+<div id="end" class="hud card"></div>
+
+<script src="three.min.js"></script>
+<script>
+/* ============ données factices ============ */
+const ZONES=[
+ {n:'Houston',peak:9,need:3,wind:0,  x:0,z:0},
+ {n:'Dallas', peak:10,need:3,wind:0, x:1,z:0},
+ {n:'Austin', peak:5,need:2,wind:0,  x:2,z:0},
+ {n:'Est',    peak:3,need:.3,wind:0, x:3,z:0},
+ {n:'Ouest',  peak:4,need:1,wind:1.0,x:0,z:1},
+ {n:'Far West',peak:3,need:0,wind:.8,x:1,z:1},
+ {n:'Sud',    peak:4,need:1,wind:0,  x:2,z:1},
+ {n:'Nord',   peak:3,need:0,wind:0, x:3,z:1}];
+const DECIDE=[6,9,12,15], END=21, SPEED=1.5, PER_ROUND=3, UNIT_COST=0.06; // M$ par groupe et par heure
+const wf=t=>1-0.8*Math.exp(-Math.pow((t-18)/1.5,2));          // le vent tombe vers 18 h
+const shape=t=>Math.exp(-Math.pow((t-17)/2.6,2));
+const demand=(z,t)=>z.peak*(0.55+0.45*shape(t));
+const NOISE=[.2,-.3,.1,.3,-.2,.2,-.1,.1];
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+let rand=rng(7);
+
+/* ============ three ============ */
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+document.body.prepend(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x070b14);scene.fog=new THREE.Fog(0x070b14,28,60);
+const cam=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,100);
+scene.add(new THREE.AmbientLight(0x6678b0,.9));
+const sun=new THREE.DirectionalLight(0xaab8ff,.7);sun.position.set(6,14,8);scene.add(sun);
+const flash=new THREE.PointLight(0xff7a2a,0,22);scene.add(flash);
+const grid=new THREE.GridHelper(80,80,0x16224a,0x0f1936);grid.position.y=-.02;scene.add(grid);
+
+function label(text,color,w,h,fs){
+ const c=document.createElement('canvas');c.width=512;c.height=Math.round(512*h/w);
+ const g=c.getContext('2d');g.fillStyle='rgba(0,0,0,0)';g.fillRect(0,0,c.width,c.height);
+ g.font='700 '+fs+'px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';
+ g.shadowColor='#000';g.shadowBlur=10;g.fillStyle=color;g.fillText(text,c.width/2,c.height/2);
+ const tex=new THREE.CanvasTexture(c);
+ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
+ s.scale.set(w,h,1);s.userData={c,g,tex,color,fs};return s}
+function setLabel(s,text,color){const {c,g,tex,fs}=s.userData;g.clearRect(0,0,c.width,c.height);g.font='700 '+fs+'px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.shadowColor='#000';g.shadowBlur=10;g.fillStyle=color||s.userData.color;g.fillText(text,c.width/2,c.height/2);tex.needsUpdate=true}
+
+const SIDES={};
+function buildSide(key,ox,accent,title){
+ const grp=new THREE.Group();grp.position.x=ox;scene.add(grp);
+ const plate=new THREE.Mesh(new THREE.BoxGeometry(14.4,.3,7.2),new THREE.MeshStandardMaterial({color:0x0e1630,roughness:.9}));
+ plate.position.set(4.8,-.17,1.6);grp.add(plate);
+ const edge=new THREE.Mesh(new THREE.BoxGeometry(14.6,.06,7.4),new THREE.MeshBasicMaterial({color:accent}));edge.position.set(4.8,-.34,1.6);grp.add(edge);
+ const t=label(title,'#'+accent.toString(16).padStart(6,'0'),7,1.3,64);t.position.set(4.8,6.8,-2.4);grp.add(t);
+ const zs=ZONES.map((z,i)=>{
+  const g=new THREE.Group();g.position.set(z.x*3.6,0,z.z*3.8);grp.add(g);
+  const tile=new THREE.Mesh(new THREE.BoxGeometry(3.1,.22,3.1),new THREE.MeshStandardMaterial({color:0x1a2552}));tile.position.y=.02;g.add(tile);
+  tile.userData={side:key,idx:i};
+  const blds=[];
+  for(let k=0;k<5;k++){
+   const h=.6+rand()*1.3,w=.45+rand()*.3;
+   const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,w),new THREE.MeshStandardMaterial({color:0x2a3768,emissive:0xffd27a,emissiveIntensity:.5}));
+   m.position.set(-1.1+(k%3)*.7,h/2+.13,-.85+Math.floor(k/3)*.8);g.add(m);blds.push(m)}
+  const mk=(c)=>new THREE.Mesh(new THREE.BoxGeometry(.28,1,.28),new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.8}));
+  const dBar=mk(0xffa23a);dBar.position.set(.75,0,1.15);g.add(dBar);
+  const cBar=mk(0x42a8ff);cBar.position.set(1.15,0,1.15);g.add(cBar);
+  const ghost=new THREE.Mesh(new THREE.BoxGeometry(.34,1,.34),new THREE.MeshBasicMaterial({color:0xc9a0ff,transparent:true,opacity:.3}));ghost.position.set(1.55,0,1.15);ghost.visible=false;g.add(ghost);
+  const units=[];
+  for(let k=0;k<4;k++){
+   const u=new THREE.Mesh(new THREE.CylinderGeometry(.19,.24,.5,10),new THREE.MeshStandardMaterial({color:0x2e7d4f,emissive:0x35ff8a,emissiveIntensity:1}));
+   u.position.set(-1.25+k*.32,.38,1.15);u.visible=false;g.add(u);units.push(u)}
+  const pend=[];
+  for(let k=0;k<4;k++){
+   const u=new THREE.Mesh(new THREE.CylinderGeometry(.19,.24,.5,10),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.35}));
+   u.position.set(-1.25+k*.32,.38,1.15);u.visible=false;g.add(u);pend.push(u)}
+  let turb=null;
+  if(z.wind>0){
+   turb=new THREE.Group();const mast=new THREE.Mesh(new THREE.CylinderGeometry(.04,.07,1.7,6),new THREE.MeshStandardMaterial({color:0xcfd8ff}));mast.position.y=.95;turb.add(mast);
+   const hub=new THREE.Group();hub.position.set(0,1.85,.08);turb.add(hub);
+   for(let b=0;b<3;b++){const bl=new THREE.Mesh(new THREE.BoxGeometry(.07,.9,.03),new THREE.MeshStandardMaterial({color:0xffffff}));bl.position.y=.45;const p=new THREE.Group();p.rotation.z=b*Math.PI*2/3;p.add(bl);hub.add(p)}
+   turb.position.set(1.25,0,-1.1);turb.userData.hub=hub;g.add(turb)}
+  const nm=label(z.n,'#cfe0ff',2.2,.5,60);nm.position.set(0,.75,1.55);g.add(nm);
+  const info=label('','#ff5a5a',2.8,.5,52);info.position.set(0,3.2,0);g.add(info);
+  const warn=label('⚡ COUPURE','#ff3b3b',2.6,.6,72);warn.position.set(0,2.6,0);warn.visible=false;g.add(warn);
+  return {g,tile,blds,dBar,cBar,ghost,units,pend,turb,info,warn,online:0,target:0,down:false,minutes:0,pending:0}});
+ SIDES[key]={grp,zs,ox,cost:0,minutes:0,unitsTotal:0,rounds:0,left:PER_ROUND};
+ return SIDES[key]}
+buildSide('h',-9.2,0xffb347,'👥 LA SALLE');
+buildSide('a', 9.2,0x6ee7ff,'🤖 L\'IA');
+
+/* petite foule animée côté salle */
+const crowd=[];
+for(let i=0;i<22;i++){
+ const m=new THREE.Mesh((THREE.CapsuleGeometry?new THREE.CapsuleGeometry(.14,.34,3,8):new THREE.CylinderGeometry(.14,.14,.6,8)),new THREE.MeshStandardMaterial({color:new THREE.Color().setHSL(.07+rand()*.1,.8,.6),emissive:0x331a00}));
+ m.position.set(-9.2+ -2.2+ i*.66,.45,5.6+(i%2)*.4);scene.add(m);crowd.push({m,y:.45,ph:rand()*6})}
+
+/* particules d'explosion */
+const bursts=[];
+function boom(side,zi){
+ const z=SIDES[side].zs[zi];const p=new THREE.Vector3();z.g.getWorldPosition(p);p.y+=.8;
+ for(let k=0;k<46;k++){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,.12),new THREE.MeshBasicMaterial({color:k%3?0xff7a2a:0xffe17a}));
+  m.position.copy(p);scene.add(m);
+  bursts.push({m,v:new THREE.Vector3((Math.random()-.5)*6,2+Math.random()*6,(Math.random()-.5)*6),life:1.2})}
+ const ring=new THREE.Mesh(new THREE.RingGeometry(.2,.35,32),new THREE.MeshBasicMaterial({color:0xff4a2a,side:THREE.DoubleSide,transparent:true,opacity:.9}));
+ ring.rotation.x=-Math.PI/2;ring.position.set(p.x,.2,p.z);scene.add(ring);bursts.push({m:ring,ring:true,life:.9});
+ flash.position.copy(p);flashI=9;shake=.6}
+let flashI=0,shake=0;
+
+/* ============ jeu ============ */
+let state='intro',t=6,nextD=0,pendingPicks=[];
+const $=id=>document.getElementById(id);
+const fmt=(h)=>String(Math.floor(h)).padStart(2,'0')+':'+String(Math.floor((h%1)*60)).padStart(2,'0');
+const f1=x=>x.toFixed(1).replace('.',',');
+function say(s){$('msg').textContent=s}
+function sql(s){const d=document.createElement('div');d.className='l';d.textContent=s;const c=$('sqlLines');c.appendChild(d);while(c.children.length>7)c.removeChild(c.firstChild)}
+function badge(i){$('b'+i).classList.add('on')}
+
+function reset(){
+ rand=rng(7);t=6;nextD=0;state='intro';pendingPicks=[];
+ for(const k in SIDES){const S=SIDES[k];S.cost=0;S.minutes=0;S.unitsTotal=0;S.left=PER_ROUND;
+  S.zs.forEach(z=>{z.online=0;z.target=0;z.down=false;z.minutes=0;z.pending=0;z.ghost.visible=false;z.warn.visible=false;z.units.forEach(u=>u.visible=false);z.pend.forEach(u=>u.visible=false);setLabel(z.info,'','#fff')})}
+ $('traceLines').innerHTML='';$('sqlLines').innerHTML='';document.querySelectorAll('.b').forEach(b=>b.classList.remove('on'));
+ $('end').style.display='none';$('legend').style.visibility='hidden';
+ $('ctrl').innerHTML='<button id="go">▶ Lancer la journée</button>';$('go').onclick=start;
+ say('Texas, août 2019 : vague de chaleur. Tenez le réseau jusqu\'à 21 h.');refreshHUD()}
+
+function start(){startRound()}
+function startRound(){
+ state='decide';t=DECIDE[nextD];const S=SIDES.h;S.left=PER_ROUND;pendingPicks=[];
+ say('⏸ '+fmt(t)+' — La salle choisit où allumer 3 centrales d\'appoint. L\'IA propose en même temps.');
+ $('legend').style.visibility='visible';
+ $('ctrl').innerHTML='<button id="vote" class="alt">🗳 La salle vote (au hasard)</button><button id="reset" class="alt">Annuler</button><button id="ok">✔ Valider les choix</button>';
+ $('vote').onclick=autoVote;$('reset').onclick=()=>{pendingPicks=[];refreshPending()};$('ok').onclick=validate;
+ refreshPending();aiThink()}
+
+function refreshPending(){
+ const S=SIDES.h;S.zs.forEach(z=>z.pending=0);pendingPicks.forEach(i=>S.zs[i].pending++);
+ S.zs.forEach(z=>z.pend.forEach((u,k)=>u.visible=k>=z.target&&k<z.target+z.pending));
+ $('hLeft').textContent=PER_ROUND-pendingPicks.length}
+function autoVote(){
+ const w=[4,4,2,1,1,.5,1.5,1],tot=w.reduce((a,b)=>a+b);
+ while(pendingPicks.length<PER_ROUND){let r=rand()*tot,i=0;while(r>w[i]){r-=w[i];i++}
+  if(SIDES.h.zs[i].target+SIDES.h.zs[i].pending<4)pendingPicks.push(i)}
+ refreshPending()}
+let aiPlan=[],aiReady=false,aiTimer=[];
+function aiThink(){
+ aiReady=false;aiPlan=[];$('traceLines').innerHTML='';
+ const S=SIDES.a;
+ const f=ZONES.map((z,i)=>z.need+z.wind*.8+NOISE[i]-S.zs[i].target);
+ const alloc=Array(8).fill(0);
+ for(let k=0;k<PER_ROUND;k++){let b=0;for(let i=1;i<8;i++)if(f[i]-alloc[i]>f[b]-alloc[b])b=i;alloc[b]++}
+ aiPlan=alloc;
+ S.zs.forEach((z,i)=>{const q=Math.max(0,ZONES[i].need+ZONES[i].wind*.8+NOISE[i]+.4-z.target);
+  z.ghost.visible=true;z.ghost.scale.y=Math.max(.01,q*.45);z.ghost.position.y=Math.max(.01,q*.45)/2;
+  setLabel(z.info,q>.3?'manque '+f1(q)+' GW (q90)':'OK','#c9a0ff')});
+ const steps=[['Orchestrateur · plan','0,4 s'],['Agent données · SELECT ClickHouse','0,6 s'],['Agent prévision · Timestral q10/q50/q90','0,9 s'],['Critique · fourchette cohérente ✓','0,5 s'],['Rédacteur · proposition « '+alloc.map((n,i)=>n?n+'× '+ZONES[i].n:'').filter(Boolean).join(', ')+' »','0,7 s'],['Mistral Large · coût du run','0,011 $']];
+ const sqls=["SELECT zone, ts, load_mw FROM ercot.load_hourly WHERE ts >= '2019-08-01' …","SELECT zone, ts, wind_mw FROM wind_farms_hourly WHERE zone IN (…)","INSERT INTO forecasts (zone, model, horizon, q10, q50, q90) VALUES …","INSERT INTO agent_runs (trace_id, agent, decision, approved_by) VALUES …"];
+ aiTimer.forEach(clearTimeout);aiTimer=[];
+ steps.forEach((s,i)=>aiTimer.push(setTimeout(()=>{
+  const d=document.createElement('div');d.className='s';d.innerHTML='<span>'+s[0]+'</span><i>'+s[1]+'</i>';$('traceLines').appendChild(d);
+  if(i===1){sql(sqls[0]);sql(sqls[1]);badge(4)}
+  if(i===2){sql(sqls[2]);badge(1)}
+  if(i===3){badge(2)}
+  if(i===4){sql(sqls[3]);badge(3)}
+  if(i===5){aiReady=true;SIDES.a.tok=(SIDES.a.tok||0)+.011;$('aTok').textContent=SIDES.a.tok.toFixed(3).replace('.',',')+' $'}
+ },500+i*520)))}
+
+function validate(){
+ if(!aiReady){say('⏳ L\'IA n\'a pas fini de proposer… une seconde.');return}
+ while(pendingPicks.length<PER_ROUND)autoVoteOne();
+ const H=SIDES.h,A=SIDES.a;
+ pendingPicks.forEach(i=>{H.zs[i].target++});
+ aiPlan.forEach((n,i)=>{A.zs[i].target+=n});
+ [H,A].forEach(S=>S.zs.forEach(z=>{z.units.forEach((u,k)=>u.visible=k<z.target);z.pend.forEach(u=>u.visible=false)}));
+ H.unitsTotal+=PER_ROUND;A.unitsTotal+=PER_ROUND;
+ pendingPicks=[];nextD++;$('legend').style.visibility='hidden';
+ $('ctrl').innerHTML='';state='run';say('▶ Journée en cours — on regarde qui tient.')}
+function autoVoteOne(){const w=[4,4,2,1,1,.5,1.5,1],tot=w.reduce((a,b)=>a+b);let r=rand()*tot,i=0;while(r>w[i]){r-=w[i];i++}pendingPicks.push(i)}
+
+function refreshHUD(){
+ const H=SIDES.h,A=SIDES.a;
+ $('hMin').textContent=Math.round(H.minutes)+' min';$('aMin').textContent=Math.round(A.minutes)+' min';
+ $('hMin').className=H.minutes>0?'bad':'';$('aMin').className=A.minutes>0?'bad':'good';
+ $('hCost').textContent=f1(H.cost)+' M$';$('aCost').textContent=f1(A.cost)+' M$';
+ $('hLeft').textContent=state==='decide'?PER_ROUND-pendingPicks.length:'—'}
+
+function endGame(){
+ state='end';badge(5);
+ const H=SIDES.h,A=SIDES.a;const aWins=A.minutes<H.minutes||(A.minutes===H.minutes&&A.cost<=H.cost);
+ const e=$('end');e.style.display='block';
+ e.innerHTML='<h1>'+(aWins?'🤖 L\'IA tient le réseau':'👥 La salle bat l\'IA !')+'</h1>'+
+ '<p>👥 La salle : <b>'+Math.round(H.minutes)+' min</b> de coupure · '+f1(H.cost)+' M$</p>'+
+ '<p>🤖 L\'IA : <b>'+Math.round(A.minutes)+' min</b> de coupure · '+f1(A.cost)+' M$ · agent '+(A.tok||0).toFixed(2).replace('.',',')+' $</p>'+
+ '<p style="font-size:12px;margin-top:10px">Chaque décision de l\'IA a sa trace Langfuse, chaque prévision est stockée dans ClickHouse, un humain a approuvé.<br><i>(maquette : chiffres factices)</i></p>'+
+ '<p style="margin-top:14px"><button id="again">↺ Rejouer</button></p>';
+ $('again').onclick=reset;say('Fin de journée.')}
+
+/* clic sur une zone de gauche */
+const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();
+renderer.domElement.addEventListener('pointerdown',ev=>{
+ if(state!=='decide')return;
+ mouse.set(ev.clientX/innerWidth*2-1,-(ev.clientY/innerHeight)*2+1);ray.setFromCamera(mouse,cam);
+ const hit=ray.intersectObjects(SIDES.h.zs.map(z=>z.tile))[0];if(!hit)return;
+ const i=hit.object.userData.idx,z=SIDES.h.zs[i];
+ if(ev.shiftKey||ev.button===2){const k=pendingPicks.lastIndexOf(i);if(k>=0)pendingPicks.splice(k,1)}
+ else if(pendingPicks.length<PER_ROUND&&z.target+z.pending<4)pendingPicks.push(i);
+ refreshPending()});
+renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
+
+/* ============ boucle ============ */
+let last=performance.now(),tt=0;
+function frame(now){
+ const dt=Math.min(.05,(now-last)/1000);last=now;tt+=dt;
+ if(state==='run'){
+  const dh=dt*SPEED;t+=dh;
+  if(nextD<DECIDE.length&&t>=DECIDE[nextD]){t=DECIDE[nextD];startRound()}
+  else if(t>=END){t=END;endGame()}
+  for(const k in SIDES){const S=SIDES[k];
+   S.zs.forEach((z,i)=>{
+    z.online+=(z.target-z.online)*Math.min(1,dt*1.4);
+    const Z=ZONES[i],dem=demand(Z,t),cap=Z.peak-Z.need-Z.wind+Z.wind*wf(t)+z.online;
+    const fail=dem>cap+.05;
+    if(fail){z.minutes+=dh*60;S.minutes+=dh*60}
+    if(fail&&!z.down){z.down=true;boom(k,i);z.warn.visible=true}
+    if(!fail&&z.down){z.down=false;z.warn.visible=false}
+    S.cost+=z.online*UNIT_COST*dh})}
+  refreshHUD()}
+ /* visuels */
+ for(const k in SIDES){const S=SIDES[k];
+  S.zs.forEach((z,i)=>{
+   const Z=ZONES[i],dem=demand(Z,t),cap=Z.peak-Z.need-Z.wind+Z.wind*wf(t)+z.online;
+   const dh=Math.max(.02,dem*.45),ch=Math.max(.02,cap*.45);
+   z.dBar.scale.y=dh;z.dBar.position.y=dh/2+.13;z.cBar.scale.y=ch;z.cBar.position.y=ch/2+.13;
+   z.dBar.material.color.setHex(z.down?0xff2a2a:0xffa23a);z.dBar.material.emissive.setHex(z.down?0xff2a2a:0xffa23a);
+   z.blds.forEach(b=>{b.material.emissiveIntensity=z.down?(Math.sin(tt*18)>0?.1:0):.25+.8*dem/Z.peak});
+   z.tile.material.color.setHex(z.down?0x4a1020:(z.pending?0x3a4a95:0x1a2552));
+   z.g.position.y=z.down?Math.sin(tt*40)*.03:0;
+   if(z.turb)z.turb.userData.hub.rotation.z+=dt*(2.6*wf(t)+.2);
+   z.units.forEach(u=>{u.material.emissiveIntensity=.7+.3*Math.sin(tt*5+u.position.x)});
+   if(z.warn.visible)z.warn.scale.setScalar(2.6*(1+.08*Math.sin(tt*14)))&&0;
+  })}
+ crowd.forEach(c=>{const hop=state==='decide'?Math.abs(Math.sin(tt*5+c.ph))*.35:Math.abs(Math.sin(tt*1.2+c.ph))*.05;c.m.position.y=.45+hop});
+ for(let i=bursts.length-1;i>=0;i--){const b=bursts[i];b.life-=dt;
+  if(b.ring){const s=1+(0.9-b.life)*14;b.m.scale.set(s,s,s);b.m.material.opacity=Math.max(0,b.life);}
+  else{b.v.y-=14*dt;b.m.position.addScaledVector(b.v,dt);b.m.rotation.x+=dt*8;b.m.material.opacity=1}
+  if(b.life<=0){scene.remove(b.m);bursts.splice(i,1)}}
+ flashI=Math.max(0,flashI-dt*18);flash.intensity=flashI;
+ shake=Math.max(0,shake-dt*1.6);
+ const sx=(Math.random()-.5)*shake,sy=(Math.random()-.5)*shake;
+ cam.position.set(Math.sin(tt*.12)*2.2+sx,15+sy,22);cam.lookAt(0,.5,2.2);
+ $('clock').textContent=fmt(t);
+ renderer.render(scene,cam);requestAnimationFrame(frame)}
+addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
+$('go').onclick=start;reset();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
