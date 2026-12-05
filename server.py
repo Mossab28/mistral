@@ -269,6 +269,27 @@ def grid_day(date: str = "2021-02-15", dataset: str = "ercot"):
     return out
 
 
+# ---- Timestral en direct (claude-3, décision de Gabriel) : ClickHouse appelle le service GPU par SQL — bloc balisé ----
+class LiveIn(BaseModel):
+    date: str = "2026-11-20"
+
+
+@app.post("/api/grid/forecast-live")
+def grid_forecast_live(body: LiveIn):
+    """Prévision J+1 calculée à l'instant : ClickHouse envoie l'historique à Timestral (GPU) puis écrit la prévision
+    dans series_forecasts (ahead/live_forecast.py). Réponse : la journée au format /api/grid/day + run, durée, SQL."""
+    from ahead import live_forecast as lf
+
+    try:
+        r = lf.run(body.date)
+        day = lf.day_payload(body.date, r["run_id"])
+    except ValueError as e:
+        raise HTTPException(400, f"date invalide : {e}"[:200])
+    except Exception as e:  # base, tunnel ou machine GPU indisponible : réponse propre, le jeu garde la prévision stockée
+        raise HTTPException(503, f"Timestral en direct indisponible : {e!r}"[:300])
+    return day | {"live": {k: v for k, v in r.items()}}
+
+
 # ---- Pages : / ouvre le jeu Texas (mockup/), l'ancienne page bourse reste sur /nvda/ ----
 GAME = Path(__file__).parent / "mockup"
 HOME = "/jeu/carte-texas.html"  # seule page branchée sur /api/grid/day ; changer ici si un autre écran est retenu
