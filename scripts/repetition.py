@@ -20,6 +20,7 @@ from pathlib import Path
 
 ROOT = Path(os.environ.get("ROOT", Path(__file__).resolve().parent.parent))
 DAYS = ["2019-08-12", "2020-05-12", "2021-02-15"]
+RECENT = "2026-11-20"  # journée de démo de la page du jeu (données récentes, Timestral-123M)
 ZONES = {"COAST", "EAST", "FAR_WEST", "NORTH", "NORTH_C", "SOUTHERN", "SOUTH_C", "WEST"}
 SLOW_S = 1.0
 fails: list[str] = []
@@ -88,6 +89,11 @@ def main() -> None:
             c, d, t = get(p1, f"/api/grid/day?date={day}")
             ok, det = day_detail(d) if c == 200 else (False, str(d)[:80])
             line(c == 200 and ok and "source" not in d, f"grid/day?date={day}", c, t, det)
+        c, d, t = get(p1, f"/api/grid/day?date={RECENT}&dataset=ercot_eia")
+        ok, det = day_detail(d) if c == 200 else (False, str(d)[:80])
+        ranged = c == 200 and all(z["forecast"]["q10"] and z["forecast"]["q90"] and z.get("capacity_mw") for z in d["zones"])
+        line(c == 200 and ok and ranged and "Timestral" in det, f"grid/day?date={RECENT} (récent)", c, t,
+             det + (", fourchette et capacité présentes" if ranged else ", fourchette ou capacité ABSENTE"))
         c, d, t = get(p1, "/api/grid/day?date=2021-03-14")
         ok, det = day_detail(d) if c == 200 else (False, str(d)[:80])
         line(c == 200 and ok, "grid/day?date=2021-03-14", c, t, "changement d'heure, trou comblé · " + det)
@@ -120,6 +126,10 @@ def main() -> None:
             ok, det = day_detail(d) if c == 200 else (False, str(d)[:80])
             line(c == 200 and ok and d.get("source") == "fichier de secours", f"grid/day?date={day}", c, t,
                  f"source : {d.get('source') if isinstance(d, dict) else None} · " + det)
+        c, d, t = get(p2, f"/api/grid/day?date={RECENT}&dataset=ercot_eia")
+        ok, det = day_detail(d) if c == 200 else (False, str(d)[:80])
+        line(c == 200 and ok and d.get("source") == "fichier de secours" and "Timestral" in det,
+             f"grid/day?date={RECENT} (récent)", c, t, f"source : {d.get('source') if isinstance(d, dict) else None} · " + det)
         c, d, t = get(p2, "/api/grid/day?date=2021-03-14")
         line(c == 503, "grid/day?date=2021-03-14", c, t, "pas de fichier de secours pour cette date : 503 attendu")
         for path in ("scenarios", "score?date=2021-02-15", "runs", "stats"):
