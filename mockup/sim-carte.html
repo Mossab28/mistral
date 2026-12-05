@@ -103,11 +103,34 @@ html,body{margin:0;height:100%;overflow:hidden;background:#6fcfe0;font-family:va
 #res.on{transform:translate(-50%,0)}
 #res h2{display:none}
 #res .score b{font-size:56px}
+
+/* ===== contexte de 10 s au début de chaque manche ===== */
+#qrp{z-index:5!important}
+#ctx{position:fixed;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;pointer-events:none;background:rgba(60,170,195,.35);transition:opacity .4s}
+#ctx.off{opacity:0}
+#ctx .box{position:relative;background:var(--cream);border-radius:36px;width:min(900px,86vw);height:330px;margin-top:150px;box-shadow:0 10px 0 rgba(91,67,48,.2),0 24px 50px rgba(0,60,80,.25)}
+#ctx .beat{position:absolute;inset:0;padding:26px 40px;text-align:center;opacity:0;transform:scale(.85) translateY(20px);transition:all .45s cubic-bezier(.2,1.5,.4,1)}
+#ctx .beat.on{opacity:1;transform:none}
+#ctx .ill{font-size:84px;line-height:1.1;letter-spacing:6px}
+#ctx h2{font:700 clamp(28px,3.2vw,44px)/1.1 var(--font);margin:10px 0 10px}
+#ctx h2 u{text-decoration-color:var(--o);text-decoration-thickness:6px}
+#ctx p{font:600 clamp(18px,1.8vw,26px)/1.3 var(--font);color:var(--mut);margin:0}
+#ctx p b{color:var(--o)}
+#ctx .chip{font-size:20px}
+#ctx .dots{position:absolute;left:0;right:0;bottom:16px;display:flex;gap:8px;justify-content:center}
+#ctx .dots i{width:12px;height:12px;border-radius:9px;background:#e6d9c0;transition:all .3s}
+#ctx .dots i.on{background:var(--o);width:34px}
 </style>
 </head>
 <body>
 <canvas id="map"></canvas><div id="tip"></div>
 <div id="bar"><i id="barfill" style="width:0"></i></div>
+<div id="ctx"><div class="box">
+  <div class="beat"><div class="ill">🏝️⚡</div><h2>Le Texas a <u>son propre</u> réseau électrique.</h2><p>S’il manque de courant, personne ne peut l’aider : <b>coupure</b>.</p></div>
+  <div class="beat"><div class="ill">🤖📈</div><h2>Chaque jour, l’IA Mistral prévoit la conso de chaque ville.</h2><p><span class="chip r">🔥 EN DANGER</span> trop de conso prévue &nbsp; <span class="chip y">🤔</span> l’IA hésite</p></div>
+  <div class="beat"><div class="ill">📱🔋🔋🔋</div><h2>Toi, tu as 3 batteries.</h2><p>Mets-les où l’IA se trompe. <b>Bats l’IA !</b></p></div>
+  <div class="dots"><i></i><i></i><i></i></div>
+</div></div>
 <div id="stake"><div id="big">—</div><div id="cd"></div>
   <div id="steps" hidden><span id="s1"></span><span id="s2"></span><span id="s3"></span></div><div id="alert" hidden></div></div>
 <div class="card" id="clock"><b id="hh">—</b><small id="hs">Prévision de Timestral</small></div>
@@ -368,7 +391,7 @@ function setSteps(n){ ['s1','s2','s3'].forEach((id,i)=>$(id).classList.toggle('o
 const names=l=>l.map(z=>CITY[z][2]).join(', ');
 function startRound(){ counts={}; players=0; pick=[]; fails=[]; aiFails=[]; popAt={}; popped={}; dropAt={}; t0=performance.now(); phase='calm';
   setSteps(1); $('res').classList.remove('on');
-  say('🔮 L’IA prévoit demain… quelles villes vont sauter ?'); }
+  say('🔮 Comment ça marche ?'); }
 /* se caler sur la manche du serveur (même journée, même seconde) */
 function follow(r){ if(!r || !r.t0) return; const off=performance.now()-(r.now-r.t0)*1000;
   if(r.round===round){ if(Math.abs(off-t0)>400) t0=off; return; }
@@ -397,6 +420,8 @@ function tick(now){ const s=(now-t0)/1000;
   if(phase==='calm' && s>=DUR.vote) strike();
   else if(phase==='vote' && s>=DUR.reveal) reveal();
   if(phase==='reveal' && s>=DUR.reveal+2.2+8*.35+.5 && !$('res').classList.contains('on')) showResult();
+  { const on=phase==='calm', k=on?Math.min(2,Math.floor(s/(DUR.vote/3))):-1; $('ctx').classList.toggle('off',!on);
+    document.querySelectorAll('#ctx .beat').forEach((b,i)=>b.classList.toggle('on',i===k)); document.querySelectorAll('#ctx .dots i').forEach((b,i)=>b.classList.toggle('on',i===k)); }
   { const cd=$('cd'), L= phase==='calm'?DUR.vote-s : phase==='vote'?DUR.reveal-s : -1;
     cd.textContent= L>0? Math.ceil(L) : ''; cd.classList.toggle('hurry', phase==='vote' && L<=5 && L>0); }
   $('barfill').style.width=(100-Math.min(100,s/DUR.next*100))+'%';
@@ -472,10 +497,10 @@ function draw(now,s){
     if(pick.includes(z) && phase!=='calm'){ const t=dropAt[z]?clamp((now-dropAt[z])/550,0,1):1, b=t<1? -(1-t)*(1-t)*U*30 : Math.abs(Math.sin((now-dropAt[z])/120))*U*Math.max(0,1-(now-dropAt[z]-550)/600)*2;
       if(dropAt[z] && t>=1 && !dropAt[z+'_b']){ dropAt[z+'_b']=1; burst(x-U*5,y-U*2,'conf'); }
       battery(x-U*6,y-U*1.5+b,1.5); }
-    if(phase==='vote' && aiPick.includes(z)){ pillC(gx,top-U*1.6,'choix IA','#7a5cd6'); }
+
     const bob=Math.sin(now/220+x)*U*.6, by=y-U*7.5+bob;
-    if(phase==='vote' && isRisk(z) && !pick.includes(z)) bubble(x,by,' ! RISQUE ','#fa500f','#fff',true);
-    else if(phase==='vote' && maybe(z) && !pick.includes(z)) bubble(x,by,' ? ','#ffaf01','#fff');
+    if(phase==='vote' && isRisk(z) && !pick.includes(z)) bubble(x,by,' 🔥 EN DANGER ','#e2402b','#fff',true);
+    else if(phase==='vote' && maybe(z) && !pick.includes(z)) bubble(x,by,' 🤔 ','#ffaf01','#fff');
     else if(phase==='reveal' && popped[z]){ const pop=1+Math.max(0,1-(now-popped[z])/300)*.4; ctx.save(); ctx.translate(x,by); ctx.scale(pop,pop);
       if(fails.includes(z)) bubble(0,0,'⚡ PANNE','#e2402b','#fff',true); else if(pick.includes(z)&&Z[z].a>1) bubble(0,0,'SAUVÉE ✓','#3fae5a','#fff',true); else if(isRisk(z)||maybe(z)) bubble(0,0,'TENU ✓','#3fae5a','#fff'); ctx.restore(); }
     if(z===hover){ ctx.strokeStyle='#fffaf0'; ctx.lineWidth=3; ctx.beginPath(); ctx.ellipse(x,y,U*7,U*4,0,0,7); ctx.stroke(); } }
