@@ -2,6 +2,8 @@
 
     .venv/bin/python scripts/repetition.py            # ports 3151 (base allumée) et 3152 (base coupée)
     .venv/bin/python scripts/repetition.py 8001 8002
+    .venv/bin/python scripts/repetition.py --agents   # en plus : lance un vrai passage d'agents et l'approuve
+                                                      # (≈ 30 s, un appel Mistral, écrit 7 lignes dans agent_runs)
 
 Lance uvicorn pour de vrai, appelle chaque adresse que le jeu utilise, contrôle le contenu (pas seulement le
 code 200), puis relance un second serveur avec ClickHouse injoignable pour voir les fichiers de secours.
@@ -40,6 +42,22 @@ def get(port: int, path: str):
     return code, data, time.time() - t
 
 
+def post(port: int, path: str, body: dict, timeout: int = 180):
+    t = time.time()
+    req = urllib.request.Request(f"http://127.0.0.1:{port}{path}", data=json.dumps(body).encode(),
+                                 headers={"content-type": "application/json"}, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            code, raw = r.status, r.read()
+    except urllib.error.HTTPError as e:
+        code, raw = e.code, e.read()
+    try:
+        data = json.loads(raw)
+    except Exception:
+        data = None
+    return code, data, time.time() - t
+
+
 def page(port: int, path: str):
     """Comme get, mais rend le texte de la page (suit les redirections)."""
     t = time.time()
@@ -51,10 +69,10 @@ def page(port: int, path: str):
     return code, body.decode("utf-8", "replace"), time.time() - t
 
 
-def line(ok: bool, label: str, code: int, dt: float, detail: str = "") -> None:
+def line(ok: bool, label: str, code: int, dt: float, detail: str = "", slow_s: float = SLOW_S) -> None:
     if not ok:
         fails.append(label)
-    slow = "  (lent)" if dt > SLOW_S else ""
+    slow = "  (lent)" if dt > slow_s else ""
     print(f"{'OK   ' if ok else 'ÉCHEC'} {label:<34} {code}  {dt * 1000:5.0f} ms{slow}  {detail}")
 
 
@@ -86,7 +104,9 @@ def day_detail(d: dict) -> tuple[bool, str]:
 
 
 def main() -> None:
-    p1, p2 = (int(a) for a in (sys.argv[1:3] + ["3151", "3152"])[:2])
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    with_agents = "--agents" in sys.argv[1:]
+    p1, p2 = (int(a) for a in (args[:2] + ["3151", "3152"])[:2])
 
     print(f"== 1. Vrai serveur, base allumée (port {p1}) ==")
     srv = start(p1)
@@ -121,6 +141,28 @@ def main() -> None:
         essais = [r["run_id"] for r in d or [] if "essai" in r["run_id"].lower()]
         line(c == 200 and not essais, "grid/runs", c, t,
              f"{len(d or [])} passages, aucun « essai »" if not essais else f"passages d'essai : {essais}")
+        champs = bool(d) and all("trace_url" in r and "decision" in r for r in d)
+        line(c == 200 and champs, "grid/runs : lien de trace", c, t,
+             f"{sum(1 for r in d or [] if r.get('trace_url'))} passages sur {len(d or [])} avec un lien Langfuse" if champs
+             else "champs trace_url / decision absents")
+        c, d, t = post(p1, "/api/grid/approve", {"run_id": "run_repetition_inconnu", "approved": True})
+        line(c == 404, "grid/approve (passage inconnu)", c, t, "refusé proprement : 404 attendu")
+        if with_agents:
+            c, d, t = post(p1, "/api/grid/orchestrate", {"date": RECENT, "budget_units": 4})
+            ok = (c == 200 and d.get("status") == "awaiting_approval" and len(d.get("steps", [])) >= 6
+                  and bool(d.get("trace_url")) and d["steps"][-1]["status"] == "waiting_human")
+            mistral = [st["agent"] for st in (d or {}).get("steps", []) if "mistral" in str(st.get("model"))]
+            line(ok and bool(mistral), "grid/orchestrate", c, t,
+                 f"{d['run_id']} · {len(d['steps'])} étapes · en attente de l'humain · Mistral appelé par : "
+                 f"{', '.join(mistral) or 'personne'}" if ok else str(d)[:200], slow_s=60)
+            if ok:
+                rid = d["run_id"]
+                c, d, t = post(p1, "/api/grid/approve", {"run_id": rid, "approved": True})
+                line(c == 200 and d.get("status") == "approved", "grid/approve", c, t, f"{rid} approuvé")
+                c, d, t = get(p1, "/api/grid/runs?limit=50")
+                mine = [r for r in d or [] if r["run_id"] == rid]
+                line(c == 200 and bool(mine) and mine[0]["decision"] == "approved", "grid/runs : décision enregistrée", c, t,
+                     "la décision humaine se relit dans la base" if mine else "passage introuvable")
         c, d, t = get(p1, "/api/grid/stats")
         line(c == 200 and d["rows_total"] > 49_000_000, "grid/stats", c, t,
              f"{d['rows_total']:,} lignes comptées en {d['ms']} ms".replace(",", " ") if c == 200 else "")

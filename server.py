@@ -39,8 +39,14 @@ def _grid_scores(date: str) -> list[dict]:
 
 
 def _grid_runs(limit: int = 10) -> list[dict]:
-    return _records(_ch_df("SELECT run_id, etapes, agents, dernier_statut, tokens, cout_usd, duree_ms, toString(debut) AS debut "
-                           "FROM run_summary ORDER BY debut DESC LIMIT {n:UInt32}", {"n": limit}))
+    # mêmes champs que la vue run_summary, plus le lien de la trace Langfuse et la décision humaine (vide si aucune)
+    return _records(_ch_df(
+        "SELECT run_id, count() AS etapes, groupArray(agent) AS agents, argMax(status, seq) AS dernier_statut, "
+        "sum(tokens_in + tokens_out) AS tokens, round(sum(cost_usd), 4) AS cout_usd, sum(duration_ms) AS duree_ms, "
+        "toString(min(created_at)) AS debut, anyIf(trace_url, trace_url != '') AS trace_url, "
+        "anyLastIf(toString(status), agent = 'human_decision') AS decision "
+        "FROM (SELECT * FROM agent_runs ORDER BY run_id, seq) GROUP BY run_id "
+        "ORDER BY min(created_at) DESC LIMIT {n:UInt32}", {"n": limit}))
 
 
 def _grid_stats() -> dict:
@@ -217,6 +223,75 @@ def root():
         return RedirectResponse(HOME)
     return RedirectResponse("/nvda/") if WEB.exists() else JSONResponse({"ok": True, "hint": "voir /docs"})
 
+
+# ---- Orchestrateur multi-agents (claude-8) : le jeu lance une journée, l'humain approuve — bloc balisé ----
+class OrchestrateIn(BaseModel):
+    date: str = "2026-11-17"
+    budget_units: int = 4
+    unit_mw: float = 500.0
+
+
+class ApproveIn(BaseModel):
+    run_id: str
+    approved: bool
+
+
+# jour -> (dataset, run de prévision déjà stocké). Aucun calcul Timestral ici (consigne de Moss'Ab).
+_STORED_2021 = {"2021-02-15": "texas-2021-02-15-c4d61f"}
+
+
+@app.post("/api/grid/orchestrate")
+def grid_orchestrate(body: OrchestrateIn):
+    """Six rôles (Mistral Large, critique, humain) sur une journée ; s'arrête en `waiting_human` : rien n'est exécuté."""
+    import numpy as np
+    import pandas as pd
+
+    from ahead import orchestrator as orch
+
+    d = body.date
+    if d in _STORED_2021:
+        dataset, stored, as_of, exact = "ercot", _STORED_2021[d], f"{d} 00:00:00", False
+    else:
+        dataset, stored, as_of, exact = "ercot_eia", "texas-test-champion", f"{d} 05:00:00", True
+    be = orch.Backend.default()
+    zones = ["COAST", "EAST", "FAR_WEST", "NORTH", "NORTH_C", "SOUTHERN", "SOUTH_C", "WEST"]
+    try:
+        cap = {z: float(0.95 * be.load_series(dataset, z, pd.Timestamp(as_of), 168)["value"].to_numpy(float).max())
+               for z in zones}  # hypothèse de jeu, comme /api/grid/day
+        if d in _STORED_2021:  # preuve connue du 15/02/2021 (claude-3) : erreur 38,0 % vs naïf 44,1 %, couverture 10 %
+            bt = {"mae_model": 38.0, "mae_naive": 44.1, "coverage": 0.10}
+        else:  # vrai backtest : la prévision publiée la veille contre le réel des 24 h écoulées, et le naïf J-7
+            prev = pd.Timestamp(as_of) - pd.Timedelta(days=1)
+            lo, mid, hi, _ = be.load_stored(stored, zones, 24, prev)
+            real = np.stack([be.load_series(dataset, z, pd.Timestamp(as_of), 24)["value"].to_numpy(float) for z in zones])
+            nv = np.stack([be.load_series(dataset, z, pd.Timestamp(as_of) - pd.Timedelta(days=6), 24)["value"].to_numpy(float)
+                           for z in zones])
+            bt = {"mae_model": float(np.mean(np.abs(mid - real) / real) * 100),
+                  "mae_naive": float(np.mean(np.abs(nv - real) / real) * 100),
+                  "coverage": float(np.mean((real >= lo) & (real <= hi)))}
+        res = orch.run({"dataset": dataset, "as_of": as_of, "horizon": 24, "budget_units": body.budget_units,
+                        "unit_mw": body.unit_mw, "stored_run_id": stored, "stored_exact_as_of": exact,
+                        "capacity_mw": cap, "backtest": bt}, approve=lambda p: None, backend=be)
+    except Exception as e:
+        raise HTTPException(503, f"orchestrateur indisponible : {e!r}"[:300])
+    return {"run_id": res.run_id, "status": res.status, "proposal": res.proposal, "critic": res.critic,
+            "capacity_mw": cap, "cost_usd": res.cost_usd, "trace_url": res.trace_url, "forecast_run": stored,
+            "steps": [{k: st.get(k) for k in ("seq", "agent", "status", "model", "cost_usd", "ms")} for st in res.steps]}
+
+
+@app.post("/api/grid/approve")
+def grid_approve(body: ApproveIn):
+    """Décision humaine : une ligne `human` de plus dans agent_runs (approved | rejected)."""
+    from ahead import store
+
+    df = store._ch_df("SELECT max(seq) AS m, count() AS n FROM agent_runs WHERE run_id = {r:String}", {"r": body.run_id})
+    if int(df["n"].iloc[0]) == 0:
+        raise HTTPException(404, "run inconnu")
+    status = "approved" if body.approved else "rejected"
+    store.save_agent_run(body.run_id, int(df["m"].iloc[0]) + 1, "human_decision", output={"status": status},
+                         input={"run_id": body.run_id}, status=status, model="human")
+    return {"run_id": body.run_id, "status": status}
+# ---- fin du bloc Orchestrateur ----
 
 if GAME.exists():
     app.mount("/jeu", StaticFiles(directory=GAME, html=True), name="jeu")

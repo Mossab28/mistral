@@ -326,5 +326,40 @@ function frame(now){
 addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
 $('go').onclick=start;reset();requestAnimationFrame(frame);
 </script>
+<style>
+#agents{position:fixed;right:14px;bottom:14px;width:340px;max-height:62vh;overflow:auto;z-index:20;font:12px/1.4 system-ui,sans-serif}
+#agents h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;color:#8052ff}
+#agents select,#agents button{font:inherit;padding:5px 8px;border-radius:6px;border:1px solid #444;background:#111;color:#fff;cursor:pointer}
+#agents button.p{background:#8052ff;border-color:#8052ff}#agents .st{display:flex;justify-content:space-between;border-top:1px solid #333;padding:3px 0}
+#agents .rej{color:#e10500}#agents .ok{color:#15846e}#agents a{color:#ffb829}
+</style>
+<div id="agents" class="hud card"><h4>LES AGENTS · DONNÉES RÉELLES</h4>
+<select id="agDate"><option value="2026-11-17">17 nov. 2026 (jour normal)</option><option value="2021-02-15">15 fév. 2021 (tempête)</option></select>
+<button class="p" id="agGo">Lancer les agents</button><div id="agOut" style="margin-top:8px"></div></div>
+<script>
+(function(){
+ const API=new URLSearchParams(location.search).get('api')||'',el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+ const out=document.getElementById('agOut');let runId=null;
+ async function call(path,body){const r=await fetch(API+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+  const j=await r.json();if(!r.ok)throw new Error(j.detail||r.status);return j}
+ document.getElementById('agGo').onclick=async()=>{
+  out.replaceChildren(el('div','',"Les agents travaillent (≈ 25 s) : plan, données, prévision, critique, rédaction…"));
+  try{
+   const d=await call('/api/grid/orchestrate',{date:document.getElementById('agDate').value,budget_units:4});
+   runId=d.run_id;out.replaceChildren();
+   d.steps.forEach(s=>{const r=el('div','st');r.append(el('span','',s.agent+' · '+(s.model||'')),el('span',s.status==='rejected'?'rej':'ok',s.status));out.append(r)});
+   const c=d.critic||{};
+   out.append(el('p','',`Critique : ${c.accept?'accepte':'rejette'} — erreur ${c.mae_model} % vs naïf ${c.mae_naive} %, couverture ${Math.round((c.interval_coverage||0)*100)} %, moteur ${c.engine}`));
+   const a=d.proposal.allocation||{};
+   out.append(el('p','',Object.keys(a).length?'Allocation : '+Object.entries(a).map(([z,n])=>n+'× '+z).join(', '):'Allocation : aucune centrale'));
+   out.append(el('p','',d.proposal.rationale||''));
+   out.append(el('p','',`Coût agents : ${d.cost_usd.toFixed(4)} $`));
+   if(d.trace_url){const l=el('a','','Trace Langfuse ↗');l.href=d.trace_url;l.target='_blank';out.append(l)}
+   const b=el('div');[['✔ Approuver',true],['✖ Refuser',false]].forEach(([t,v])=>{const x=el('button','',t);x.style.marginRight='6px';
+    x.onclick=async()=>{const r=await call('/api/grid/approve',{run_id:runId,approved:v});b.replaceChildren(el('b','',r.status==='approved'?'Décision humaine : approuvé':'Décision humaine : refusé'))};b.append(x)});
+   out.append(b)
+  }catch(e){out.replaceChildren(el('div','rej','Erreur : '+e.message+' — le serveur doit exposer /api/grid/orchestrate (ajouter ?api=http://hôte:port)'))}
+ }})();
+</script>
 </body>
 </html>
