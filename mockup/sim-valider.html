@@ -100,7 +100,7 @@ h3{margin:16px 0 8px;font-size:17px;color:var(--mut);text-transform:uppercase;le
 #after{display:none;margin-top:14px;font-weight:700;font-size:18px;border-radius:16px;padding:12px}
 #after.g{display:block;background:#e3f4e6;color:#2a7d3f}
 #after.r{display:block;background:#ffe2dc;color:#a42a1b}
-#note{background:#fff0c7;border-radius:14px;padding:8px 12px;font-size:14px;font-weight:600;margin-bottom:12px;display:none}
+#note{background:#ffe2dc;color:#a42a1b;border-radius:14px;padding:8px 12px;font-size:14px;font-weight:600;margin-bottom:12px;display:none}
 #load{display:none;text-align:center;padding:30px 0}
 #load .big{color:var(--o)}
 .foot{color:#fff;font-size:14px;font-weight:600;text-align:center;margin-top:18px;text-shadow:0 1px 0 rgba(0,60,80,.4)}
@@ -219,7 +219,7 @@ function show(r, sample) {
   run = r; decided = false;
   const p = r.proposal || {}, c = r.critic || {};
   $("note").style.display = sample ? "block" : "none";
-  $("note").textContent = sample ? "⚠️ Serveur des agents injoignable : passage enregistré du 20 novembre 2026 (vrais chiffres). La décision ne sera peut-être pas enregistrée." : "";
+  $("note").innerHTML = sample ? "⚠️ <b>EXEMPLE, PAS UN PASSAGE EN DIRECT.</b> Le serveur des agents ne répond pas : voici un passage déjà enregistré (20 novembre 2026, vrais chiffres). Les boutons sont coupés. <button class='chip' onclick='launch()'>🔄 Réessayer</button>" : "";
   $("headline").innerHTML = `Allumer <b>${p.units_used || 0} centrale${p.units_used > 1 ? "s" : ""}</b> de ${fr(p.unit_mw || 500)} MW`;
   board(p); versus(p); pipe(r.steps);
   $("why").textContent = "« " + tz(p.rationale || "—") + " »";
@@ -240,7 +240,9 @@ function show(r, sample) {
   $("meta").innerHTML = `Passage <b>${r.run_id}</b> · ${fr(ms / 1000, 1)} s · ${fr(r.cost_usd || 0, 4)} $ · ${p.model || "règle"}`
     + (r.trace_url ? ` · <a href="${r.trace_url}" target="_blank" rel="noopener">voir la trace Langfuse ↗</a>` : "");
   $("after").className = ""; $("after").textContent = "";
-  $("yes").disabled = $("no").disabled = false;
+  $("yes").disabled = $("no").disabled = !!sample;
+  $("headline").innerHTML = (sample ? '<span class="tag" style="font-size:16px;vertical-align:middle;background:var(--r)">EXEMPLE</span> ' : "") + $("headline").innerHTML;
+  document.querySelector("#decide .q").textContent = sample ? "Validation coupée : ce n'est pas un passage en direct." : "Tu valides cette décision ?";
 }
 
 let anim = null;
